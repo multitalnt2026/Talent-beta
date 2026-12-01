@@ -42,6 +42,7 @@ Talent is a Hebrew (RTL) marketplace app prototype in a single file, `index.html
 - v6 https://claude.ai/artifact/JtJ4XV5W6ZpcDKELcvBuFp (code at f42b964)
 - v7 https://claude.ai/artifact/TARdfLtcSh21eYWjGkWKp3. Do NOT republish `versions/v7/index.html`.
 - v8 https://claude.ai/artifact/5c8hXzKtexVWqZ9T6HMP5P. Do NOT republish `versions/v8/index.html`.
-- v9 (approved, current) https://claude.ai/artifact/GTLkzofQvHm88VZvvE2c2r. Round 9 = the 13-section spec in SPEC.md. On 26.11 the owner explicitly asked to republish it in place with the iPhone fixes from v9.1 (https://claude.ai/artifact/EM9KcqHiKeDbR2HccZSvkg: `<style id="iphone-fix">` and `<script id="iphone-fix-js">`). Otherwise do NOT republish `versions/v9/index.html`; the next round is v10 on a new artifact.
-- v10 (draft, waiting for approval) https://claude.ai/artifact/HwPnUtNCH4sgvCkYcfmuhR — scratchpad path `versions/v10/index.html`. Round 10 = dedicated screens, catalog/coupon forms, map, stories order, reels favorites (SPEC.md).
+- v9 https://claude.ai/artifact/GTLkzofQvHm88VZvvE2c2r. Round 9 = the 13-section spec in SPEC.md. On 26.11 the owner explicitly asked to republish it in place with the iPhone fixes from v9.1 (https://claude.ai/artifact/EM9KcqHiKeDbR2HccZSvkg: `<style id="iphone-fix">` and `<script id="iphone-fix-js">`). Otherwise do NOT republish `versions/v9/index.html`; the next round is v10 on a new artifact.
+- v10 (approved) https://claude.ai/artifact/HwPnUtNCH4sgvCkYcfmuhR. Do NOT republish `versions/v10/index.html`.
+- v11 (draft, waiting for approval) https://claude.ai/artifact/6EVJ3HckGqMtmmHb97gjU3 — scratchpad path `versions/v11/index.html`. Decisions of 1.12.2026 (SPEC.md), branch `decisions-2026-12`, PR #1.
 - Before republishing any draft path, re-read `versions` first: the owner may have approved it in the meantime, and then the changes go to the next version.
