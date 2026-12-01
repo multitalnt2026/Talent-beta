@@ -549,7 +549,7 @@ dialog.ios::backdrop{background:rgba(0,0,0,.35)}
 .lock{display:flex;align-items:center;gap:.6rem;width:100%;min-height:48px;background:var(--paper);border:1px dashed var(--line);border-radius:1rem;padding:.55rem .85rem;color:var(--muted);text-align:start;font:inherit;font-size:.9rem;margin:.35rem 0}.lock b{color:var(--ink);font-weight:500}.lock small{display:block;color:var(--brand);font-weight:500}
 .tag.biz{background:var(--ink);color:var(--paper);margin-inline-end:.25rem}.tag.top{background:#fff0c9;color:#8a5a00;margin-inline-end:.25rem}
 .ptag{display:inline-flex;align-items:center;gap:.2rem;color:#1d6fd8;font-size:.72rem;font-weight:700}.ptag i{font-style:normal;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#1d8cf8;color:#fff;font-size:.6rem}
-.cmp{width:100%;border-collapse:collapse;font-size:.82rem;margin:.4rem 0}.cmp th,.cmp td{padding:.4rem .25rem;border-bottom:1px solid var(--line);text-align:center}.cmp th:first-child,.cmp td:first-child{text-align:start}.cmp thead th{font-size:.78rem;color:var(--muted);font-weight:500}.cmp td.y{color:var(--brand);font-weight:700}.cmp td.n{color:var(--muted)}.cmp tr.cur td,.cmp th.cur{background:var(--tint)}
+.cmp{width:100%;border-collapse:collapse;font-size:.78rem;margin:.4rem 0}.cmp th,.cmp td{padding:.35rem .15rem}.cmp th,.cmp td{padding:.4rem .25rem;border-bottom:1px solid var(--line);text-align:center}.cmp th:first-child,.cmp td:first-child{text-align:start}.cmp thead th{font-size:.78rem;color:var(--muted);font-weight:500}.cmp td.y{color:var(--brand);font-weight:700}.cmp td.n{color:var(--muted)}.cmp tr.cur td,.cmp th.cur{background:var(--tint)}
 .mtabs{margin:.2rem 1rem .8rem;grid-template-columns:repeat(2,1fr)}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.6rem;margin:.4rem 0 .6rem}.shop .si{background:var(--paper);border-radius:1rem;padding:.5rem;font-size:.85rem}.shop .si .e{display:grid;place-items:center;aspect-ratio:1;border-radius:.8rem;background:linear-gradient(145deg,var(--tint),var(--card));font-size:2rem;margin-bottom:.35rem}.shop .si b{display:block;font-weight:500;line-height:1.25}.shop .si span{color:var(--brand);font-weight:700}
 .cal{display:grid;gap:.5rem}.cal .ce{display:flex;gap:.7rem;align-items:center;background:var(--paper);border-radius:1rem;padding:.55rem .75rem}.cal .ce .d{flex:none;width:3.6rem;text-align:center;font-weight:700;color:var(--brand);font-size:.82rem;line-height:1.2}.cal .ce small{display:block;color:var(--muted)}
@@ -664,6 +664,45 @@ dialog.trl::backdrop{background:rgba(0,0,0,.35)}
 #rfeed{will-change:transform}
 .rswipe{position:absolute;z-index:6;top:50%;translate:0 -50%;padding:.5rem .9rem;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-weight:700;pointer-events:none;opacity:0;transition:opacity .15s}
 </style>
+<style id="r11">
+.avail{background:var(--paper);border-radius:1.2rem;padding:.8rem .9rem;margin:.8rem 0}
+.avail h3{margin:0;font-size:1rem}.avail .hint{margin:.2rem 0 .6rem}
+.adays{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.3rem}
+.aday{flex:none;width:4.4rem;min-height:64px;border:1.5px solid var(--line);border-radius:1rem;background:var(--card);display:grid;justify-items:center;align-content:center;gap:0;font:inherit;color:inherit;padding:.3rem 0}
+.aday b{font-size:1.15rem;line-height:1.2}.aday small{font-size:.7rem;color:var(--muted)}
+.aday[aria-pressed="true"]{border-color:var(--brand);background:var(--tint)}
+.alab{margin:.6rem 0 .35rem;font-weight:500;font-size:.9rem}
+.atimes{display:flex;flex-wrap:wrap;gap:.45rem}
+.atime{min-height:44px;min-width:4.6rem;border:1.5px solid var(--brand);border-radius:.9rem;background:var(--card);color:var(--brand);font:inherit;font-weight:700}
+.atime:disabled{opacity:.6;cursor:default}
+.tokbal{font-size:1.35rem;color:var(--brand)}.tokn{white-space:nowrap;color:var(--brand)}
+.fs{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.fs:last-child{border:0}.fs .tx{flex:1;min-width:0}.fs b{display:block;font-weight:500}.fs small{color:var(--muted);font-size:.8rem}.fs .btn{min-height:44px;white-space:nowrap}
+.cpl.act span{color:var(--brand);font-weight:500}
+.tierc{display:inline-block;font-size:.68rem;font-weight:700;border-radius:.4rem;padding:0 .35rem;vertical-align:middle;background:var(--paper);color:var(--muted)}.tierc.t1{background:var(--tint);color:var(--brand)}.tierc.t2{background:var(--ink);color:var(--paper)}
+.tbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:.3rem 0 .5rem}.tbar i{display:block;height:100%;background:var(--brand);border-radius:5px}
+.perks{list-style:none;margin:.2rem 0 .5rem;padding:0;font-size:.88rem}.perks li{padding:.1rem 0}.perks.next li{color:var(--muted)}
+.pinbar .btn.mini{white-space:nowrap}
+.pend-ic{font-size:3rem;line-height:1}.box.pend{outline:2px solid var(--brand)}.box.frz{outline:2px solid var(--muted)}
+.btn.dangerb{color:#b03a2e;border-color:#b03a2e}
+</style>
+<style id="a11y">
+/* accessibility pass (1.12): AA contrast for teal text on tint, 44px targets */
+:root{--muted:#50656d;--brand-t:#086a70}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--brand-t:var(--brand)}}
+:root[data-theme="dark"]{--brand-t:var(--brand)}
+.tag,.btn.soft,.m.sys,.crt,.dealp,.tierc.t1,.shop .si .kd,.rbtn{color:var(--brand-t)}
+.heart{width:44px;height:44px;min-height:44px}
+.chip{min-height:44px}
+.seg2 button{min-height:44px}
+.btn.mini,.mini{min-height:44px}
+#d-rev{min-height:44px!important}
+#d-rep{min-width:44px;padding:0 .5rem}
+.send .clip{width:44px!important}
+.demo .linkb{min-height:44px;padding:0 .5rem}
+.drop{color:var(--brand-t)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .set .danger,:root:not([data-theme="light"]) .btn.dangerb{color:#ff9d90;border-color:#ff9d90}}
+:root[data-theme="dark"] .set .danger,:root[data-theme="dark"] .btn.dangerb{color:#ff9d90;border-color:#ff9d90}
+</style>
 <style id="iphone-fix">
 /* iPhone fixes (v9.1) */
 html{padding:0!important;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -762,6 +801,7 @@ dialog:focus{outline:none}
       <div class="gfoot" style="padding-top:0">
         <button class="btn big" id="l-start">בואו נתחיל</button>
         <button class="btn ghost big" id="l-login">כבר יש לי חשבון</button>
+        <button class="linkb" id="l-guest" style="min-height:44px">להציץ בלי הרשמה ›</button>
       </div>
       <div class="demo"><span>מציגים את האפליקציה? כניסה מהירה:</span><button class="linkb" id="demo-scout">כסקאוט</button>·<button class="linkb" id="demo-talent">ככישרון</button></div>
     </div>
@@ -840,7 +880,7 @@ dialog:focus{outline:none}
   <section class="gs" id="g-sprof" aria-labelledby="gs-h">
     <div class="gtop"><button class="icon-btn gback" aria-label="חזרה"></button><div class="prog"><i></i></div></div>
     <h1 id="gs-h">הפרופיל שלכם</h1>
-    <p class="lede">רק מה שכישרון צריך לדעת כשאתם פונים אליו. בלי פוסטים, בלי עוקבים.</p>
+    <p class="lede">רק מה שכישרון צריך לדעת כשאתם פונים אליו. אתם לא מעלים תוכן: תמונות קטלוג, רילס וסטוריז הם של הכישרונות.</p>
     <form id="gs-f" novalidate>
       <div class="photo"><label for="gs-ph" id="gs-phl" aria-label="הוספת תמונת פרופיל">📷</label><input class="sr" id="gs-ph" type="file" accept="image/*"><small>תמונת פרופיל (לא חובה)</small></div>
       <div class="row2"><label class="field"><span>שם פרטי</span><input id="gs-n" autocomplete="given-name" placeholder="למשל: נועם"></label><label class="field"><span>גיל</span><input id="gs-a" type="number" inputmode="numeric" min="1" max="99" placeholder="29"></label></div>
@@ -897,6 +937,7 @@ dialog:focus{outline:none}
     <div class="who-row"><div class="av" id="d-av"></div><div style="flex:1"><b id="d-who"></b><small id="d-resp"></small></div><span class="vf">✓ מאומת</span><button class="linkb" id="d-rep" style="min-height:44px;font-size:.8rem">דיווח</button></div>
     <div class="facts" id="d-facts"></div>
     <p id="d-d"></p>
+    <div id="d-avail"></div>
     <div id="d-shop"></div>
     <div class="rvh"><h3><button class="rvlink" id="d-st" type="button"></button></h3><button class="btn soft" id="d-rev" style="min-height:38px;padding:.2rem .9rem">כתבו ביקורת</button></div>
     <p class="hint" id="d-revh" hidden style="margin-top:0">ביקורת אפשר לכתוב אחרי עסקה ששולמה באפליקציה</p><div id="rvf" class="form" hidden><label for="r-s">דירוג</label><select id="r-s"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><label for="r-t">ביקורת קצרה</label><input id="r-t"><div class="row"><button class="btn" id="r-go">פרסמו ביקורת</button></div></div>
@@ -1011,8 +1052,8 @@ dialog:focus{outline:none}
   <div class="grab" aria-hidden="true"></div>
   <form id="crf" class="sbody form" novalidate>
     <h2 id="cr-t" style="margin:.3rem 0 0;font-size:1.35rem">יצירת תוכן</h2>
-    <p style="margin:.15rem 0 0;color:var(--muted)">רילס וסטוריז מביאים לכישרון שלכם עוד סקאוטים.</p>
-    <div class="seg2" role="group" aria-label="סוג תוכן"><button type="button" data-k="reel" aria-pressed="true">🎬 רילס</button><button type="button" data-k="story" aria-pressed="false">⏱️ סטורי</button></div>
+    <p style="margin:.15rem 0 0;color:var(--muted)">תמונות בקטלוג, רילס וסטוריז מביאים לכישרון שלכם עוד סקאוטים.</p>
+    <div class="seg2" role="group" aria-label="סוג תוכן" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-k="reel" aria-pressed="true">🎬 רילס</button><button type="button" data-k="story" aria-pressed="false">⏱️ סטורי</button><button type="button" data-k="cat" aria-pressed="false">🛍️ קטלוג</button></div>
     <p class="hint" id="cr-h" style="margin-top:0"></p>
     <label class="drop" for="cr-m"><span style="font-size:2rem" aria-hidden="true">＋</span><span>הוסיפו סרטון או תמונה</span><span style="font-weight:400;font-size:.88rem">אנכי 9:16 נראה הכי טוב</span></label>
     <input class="sr" id="cr-m" type="file" accept="video/*,image/*">
@@ -1091,8 +1132,8 @@ const put=(sel,n,label,s)=>{const e=document.querySelector(sel);e.insertAdjacent
 
 /* ---------- data ---------- */
 const G=[["#bfece7","#4fb8b0"],["#ffd3c4","#ff8f73"],["#fff0b8","#f2c14e"],["#d6e4ff","#8fa8e8"],["#e6d7f7","#b69be0"],["#c9f1d4","#6cc48a"]];
-const cats=["עבודות יד","קוסמטיקה","שיעורים פרטיים","ספורט","פעילויות","יצירה"];
-const CE={"עבודות יד":"🧶","קוסמטיקה":"💄","שיעורים פרטיים":"📚","ספורט":"🏄","פעילויות":"🧭","יצירה":"🎨"};
+const cats=["עבודות יד ויצירה","קוסמטיקה","שיעורים פרטיים","ספורט","פעילויות"];
+const CE={"עבודות יד ויצירה":"🎨","קוסמטיקה":"💄","שיעורים פרטיים":"📚","ספורט":"🏄","פעילויות":"🧭"};
 const CERT=["קוסמטיקה"];
 const DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const P={"תל אביב":[32.08,34.78],"רמת גן":[32.07,34.83],"הרצליה":[32.17,34.84],"נתניה":[32.33,34.86],"מודיעין":[31.90,35.01],"ירושלים":[31.77,35.21],"חיפה":[32.79,34.99],"זכרון יעקב":[32.57,34.95],"באר שבע":[31.25,34.79],"מצפה רמון":[30.61,34.80],"אילת":[29.56,34.95],"ראש פינה":[32.97,35.54],"כנרת":[32.79,35.57],"עין גדי":[31.46,35.39]};
@@ -1108,30 +1149,30 @@ const ROADS=[[1,[[32.80,35.02],[32.45,34.90],[32.33,34.87],[32.17,34.83],[32.09,
 const TOWNS=[["קריית שמונה",33.21,35.57,0],["טבריה",32.79,35.53,1],["נצרת",32.70,35.30,1],["עפולה",32.61,35.29,0],["חדרה",32.44,34.92,0],["אשדוד",31.80,34.65,1],["אשקלון",31.67,34.57,0],["ראשון לציון",31.97,34.80,0],["פתח תקווה",32.09,34.89,0],["רחובות",31.89,34.81,0],["דימונה",31.07,35.03,0],["ערד",31.26,35.21,0],["עכו",32.93,35.08,0],["נהריה",33.01,35.10,0],["בית שאן",32.50,35.50,0],["קריית גת",31.61,34.76,0],["צפת",32.96,35.50,0],["כפר סבא",32.18,34.91,0],["ים המלח",31.20,35.36,0]];
 const px=lo=>10+(lo-34.2)/1.75*200,py=la=>10+(33.35-la)/3.9*440;
 const D=[
-{n:"נועה בן־דוד",gd:"f",h:"noa.watercolor",t:"דיוקן בצבעי מים מתמונה",p:380,u:"לציור A4",c:"יצירה",e:"🎨",r:1.25,loc:"תל אביב",st:4.9,rc:87,dur:"עד 10 ימים",resp:"עונה תוך שעה",d:"שולחים תמונה, מקבלים ציור מקורי על נייר ארש 300 גרם. סקיצה לאישור לפני הצביעה, ומשלוח עד הבית."},
-{n:"דניאל לוי",gd:"m",h:"daniel.guitar",t:"שיעורי גיטרה למתחילים",p:150,u:"לשיעור",c:"שיעורים פרטיים",e:"🎸",r:1,loc:"רמת גן",f:"פעם בשבוע",day:"שלישי",st:4.8,rc:142,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"לומדים דרך שירים שאתם אוהבים, מגיל 9 ומעלה. אצלכם בבית או בזום, ושיעור ראשון בלי התחייבות."},
-{n:"תמר רוזן",gd:"f",h:"tamar.ceramics",t:"סדנת קרמיקה זוגית",p:260,u:"לזוג",c:"יצירה",e:"🏺",r:1.5,loc:"ירושלים",f:"פעם בשבוע",day:"חמישי",st:4.8,rc:96,dur:"שעתיים וחצי",resp:"עונה תוך שעה",d:"עבודה על אובניים בסטודיו בעין כרם. כולל חומרים, גלזורה ושריפה. את הכלים אוספים אחרי שבועיים."},
-{n:"ליאור שגיא",gd:"m",h:"lior.songs",t:"שיר אישי לאירוע",p:1800,u:"לשיר",c:"יצירה",e:"🎧",r:1,loc:"חיפה",st:4.9,rc:29,dur:"עד 3 שבועות",resp:"עונה תוך יום",d:"כתיבה, הלחנה והקלטה באולפן. מושלם לבר מצווה, חתונה או יום הולדת עגול. מקבלים קובץ וקליפ מילים."},
+{n:"נועה בן־דוד",gd:"f",h:"noa.watercolor",t:"דיוקן בצבעי מים מתמונה",p:380,u:"לציור A4",c:"עבודות יד ויצירה",e:"🎨",r:1.25,loc:"תל אביב",st:4.9,rc:87,dur:"עד 10 ימים",resp:"עונה תוך שעה",d:"שולחים תמונה, מקבלים ציור מקורי על נייר ארש 300 גרם. סקיצה לאישור לפני הצביעה, ומשלוח עד הבית."},
+{n:"דניאל לוי",plan:"zmn",gd:"m",h:"daniel.guitar",t:"שיעורי גיטרה למתחילים",p:150,u:"לשיעור",c:"שיעורים פרטיים",e:"🎸",r:1,loc:"רמת גן",f:"פעם בשבוע",day:"שלישי",st:4.8,rc:142,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"לומדים דרך שירים שאתם אוהבים, מגיל 9 ומעלה. אצלכם בבית או בזום, ושיעור ראשון בלי התחייבות."},
+{n:"תמר רוזן",gd:"f",h:"tamar.ceramics",t:"סדנת קרמיקה זוגית",p:260,u:"לזוג",c:"עבודות יד ויצירה",e:"🏺",r:1.5,loc:"ירושלים",f:"פעם בשבוע",day:"חמישי",st:4.8,rc:96,dur:"שעתיים וחצי",resp:"עונה תוך שעה",d:"עבודה על אובניים בסטודיו בעין כרם. כולל חומרים, גלזורה ושריפה. את הכלים אוספים אחרי שבועיים."},
+{n:"ליאור שגיא",gd:"m",h:"lior.songs",t:"שיר אישי לאירוע",p:1800,u:"לשיר",c:"עבודות יד ויצירה",e:"🎧",r:1,loc:"חיפה",st:4.9,rc:29,dur:"עד 3 שבועות",resp:"עונה תוך יום",d:"כתיבה, הלחנה והקלטה באולפן. מושלם לבר מצווה, חתונה או יום הולדת עגול. מקבלים קובץ וקליפ מילים."},
 {n:"מור ביטון",plan:"pro",paid:true,gd:"f",h:"mor.jeeps",t:"ג׳יפים בשקיעה במכתש רמון",p:290,u:"לאדם",c:"פעילויות",e:"🏜️",r:1.3,loc:"מצפה רמון",f:"פתוח כל השבוע",st:4.9,rc:231,dur:"3 שעות",resp:"עונה תוך 30 דק׳",d:"נקודות תצפית, קפה שחור על גחלים ושקיעה מעל המכתש. עד 6 משתתפים ברכב, מתאים לילדים מגיל 6."},
 {n:"רוני שלום",gd:"f",h:"roni.market",t:"סיור טעימות בשוק מחנה יהודה",p:180,u:"לאדם",c:"פעילויות",e:"🧆",r:1.2,loc:"ירושלים",f:"פעם בשבוע",day:"שישי",st:4.8,rc:176,dur:"שעתיים וחצי",resp:"עונה תוך שעה",d:"12 עצירות טעימה ופינות שרק המקומיים מכירים. מגיעים רעבים, יוצאים עם המלצות לכל השבוע."},
 {n:"איתי גולן",gd:"m",h:"itay.kayaks",t:"שיט קיאקים בירדן",p:140,u:"לאדם",c:"פעילויות",e:"🛶",r:1.25,loc:"כנרת",f:"פתוח כל השבוע",st:4.7,rc:318,dur:"שעתיים",resp:"עונה תוך 15 דק׳",d:"מסלול משפחתי ושקט, כולל ציוד, חליפת הצלה והסעה חזרה לנקודת היציאה."},
 {n:"כרמל שחר",business:true,plan:"pro",gd:"f",h:"karmel.winery",t:"סיור וטעימות ביקב בוטיק",p:160,u:"לאדם",c:"פעילויות",e:"🍇",r:1.35,loc:"זכרון יעקב",f:"כל שבועיים",day:"שישי",st:4.9,rc:88,dur:"שעה וחצי",resp:"עונה תוך שעתיים",d:"סיור בכרם ובמרתף, חמישה יינות וגבינות מקומיות. אפשר לסגור קבוצה פרטית עד 20 איש."},
 {n:"דנה פרץ",gd:"f",h:"dana.dive",t:"צלילת היכרות באילת",p:340,u:"לאדם",c:"פעילויות",e:"🤿",r:1,loc:"אילת",f:"פתוח כל השבוע",st:4.9,rc:264,dur:"שעתיים",resp:"עונה תוך 30 דק׳",d:"בלי ניסיון קודם. הדרכה קצרה, צלילה בשונית לעומק 6 מטר וכל הציוד. מגיל 10."},
 {n:"רז אלמוג",gd:"m",h:"raz.piano",t:"שיעורי פסנתר לילדים",p:170,u:"לשיעור",c:"שיעורים פרטיים",e:"🎹",r:1.1,loc:"נתניה",f:"פעם בשבוע",day:"ראשון",st:4.9,rc:58,dur:"45 דק׳",resp:"עונה תוך שעה",d:"שיטה משחקית לגילאי 5 עד 12, עם קריאת תווים מהשיעור הראשון. רסיטל קטן בסוף כל שנה."},
-{n:"סהר נגר",gd:"m",h:"sahar.wood",t:"נגרות בהתאמה אישית",p:900,u:"לפריט",c:"עבודות יד",e:"🪚",r:1.15,loc:"רמת גן",st:4.8,rc:45,dur:"שבועיים",resp:"עונה תוך 3 שעות",d:"מדפים, ספריות ושולחנות מעץ מלא לפי מידה. מדידה בבית, הדמיה לאישור והתקנה כלולה."},
-{n:"יעל מור",gd:"f",h:"yael.illustrates",t:"הזמנה מאוירת לחתונה",p:850,u:"לעיצוב",c:"יצירה",e:"💌",r:1.3,loc:"חיפה",st:5.0,rc:33,dur:"10 ימים",resp:"עונה תוך שעתיים",d:"איור אישי שלכם, קובץ להדפסה ולוואטסאפ, ושני סבבי תיקונים. אפשר להוסיף שלטי הכוונה תואמים."},
-{n:"אביב קורן",gd:"m",h:"aviv.backgammon",t:"ציור על לוח שש־בש",p:450,u:"ללוח",c:"יצירה",e:"🎲",r:1.2,loc:"באר שבע",st:4.9,rc:41,dur:"10 ימים",resp:"עונה תוך שעה",paid:true,d:"ציור ידני בהתאמה אישית: שמות, דמויות או נוף. שכבת לכה עמידה, מתנה שנשארת לשנים."},
-{n:"עדי פרידמן",gd:"f",h:"adi.wood",t:"עבודות עץ בהזמנה",p:180,u:"לפריט",c:"עבודות יד",e:"🪵",r:1.1,loc:"זכרון יעקב",st:4.8,rc:57,dur:"שבועיים",resp:"עונה תוך 3 שעות",d:"קרשי חיתוך, מגשים ושלטים מעץ מלא עם חריטה אישית."},
-{n:"נטע אורן",gd:"f",h:"neta.handmade",t:"עבודות יד ומקרמה",p:120,u:"לפריט",c:"עבודות יד",e:"🧶",r:1.35,loc:"מודיעין",st:4.9,rc:73,dur:"שבוע",resp:"עונה תוך שעה",d:"תליות מקרמה, סלסלות ושטיחונים בעבודת יד, בצבעים שתבחרו."},
+{n:"סהר נגר",gd:"m",h:"sahar.wood",t:"נגרות בהתאמה אישית",p:900,u:"לפריט",c:"עבודות יד ויצירה",e:"🪚",r:1.15,loc:"רמת גן",st:4.8,rc:45,dur:"שבועיים",resp:"עונה תוך 3 שעות",d:"מדפים, ספריות ושולחנות מעץ מלא לפי מידה. מדידה בבית, הדמיה לאישור והתקנה כלולה."},
+{n:"יעל מור",gd:"f",h:"yael.illustrates",t:"הזמנה מאוירת לחתונה",p:850,u:"לעיצוב",c:"עבודות יד ויצירה",e:"💌",r:1.3,loc:"חיפה",st:5.0,rc:33,dur:"10 ימים",resp:"עונה תוך שעתיים",d:"איור אישי שלכם, קובץ להדפסה ולוואטסאפ, ושני סבבי תיקונים. אפשר להוסיף שלטי הכוונה תואמים."},
+{n:"אביב קורן",gd:"m",h:"aviv.backgammon",t:"ציור על לוח שש־בש",p:450,u:"ללוח",c:"עבודות יד ויצירה",e:"🎲",r:1.2,loc:"באר שבע",st:4.9,rc:41,dur:"10 ימים",resp:"עונה תוך שעה",paid:true,d:"ציור ידני בהתאמה אישית: שמות, דמויות או נוף. שכבת לכה עמידה, מתנה שנשארת לשנים."},
+{n:"עדי פרידמן",gd:"f",h:"adi.wood",t:"עבודות עץ בהזמנה",p:180,u:"לפריט",c:"עבודות יד ויצירה",e:"🪵",r:1.1,loc:"זכרון יעקב",st:4.8,rc:57,dur:"שבועיים",resp:"עונה תוך 3 שעות",d:"קרשי חיתוך, מגשים ושלטים מעץ מלא עם חריטה אישית."},
+{n:"נטע אורן",gd:"f",h:"neta.handmade",t:"עבודות יד ומקרמה",p:120,u:"לפריט",c:"עבודות יד ויצירה",e:"🧶",r:1.35,loc:"מודיעין",st:4.9,rc:73,dur:"שבוע",resp:"עונה תוך שעה",d:"תליות מקרמה, סלסלות ושטיחונים בעבודת יד, בצבעים שתבחרו."},
 {n:"אלון ברגר",gd:"m",h:"alon.math",t:"שיעורי מתמטיקה לבגרות",p:160,u:"לשיעור",c:"שיעורים פרטיים",e:"📐",r:1,loc:"רמת גן",f:"פעם בשבוע",day:"רביעי",st:4.9,rc:128,dur:"60 דק׳",resp:"עונה תוך 20 דק׳",paid:true,d:"הכנה לבגרות מ־3 עד 5 יחידות, בזום או פרונטלי. מתרגלים על מבחנים אמיתיים."},
-{n:"ליה כרמי",plan:"adv",gd:"f",h:"lia.jewelry",t:"תכשיטים בעבודת יד",p:180,u:"לתכשיט",c:"עבודות יד",e:"💍",r:1.25,loc:"תל אביב",st:5.0,rc:66,dur:"5 ימים",resp:"עונה תוך שעה",paid:true,d:"שרשראות וטבעות מכסף ומזהב 14K, עם חריטה של שם או תאריך."},
+{n:"ליה כרמי",plan:"adv",gd:"f",h:"lia.jewelry",t:"תכשיטים בעבודת יד",p:180,u:"לתכשיט",c:"עבודות יד ויצירה",e:"💍",r:1.25,loc:"תל אביב",st:5.0,rc:66,dur:"5 ימים",resp:"עונה תוך שעה",paid:true,d:"שרשראות וטבעות מכסף ומזהב 14K, עם חריטה של שם או תאריך."},
 {n:"תום אזולאי",gd:"m",h:"tom.surf",t:"שיעורי גלישה לגלים",p:220,u:"לשיעור",c:"ספורט",e:"🏄",r:1.3,loc:"הרצליה",f:"פתוח כל השבוע",st:4.8,rc:154,dur:"90 דק׳",resp:"עונה תוך 30 דק׳",paid:true,d:"שיעור פרטי או זוגי, כולל גלשן וחליפה. מגיל 8, גם בלי ניסיון."},
 {n:"רונן גבאי",gd:"m",h:"ronen.markets",t:"שיעורים על שוק ההון",p:250,u:"לשיעור",c:"שיעורים פרטיים",e:"📈",r:1,loc:"תל אביב",st:4.7,rc:49,dur:"90 דק׳",resp:"עונה תוך 3 שעות",d:"איך בונים תיק השקעות, מה ההבדל בין מניה לקרן, ואיך לא להיבהל מירידות. לימוד בלבד, לא ייעוץ השקעות."},
-{n:"מיכל אדרי",gd:"f",h:"michal.carpentry",t:"סדנת נגרות למתחילים",p:240,u:"למשתתף",c:"יצירה",e:"🔨",r:1.2,loc:"ירושלים",f:"פעם בשבוע",day:"שישי",st:4.9,rc:62,dur:"3 שעות",resp:"עונה תוך שעה",d:"בונים שרפרף משלכם מאפס, כולל עץ, כלים והדרכה. עד 8 משתתפים."},
+{n:"מיכל אדרי",gd:"f",h:"michal.carpentry",t:"סדנת נגרות למתחילים",p:240,u:"למשתתף",c:"עבודות יד ויצירה",e:"🔨",r:1.2,loc:"ירושלים",f:"פעם בשבוע",day:"שישי",st:4.9,rc:62,dur:"3 שעות",resp:"עונה תוך שעה",d:"בונים שרפרף משלכם מאפס, כולל עץ, כלים והדרכה. עד 8 משתתפים."},
 {n:"אורית לב",gd:"f",h:"orit.yoga",t:"יוגה בזריחה על החוף",p:70,u:"לאדם",c:"ספורט",e:"🧘",r:1.15,loc:"נתניה",f:"פעם בשבוע",day:"שבת",st:4.9,rc:88,dur:"75 דק׳",resp:"עונה תוך שעה",d:"שיעור לכל הרמות, מזרן ומים עלינו. אפשר להגיע לבד או עם חברים."},
 {n:"גלעד שני",gd:"m",h:"gilad.english",t:"אנגלית מדוברת למבוגרים",p:130,u:"לשיעור",c:"שיעורים פרטיים",e:"🗣️",r:1,loc:"חיפה",f:"פעם בשבוע",day:"שני",st:4.8,rc:71,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"שיחה חופשית, אוצר מילים לעבודה ולטיולים, בלי דקדוק משעמם."},
 {n:"סתיו מלכה",gd:"f",h:"stav.nails",t:"בניית ציפורניים בג׳ל",p:150,u:"לטיפול",c:"קוסמטיקה",e:"💅",r:1.3,loc:"באר שבע",st:4.8,rc:97,dur:"שעה וחצי",resp:"עונה תוך שעה",cert:"מוסמכת לבניית ציפורניים",paid:true,d:"בנייה, מילוי ועיצוב, בחומרים היפואלרגניים."},
-{n:"שני גולד",gd:"f",h:"shani.pottery",t:"כוסות קרמיקה בצביעה אישית",p:85,u:"לכוס",c:"עבודות יד",e:"☕",r:1.2,loc:"רמת גן",st:4.9,rc:44,dur:"10 ימים",resp:"עונה תוך שעתיים",d:"כוס בעבודת יד עם שם, ציור או משפט שתבחרו. מתאימה למדיח."},
+{n:"שני גולד",gd:"f",h:"shani.pottery",t:"כוסות קרמיקה בצביעה אישית",p:85,u:"לכוס",c:"עבודות יד ויצירה",e:"☕",r:1.2,loc:"רמת גן",st:4.9,rc:44,dur:"10 ימים",resp:"עונה תוך שעתיים",d:"כוס בעבודת יד עם שם, ציור או משפט שתבחרו. מתאימה למדיח."},
 {n:"עידן שגב",gd:"m",h:"idan.fit",t:"אימון כושר אישי בפארק הירקון",p:160,u:"לאימון",c:"ספורט",e:"🏋️",r:1.2,loc:"תל אביב",f:"פעם בשבוע",day:"שני",st:4.8,rc:93,dur:"55 דק׳",resp:"עונה תוך 20 דק׳",d:"אימון פונקציונלי בפארק, מותאם לרמה שלכם. גומיות, משקולות ומזרן עליי."},
 {n:"רותם אלוש",gd:"f",h:"rotem.makeup",t:"איפור לאירועים",p:350,u:"לאיפור",c:"קוסמטיקה",e:"💄",r:1.3,loc:"רמת גן",st:4.9,rc:118,dur:"שעה",resp:"עונה תוך שעה",cert:"מאפרת מוסמכת",paid:true,plan:"adv",d:"איפור כלה, ערב ואירועים, אצלכם בבית או בסטודיו. ניסיון איפור לפני חתונה בתיאום."},
 {n:"ליאת מזרחי",gd:"f",h:"liat.skin",t:"טיפול פנים מעמיק",p:280,u:"לטיפול",c:"קוסמטיקה",e:"🧖",r:1.15,loc:"הרצליה",st:4.8,rc:64,dur:"75 דק׳",resp:"עונה תוך שעתיים",cert:"קוסמטיקאית מוסמכת",d:"ניקוי עמוק, פילינג עדין ומסכה לפי סוג העור. מתאים גם לעור רגיש."}
@@ -1142,7 +1183,7 @@ B("lia.jewelry").shop=[["📿","שרשרת שם בכסף",180],["💍","טבעת
 B("karmel.winery").shop=[["🍷","מארז 3 יינות",240],["🧀","פלטת גבינות לזוג",120],["🎟️","שובר סיור זוגי",320],["🍇","מיץ ענבים בוטיק",60],["🥂","טעימה לקבוצה",900],["📦","מנוי יין חודשי",210]];
 const RVP=[["רותם ג.",5,"הגיע בדיוק בזמן, עבד נקי ומסודר. כבר המלצתי לחברים.","לפני שבוע",1],["אסף ל.",5,"שווה כל שקל. התקשורת בצ׳אט הייתה מהירה וברורה.","לפני שבועיים"],["ענת ש.",4,"חוויה מעולה, רק התחלנו קצת באיחור. נחזור שוב.","לפני חודש"],["שקד מ.",5,"יחס אישי ממש, הרגשנו שאכפת לו מהתוצאה.","לפני 3 שבועות",1],["מיכל ר.",5,"הילדים לא הפסיקו לדבר על זה כל הערב.","לפני 5 ימים"],["עידו ב.",4,"מקצועי מאוד. המחיר קצת גבוה אבל מוצדק.","לפני חודשיים"]];
 D.forEach(x=>{x.rv=[0,1,2].map(k=>RVP[(x.i*2+k)%RVP.length])});
-const CPOL={"שיעורים פרטיים":"ביטול או הזזה חינם עד 24 שעות לפני השיעור. אחרי זה השיעור מחויב.","ספורט":"ביטול חינם עד 24 שעות לפני. במזג אוויר לא מתאים, מזיזים בלי עלות.","קוסמטיקה":"ביטול חינם עד 24 שעות לפני הטיפול. אחרי זה 50% מהמחיר.","פעילויות":"ביטול חינם עד 72 שעות לפני. אחרי זה 50% החזר.","יצירה":"ביטול חינם עד 48 שעות לפני. אחרי זה 50% החזר.","עבודות יד":"ביטול חינם לפני תחילת העבודה. אחרי שהעבודה התחילה, אין החזר."};
+const CPOL={"שיעורים פרטיים":"ביטול או הזזה חינם עד 24 שעות לפני השיעור. אחרי זה השיעור מחויב.","ספורט":"ביטול חינם עד 24 שעות לפני. במזג אוויר לא מתאים, מזיזים בלי עלות.","קוסמטיקה":"ביטול חינם עד 24 שעות לפני הטיפול. אחרי זה 50% מהמחיר.","פעילויות":"ביטול חינם עד 72 שעות לפני. אחרי זה 50% החזר.","עבודות יד ויצירה":"ביטול חינם עד 48 שעות לפני. אחרי זה 50% החזר.",};
 const cpol=x=>x.cp||CPOL[x.c]||"ביטול חינם עד 48 שעות לפני. אחרי זה 50% החזר.";
 const sched=x=>x.f&&x.f!=="חד־פעמי"?(x.f==="פתוח כל השבוע"?x.f:x.f+(x.day?", יום "+x.day:"")):"";
 const ini=n=>n.split(/[\s־]/).filter(Boolean).slice(0,2).map(w=>w[0]).join("");
@@ -1153,7 +1194,8 @@ const FEE=.05,fee=p=>Math.round(p*FEE);
 const offBase=m=>m.p-(m.cd?Math.round(m.p*m.cd/100):0);
 const payMsg=(tot,inst)=>"שולם "+nis(tot)+" ב־Apple Pay"+(inst>1?" ב־"+inst+" תשלומים של "+nis(Math.round(tot/inst)):"");
 const FEETXT="טאלנט גובה 5% מהסקאוט ו־5% מהכישרון, רק על עסקה ששולמה באפליקציה.";
-const PLANS={free:"טאלנט מתחיל",adv:"טאלנט מתקדם",pro:"טאלנט פרו"},PR={free:0,adv:1,pro:2},PPRICE={free:"חינם",adv:"₪30 לחודש",pro:"₪50 לחודש"};
+const PLANS={free:"טאלנט מתחיל",zmn:"טאלנט זמין",adv:"טאלנט מתקדם",pro:"טאלנט פרו"},PR={free:0,zmn:0.5,adv:1,pro:2},PPRICE={free:"חינם",zmn:"₪20 לחודש",adv:"₪30 לחודש",pro:"₪50 לחודש"};
+const AVP=["zmn","pro"],hasAvail=pl=>AVP.includes(pl||planOf());
 const planOf=()=>user&&user.role==="talent"?(user.plan||"free"):(reg.plan||"free");
 const has=need=>PR[planOf()]>=PR[need];
 const ltr=v=>"\u2066"+v+"\u2069",tel=x=>ltr("05"+(2+x.i%7)+"-555-"+String(1000+(x.i*137)%9000).padStart(4,"0"));
@@ -1161,11 +1203,12 @@ let dealN=42;const dealNo=()=>"TL-2611-"+String(dealN++).padStart(4,"0");
 const today=()=>new Date().toLocaleDateString("he-IL");
 const PARTNER=new Set(["noam.s","tal.travels","efrat.m","oren.k","foodie.tlv"]);
 let CAL=[],CPN=[],mineTab="ov";
+const starsEl=n=>{const e=el("span","stars","★".repeat(Math.round(n)));e.setAttribute("role","img");e.setAttribute("aria-label",(Math.round(n)===1?"כוכב אחד":Math.round(n)+" כוכבים")+" מתוך 5");return e};
 const ptag=()=>{const s=el("span","ptag");s.append(el("i","","✓"),"סקאוט שותף");s.title="סקאוט שותף";return s};
 
 /* ---------- state & helpers ---------- */
 let items=D,cat="הכל",cur=null,offered=false,prev="home",thread=false,mapSel=null;
-const liked=new Set([B("mor.jeeps"),B("tamar.ceramics")]),score={"פעילויות":1,"יצירה":1};
+const liked=new Set([B("mor.jeeps"),B("tamar.ceramics")]),score={"פעילויות":1,"עבודות יד ויצירה":1};
 const favs=new Set(["mor.jeeps","tamar.ceramics","itay.kayaks","lia.jewelry","neta.handmade"].map(B));
 const cols=[{n:"טיול לצפון",s:new Set([B("itay.kayaks")])},{n:"מתנות ליום הולדת",s:new Set([B("lia.jewelry"),B("tamar.ceramics")])},{n:"חופשה בדרום",s:new Set([B("mor.jeeps")])}];
 const H=D.map(x=>x.h);let ME="";
@@ -1194,15 +1237,15 @@ function pins(box,l,emptyTxt){box.replaceChildren();if(!l.length){box.append(el(
 function rail(box,l,emptyTxt){box.replaceChildren();if(!l.length){box.append(el("p","empty",emptyTxt));return}
   l.forEach(x=>{const c=el("article","card");c.append(photo(x),cardMeta(x));box.append(c)})}
 function paint(){const l=shown();
-  rail($("#rail"),[...l].sort((a,b)=>(inInts(b)-inInts(a))||(!!b.paid-!!a.paid)||b.st-a.st||b.rc-a.rc).slice(0,6),"אין עדיין פרסומים כאן.");
-  pins($("#feed"),l,"אין עדיין פרסומים כאן.");$("#fcount").textContent=near&&userLoc?"לפי מרחק מכם":liked.size?"מותאם ל־"+liked.size+" לייקים שלכם":l.length+" שירותים";
+  rail($("#rail"),[...l].sort((a,b)=>(inInts(b)-inInts(a))||(!!b.paid-!!a.paid)||b.st-a.st||b.rc-a.rc).slice(0,6),"אין עדיין כישרונות כאן.");
+  pins($("#feed"),l,"אין עדיין כישרונות כאן.");$("#fcount").textContent=near&&userLoc?"לפי מרחק מכם":liked.size?"מותאם ל־"+liked.size+" לייקים שלכם":l.length+" שירותים";
   if($("#mapd").open)drawMap()}
 function chips(){["#chips","#chips2"].forEach(id=>{const box=$(id);box.replaceChildren();if(id==="#chips"){const n=el("button","chip","📍 קרוב אליי");n.setAttribute("aria-pressed",near);n.onclick=async()=>{near=near?false:await askLocation();chips();paint()};box.append(n)}["הכל",...cats].forEach(c=>{const b=el("button","chip",(CE[c]?CE[c]+" ":"")+c);b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;mapSel=null;chips();paint();if(id==="#chips2")drawMap()};box.append(b)})})}
 /* like = social signal that trains the feed; favorite = private saving into collections */
 function like(x){if(liked.has(x)){liked.delete(x);score[x.c]=Math.max(0,(score[x.c]||1)-1)}else{liked.add(x);score[x.c]=(score[x.c]||0)+1;toast("❤️ נראה לכם יותר "+x.c+" בפיד")}
   markAll();$("#fcount").textContent=liked.size?"מותאם ל־"+liked.size+" לייקים שלכם":""}
 /* saving: the talent gets a notification, the saved talent and its field move up, and its stories come first */
-function fav(x){if(favs.has(x)){favs.delete(x);boostSet.delete(x);cols.forEach(c=>c.s.delete(x));toast("הוסר מהמועדפים")}
+function fav(x){if(needAuth(()=>fav(x),"כדי לשמור למועדפים"))return;if(favs.has(x)){favs.delete(x);boostSet.delete(x);cols.forEach(c=>c.s.delete(x));toast("הוסר מהמועדפים")}
   else{favs.add(x);boostSet.add(x);score[x.c]=(score[x.c]||0)+2;toast("נשמר למועדפים · "+fnm(x)+" "+gv(x,"קיבל","קיבלה")+" התראה","שמירה לאוסף",()=>openPick(x))}
   markAll();renderStories();if($("#favd").open)renderFav();if(reelMode==="fav"&&$("#app").dataset.view!=="reels")buildReels()}
 
@@ -1216,9 +1259,10 @@ const closeAll=()=>document.querySelectorAll("dialog[open]").forEach(d=>d.close(
 /* ---------- detail ---------- */
 function detBtn(){markAll()}
 function showRv(){$("#d-st").textContent="★ "+cur.st.toFixed(1)+" · "+cur.rc+" ביקורות ›";$("#d-st").setAttribute("aria-label","כל "+cur.rc+" הביקורות, דירוג "+cur.st.toFixed(1));const b=$("#d-rv");b.replaceChildren();
-  reviewsOf(cur).list.slice(0,3).map(r=>[r.n,r.s,r.t,r.a,r.p]).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r[0]+" "));if(r[4])w.append(ptag()," ");w.append(el("span","stars","★".repeat(r[1])));t.append(w,el("small","",r[3]));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r[2]));b.append(d)})}
+  reviewsOf(cur).list.slice(0,3).map(r=>[r.n,r.s,r.t,r.a,r.p,rvTierIx(r)]).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r[0]+" "),tierChip(r[5])," ");if(r[4])w.append(ptag()," ");w.append(starsEl(r[1]));t.append(w,el("small","",r[3]));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r[2]));b.append(d)})}
 function openDet(x){cur=x;const a=$("#d-art");const sh=el("button","heart sh");sh.innerHTML=svg("share");sh.setAttribute("aria-label","שיתוף");sh.onclick=()=>openShare(x);a.replaceChildren(art(x),heartBtn(x),bmBtn(x),sh);
   const tg=$("#d-tags");tg.replaceChildren(el("span","tag",(CE[x.c]||"")+" "+x.c),el("span","tag","📍 "+x.loc));if(sched(x))tg.append(el("span","tag",sched(x)));if(x.plan==="pro")tg.append(el("span","tag top","🏅 כישרון מוביל"));if(x.business)tg.append(el("span","tag biz","טאלנט ביזנס"));
+  const av=$("#d-avail");av.replaceChildren();if(hasAvail(x.own?(user.plan||"free"):x.plan))av.append(availBox(x));
   const shp=$("#d-shop");shp.replaceChildren();const sl=x.own?(has("adv")?user.shop||[]:[]):(x.shop||[]);if(sl.length){shp.append(el("h3","","קטלוג החנות"),el("p","hint","לחצו על פריט כדי לשלוח הודעה עליו."));const g=el("div","shop");sl.forEach(it=>g.append(shopTile(x,it,()=>openItem(x,it))));shp.append(g)}
   const rb=el("button","rbtn");rb.type="button";rb.innerHTML=svg("play",18);rb.append("רילס");rb.setAttribute("aria-label","הרילס של "+x.n+". אפשר גם להחליק ימינה");rb.onclick=()=>openTalentReels(x);a.append(rb);
   $("#d-rep").hidden=!!x.own;const dealOk=!x.own&&TH.has(x)&&TH.get(x).booked;$("#d-rev").hidden=!!x.own;$("#d-rev").disabled=!dealOk;$("#d-rev").setAttribute("aria-describedby","d-revh");$("#d-revh").hidden=dealOk||!!x.own;
@@ -1244,19 +1288,13 @@ const fnm=x=>x.n.split(" ")[0];
 const gv=(x,m,f)=>x&&x.gd==="f"?f:m;
 const tnow=()=>new Date().toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
 const PER={
-"עבודות יד":{hi:x=>"היי! כאן "+fnm(x)+" 🧶 כל פריט נעשה בהזמנה אישית. מה חשבתם, ולמי זה?",
-  where:x=>gv(x,"אני עובד","אני עובדת")+" מהסטודיו ב"+x.loc+". אפשר איסוף עצמי, או משלוח עד הבית בתוספת קטנה.",
-  kid:x=>"בטח, אפשר להתאים גם לילדים: צבעים, שם או דמות שהם אוהבים.",
-  group:x=>"להזמנה של כמה פריטים, למשל מתנות לצוות או לאירוע, יש מחיר כמות.",
-  port:x=>"הנה כמה עבודות שיצאו מהסטודיו החודש ✨",
-  what:x=>"החומרים טבעיים, ואפשר לבחור צבעים וגדלים. לפני שמתחילים "+gv(x,"אני שולח","אני שולחת")+" סקיצה לאישור."},
 "פעילויות":{hi:x=>"היי! כאן "+fnm(x)+" 🧭 איזה כיף שאתם מתכננים לצאת. כמה תהיו, ולאיזה תאריך?",
   where:x=>"יוצאים מ"+x.loc+". את נקודת המפגש המדויקת "+gv(x,"אני שולח","אני שולחת")+" מיד אחרי האישור.",
   kid:x=>"מתאים מאוד למשפחות. ילדים מצטרפים בכיף ומקבלים 20% הנחה.",
   group:x=>"עד 6 משתתפים בקבוצה. לקבוצה פרטית סגורה יש מחיר מיוחד, תגידו כמה תהיו.",
   port:x=>"ככה זה נראה בשבוע שעבר 👇",
   what:x=>"נעליים סגורות, כובע ובקבוק מים. את כל השאר "+gv(x,"אני מביא","אני מביאה")+"."},
-"יצירה":{hi:x=>"היי! כאן "+fnm(x)+" 🎨 ספרו לי מה חשבתם, ונתאים את זה בדיוק אליכם.",
+"עבודות יד ויצירה":{hi:x=>"היי! כאן "+fnm(x)+" 🎨 ספרו לי מה חשבתם, ונתאים את זה בדיוק אליכם.",
   where:x=>"הסטודיו שלי ב"+x.loc+". אפשר גם אצלכם, בתוספת קטנה על ההגעה.",
   kid:x=>"ילדים מגיל 8 נהנים מזה מאוד. לקטנים יותר יש גרסה קצרה של שעה.",
   group:x=>"עד 8 משתתפים. לקבוצה סגורה, כמו צוות עבודה או מסיבת רווקות, יש מחיר מיוחד.",
@@ -1280,7 +1318,7 @@ const PER={
   group:x=>"לאירוע עם כמה בנות, כמו מסיבת רווקות, יש מחיר קבוצתי.",
   port:x=>"הנה כמה עבודות מהשבוע 👇",
   what:x=>"פשוט להגיע. "+(x.cert?"אני "+x.cert+", ו":"")+"כל הכלים מעוקרים."}};
-const SLOTS={"שיעורים פרטיים":["שלישי 17:30","רביעי 18:00","חמישי 19:30"],"ספורט":["שבת 7:00","שישי 7:30","שני 18:00"],"קוסמטיקה":["ראשון 10:00","שלישי 14:00","חמישי 16:30"],"פעילויות":["שישי 15:15","שבת 15:15","ראשון 15:30"],"יצירה":["חמישי 18:00","חמישי 20:30","שבת 10:00"],"עבודות יד":["מסירה ביום חמישי","מסירה בעוד שבוע","איסוף בשישי 10:00"]};
+const SLOTS={"שיעורים פרטיים":["שלישי 17:30","רביעי 18:00","חמישי 19:30"],"ספורט":["שבת 7:00","שישי 7:30","שני 18:00"],"קוסמטיקה":["ראשון 10:00","שלישי 14:00","חמישי 16:30"],"פעילויות":["שישי 15:15","שבת 15:15","ראשון 15:30"],"עבודות יד ויצירה":["חמישי 18:00","חמישי 20:30","שבת 10:00"]};
 const slotsFor=x=>{const s=[...(SLOTS[x.c]||["מחר 10:00","מחר 17:00"])];if(x.day&&!s.some(v=>v.startsWith(x.day)))s.unshift(x.day+" "+(x.c==="פעילויות"?"15:15":"18:00"));return s.slice(0,3)};
 function intent(s,t){s=" "+s.replace(/[?!.,]/g," ")+" ";
   if(t&&t.slots&&t.slots.some(v=>s.includes(v)))return"slot";
@@ -1300,7 +1338,7 @@ function intent(s,t){s=" "+s.replace(/[?!.,]/g," ")+" ";
   if(/אלרג|ציוד|להביא|ללבוש|חומרים|צבעים/.test(s))return"what";
   if(/תודה|מעולה|אחלה|סבבה|מושלם|סגרנו/.test(s))return"thanks";
   return"other"}
-function persona(t,s){const x=t.x,Q=PER[x.c]||PER["יצירה"],k=intent(s,t),out=[],T=v=>out.push({w:"them",t:v});
+function persona(t,s){const x=t.x,Q=PER[x.c]||PER["עבודות יד ויצירה"],k=intent(s,t),out=[],T=v=>out.push({w:"them",t:v});
   switch(k){
   case"hi":T(Q.hi(x));break;
   case"price":T("המחיר הוא "+nis(t.price)+" "+(t.item?"ל„"+t.item.n+"”":x.u)+(x.dur?" ("+x.dur+")":"")+". "+(t.booked?"ההזמנה שלכם כבר שולמה 🙂":t.offered?"ההצעה מחכה לכם למעלה, אפשר לאשר ישר משם 👆":"הנה הצעה מסודרת, אפשר לאשר ישר מכאן 👇"));if(!t.offered&&!t.booked)out.push({offer:t.price});break;
@@ -1344,9 +1382,9 @@ function thr(x){if(!TH.has(x))TH.set(x,{x,m:[],un:0,time:"",offered:false,booked
 function seedClients(){const own=ownItem;
   CL=(user.demo?[
    {sc:{n:"אורן כהן",h:"oren.k",gd:"m",age:34,city:"תל אביב",ints:["שיעורים פרטיים","פעילויות","ספורט"],g:3,joined:"אוקטובר 2026"},time:"10:05",un:1,m:[{w:"them",t:"היי, אני מתחיל מאפס בגיל 34. זה לא מאוחר מדי?",tm:"10:01"},{w:"me",t:"ממש לא! רוב התלמידים שלי מבוגרים. יש לי מקום ביום ראשון בערב.",tm:"10:03"},{w:"them",t:"מעולה, כמה עולה שיעור?",tm:"10:05"}]},
-   {sc:{n:"יעל שמש",h:"yael.sh",gd:"f",age:27,city:"רמת גן",ints:["שיעורים פרטיים","יצירה","עבודות יד"],g:4,joined:"ספטמבר 2026"},time:"אתמול",un:0,m:[{w:"them",t:"יש שיעור ניסיון?",tm:"18:20"},{w:"me",t:"כן, השיעור הראשון ב־₪100 בלבד.",tm:"18:31"}]},
+   {sc:{n:"יעל שמש",h:"yael.sh",gd:"f",age:27,city:"רמת גן",ints:["שיעורים פרטיים","עבודות יד ויצירה","ספורט"],g:4,joined:"ספטמבר 2026"},time:"אתמול",un:0,m:[{w:"them",t:"יש שיעור ניסיון?",tm:"18:20"},{w:"me",t:"כן, השיעור הראשון ב־₪100 בלבד.",tm:"18:31"}]},
    {sc:{n:"גיא רון",h:"guy.ron",gd:"m",age:41,city:"הרצליה",ints:["שיעורים פרטיים","ספורט"],g:5,joined:"נובמבר 2026"},time:"יום א׳",un:0,m:[{w:"them",t:"אפשר שיעור בזום? אני גר בברלין חצי שנה 🙂",tm:"21:12"}]}]
-  :[{sc:{n:"רוני אלמוג",h:"roni.almog",gd:"f",age:31,city:user.city||"תל אביב",ints:[...new Set([own.c,"פעילויות","יצירה"])],g:2,joined:"נובמבר 2026"},time:"עכשיו",un:1,m:[{w:"them",t:"היי! ראיתי את „"+own.t+"” בגילוי. אפשר לשמוע פרטים?",tm:tnow()}]}]
+  :[{sc:{n:"רוני אלמוג",h:"roni.almog",gd:"f",age:31,city:user.city||"תל אביב",ints:[...new Set([own.c,"פעילויות","עבודות יד ויצירה"])],g:2,joined:"נובמבר 2026"},time:"עכשיו",un:1,m:[{w:"them",t:"היי! ראיתי את „"+own.t+"” בגילוי. אפשר לשמוע פרטים?",tm:tnow()}]}]
   ).map(c=>{c.sc.ph=c.sc.ph||"052-555-"+String(2000+c.sc.h.length*311).slice(-4);if(PARTNER.has(c.sc.h))c.sc.partner=true;return Object.assign({client:true,offered:false,booked:false,price:own.p},c)});
   CAL=user.demo?demoCal():[]}
 
@@ -1386,7 +1424,7 @@ function typing(log){const t=el("div","m them typing");t.append(el("i"),el("i"),
 function reply(t,msgs){if(!msgs.length)return;const ty=chatOpen(t)?typing($("#log")):null,first=msgs[0],delay=Math.min(1700,650+((first.t||"").length*16));
   setTimeout(()=>{if(ty)ty.remove();const m=msgs.shift();if(m.offer)sendOffer(t,m.offer,m.slot);else push(t,m);if(msgs.length)reply(t,msgs)},delay)}
 function sendOffer(t,p,slot){t.m.forEach(q=>{if(q.w==="offer"&&q.st==="open")q.st="old"});t.offered=true;t.price=p;if(chatOpen(t))renderThread();push(t,{w:"offer",p,slot:slot||t.slot,st:"open",item:t.item&&!t.client?t.item.n:undefined});fillChats()}
-function acceptOffer(t,m,inst){const base=offBase(m),f=fee(base),tot=base+f;m.st="ok";m.inst=inst||1;t.booked=true;renderThread();
+function acceptOffer(t,m,inst){if(needAuth(()=>acceptOffer(t,m,inst),"כדי לשלם"))return;const base=offBase(m),f=fee(base),tot=base+f;m.st="ok";m.inst=inst||1;t.booked=true;renderThread();
   const dl={no:dealNo(),svc:m.item||t.x.t,who:t.x.n,slot:m.slot||"נתאם בצ׳אט",base,f,tot,inst:m.inst,date:today(),side:"scout",code:m.code,cd:m.cd};
   push(t,{w:"sys",t:payMsg(tot,m.inst)+" · הכסף עובר ל"+fnm(t.x)+" אחרי מסירת השירות"});push(t,{w:"sys",deal:dl});push(t,{w:"sys",t:"📞 הטלפון של "+fnm(t.x)+" זמין עכשיו: "+tel(t.x)});if(chatOpen(t))pinTalent(t);fillChats();renderMe();
   reply(t,[{w:"them",t:"יש! קיבלתי את האישור 🙌 "+(m.slot?"נתראה ב"+m.slot+".":"נתאם כאן את המועד המדויק.")+" אם יש שאלה, אני כאן."}])}
@@ -1401,7 +1439,7 @@ function addCal(t,m){const sl=m.slot||(ownItem.day?ownItem.day+" 18:00":""),dt=s
   if(m.rec&&dt){for(let k=0;k<4;k++)CAL.push({dt:iso(addD(new Date(dt+"T12:00"),k*7)),tm,who:t.sc.n,what:ownItem.t,rec:true})}else CAL.push({dt,tm,who:t.sc.n,what:ownItem.t})}
 function say(s){s=(s||"").trim();if(!s||!ct)return;const t=ct;push(t,{w:"me",t:s});if(!t.client&&claimHeard(t))return;reply(t,t.client?clientReply(t,s):persona(t,s))}
 function renderQuick(){const q=$("#quick");q.replaceChildren();if(!ct)return;let l;
-  if(ct.client)l=ct.booked?["תודה רבה! נתראה 🙏","אשלח תזכורת יום לפני"]:["📄 שליחת הצעת מחיר","מתי נוח לך?","תודה על הפנייה!"];
+  if(ct.client)l=[...(ct.booked?["תודה רבה! נתראה 🙏","אשלח תזכורת יום לפני"]:["📄 שליחת הצעת מחיר","מתי נוח לך?","תודה על הפנייה!"]),...(ct.locShared?[]:[{v:"📍 שתף מיקום מדויק",loc:1}])];
   else if(ct.claim==="open")l=[{v:"📷 צירוף תמונה",photo:1},"השיעור התקצר בחצי, ומה שסוכם לא נעשה"];
   else if(ct.claim==="propose")l=[{v:"🛠️ תיקון",res:"fix"},{v:"📅 מפגש נוסף",res:"extra"},{v:"💸 החזר חלקי 30%",res:"refund"}];
   else if(ct.slots&&!ct.booked&&!ct.slot)l=ct.slots.map(v=>({v,slot:1}));
@@ -1409,7 +1447,7 @@ function renderQuick(){const q=$("#quick");q.replaceChildren();if(!ct)return;let
   else if(ct.offered)l=["אפשר הנחה?","מתי יש מקום?","איך משלמים?"];
   else l=["כמה זה עולה?","מתי יש מקום?","איפה זה?","אפשר לראות עבודות?"];
   l.forEach(v=>{const o=typeof v==="string"?{v}:v,c=el("button","chip"+(o.slot?" slot":""),o.v);c.type="button";
-    c.onclick=()=>{if(o.claim)openClaim(ct);else if(o.photo)$("#clipf").click();else if(o.res)settleClaim(ct,o.res,o.v);else if(o.v.startsWith("📄")){sendOffer(ct,ownItem.p,"");autoAccept(ct)}else say(o.v)};q.append(c)})}
+    c.onclick=()=>{if(o.loc)shareLoc(ct);else if(o.claim)openClaim(ct);else if(o.photo)$("#clipf").click();else if(o.res)settleClaim(ct,o.res,o.v);else if(o.v.startsWith("📄")){sendOffer(ct,ownItem.p,"");autoAccept(ct)}else say(o.v)};q.append(c)})}
 /* compensation: Talent AI joins, collects photos and a description from both sides, and proposes a compromise */
 function openClaim(t){t.claim="open";push(t,{w:"me",t:"פתחתי דרישת פיצוי: השירות לא ניתן כמו שסיכמנו."});
   push(t,{w:"sys",t:"נפתחה דרישת פיצוי · Talent AI הצטרף לשיחה"});
@@ -1422,16 +1460,16 @@ function settleClaim(t,k,label){push(t,{w:"me",t:"אני "+(user&&user.gd==="f"?
     {w:"sys",t:k==="refund"?"סוכם על החזר חלקי של "+nis(amt)+" · ההחזר יקוזז מהתשלום הבא של הכישרון":k==="extra"?"סוכם על מפגש נוסף בלי עלות · דרישת הפיצוי נסגרה":"סוכם על תיקון של מה שחסר · דרישת הפיצוי נסגרה"},
     {w:"bot",t:"מעולה, סגרנו 🙌 אם משהו עוד לא תקין, אפשר לפנות שוב מכאן."}])}
 function head(name,node,sub,onWho){$("#cn").textContent=name;$("#ct").textContent=sub;node.id="c-av";node.classList.add("sm","dot-on");$("#c-av").replaceWith(node);$("#c-who").onclick=onWho}
-function openChat(x,opt){if(x.own){toast("זה הכישרון שלכם 🙂");return}const t=thr(x);ct=t;t.un=0;
+function openChat(x,opt){if(needAuth(()=>openChat(x,opt),"כדי לשלוח הודעה לכישרון"))return;if(x.own){toast("זה הכישרון שלכם 🙂");return}const t=thr(x);ct=t;t.un=0;
   head(x.n,avatar(x.n,x.g+2),gv(x,"פעיל","פעילה")+" עכשיו · "+(x.resp||""),()=>openDet(x));
   if(opt&&opt.item){t.item=opt.item;if(!t.booked)t.price=opt.item.p}
   pinTalent(t);go("chat");renderThread();
   if(opt&&opt.item){push(t,{w:"item",it:opt.item});reply(t,[{w:"them",t:"היי! כאן "+fnm(x)+" 🙂 "+gv(x,"ראיתי","ראיתי")+" שאתם מתעניינים ב„"+opt.item.n+"” ("+nis(opt.item.p)+"). מה תרצו לדעת? אפשר גם לסגור ישר מכאן."}])}
-  else if(!t.m.length&&!(opt&&opt.silent))reply(t,[{w:"them",t:(PER[x.c]||PER["יצירה"]).hi(x)}]);fillChats()}
+  else if(!t.m.length&&!(opt&&opt.silent))reply(t,[{w:"them",t:(PER[x.c]||PER["עבודות יד ויצירה"]).hi(x)}]);fillChats()}
 function pinTalent(t){const x=t.x,pb=$("#pinbar"),th=el("div","th"),tx=el("div","tx"),b=el("button","btn soft mini","לפרטים");if(t.item){th.append(itemArt(t.item,x));tx.append(el("b","","🛍️ "+t.item.n),el("small","",nis(t.item.p)+" · מהקטלוג של "+x.n))}else{th.append(art(x));tx.append(el("b","",x.t),el("small","",nis(x.p)+" "+x.u+" · "+rt(x)+" · "+x.loc))}if(t.booked)tx.append(el("small","","📞 "+tel(x)+" · עסקה סגורה ושולמה"));b.onclick=()=>openDet(x);pb.replaceChildren(th,tx,b)}
 function openClient(t){ct=t;t.un=0;const sc=t.sc;
   head(sc.n,avatar(sc.n,sc.g),"סקאוט · "+sc.age+" · "+sc.city,()=>openScout(sc));
-  const pb=$("#pinbar"),tx=el("div","tx"),b=el("button","btn soft mini","כרטיס סקאוט");tx.append(el("b","",gv(sc,"מתעניין","מתעניינת")+" ב: "+sc.ints.join(", ")),el("small","","פנייה על „"+ownItem.t+"”"));if(t.booked)tx.append(el("small","","📞 "+ltr(sc.ph)+" · עסקה סגורה ושולמה"));b.onclick=()=>openScout(sc);pb.replaceChildren(tx,b);
+  const pb=$("#pinbar"),tx=el("div","tx"),b=el("button","btn soft mini","כרטיס סקאוט");tx.append(el("b","",gv(sc,"מתעניין","מתעניינת")+" ב: "+sc.ints.join(", ")),el("small","","פנייה על „"+ownItem.t+"”"));if(t.booked)tx.append(el("small","","📞 "+ltr(sc.ph)+" · עסקה סגורה ושולמה"));b.onclick=()=>openScout(sc);const rp=el("button","btn ghost mini","דיווח על סקאוט");rp.setAttribute("aria-label","דיווח על הסקאוט "+sc.n);rp.onclick=()=>openReport("הסקאוט "+sc.n);pb.replaceChildren(tx,b,rp);
   go("chat");renderThread();fillChats()}
 function openScout(sc){const b=$("#sc-body");b.replaceChildren();const h=el("div","pf-hero"),n=el("h2","",sc.n.split(" ")[0]);n.id="sc-n";
   h.append(avatar(sc.n,sc.g,"xl"),n,el("p","","סקאוט · גיל "+sc.age+" · "+sc.city),el("small","",gv(sc,"הצטרף","הצטרפה")+" ב"+sc.joined));if(sc.partner)h.append(ptag());b.append(h);b.append(rankBox(sc,false));
@@ -1461,7 +1499,8 @@ function chatRow(name,av,about,t,onclick){const b=el("button","ci"+(t.un?" unrea
 let cf="all",cq="";
 /* talents see two separate inboxes: inquiries from scouts, and their own conversations with other talents */
 let ck="sc";
-function fillChats(){const box=$("#clist");if(!box)return;box.replaceChildren();const talent=user&&user.role==="talent",all=[];
+function fillChats(){const box=$("#clist");if(!box)return;box.replaceChildren();
+  if(isGuest()){const e=el("div","empty");e.append(el("p","","כאן יופיעו השיחות שלכם עם כישרונות. כדי לפנות לכישרון, נרשמים בטלפון בלבד."));const r=el("button","btn","הרשמה בטלפון");r.onclick=()=>quickSignup();e.append(r);box.append(e);const bd=$("#n-chats .badge");if(bd)bd.hidden=true;return}const talent=user&&user.role==="talent",all=[];
   CL.forEach(t=>all.push({k:"sc",t,name:t.sc.n,av:()=>avatar(t.sc.n,t.sc.g),about:"סקאוט · "+t.sc.age+" · "+t.sc.city,open:()=>openClient(t)}));
   [...TH.values()].filter(t=>t.m.length).forEach(t=>all.push({k:"tl",t,name:t.x.n,av:()=>avatar(t.x.n,t.x.g+2),about:"כישרון · "+t.x.t,open:()=>openChat(t.x)}));
   const kb=$("#ckind");kb.hidden=!talent;
@@ -1559,7 +1598,7 @@ $("#cmi").oninput=()=>{const i=$("#cmi"),m=i.value.slice(0,i.selectionStart).mat
   if(!m){box.hidden=true;return}const q=m[1].toLowerCase(),inThread=new Set(CM[cmK].flatMap(c=>[c.u,...c.r.map(r=>r.u)]));
   const l=people().filter(u=>u.startsWith(q)||(q.length>1&&u.includes(q))).sort((a,b)=>inThread.has(b)-inThread.has(a)).slice(0,8);box.replaceChildren();
   l.forEach(u=>{const c=el("button","chip","@"+u);c.type="button";c.onclick=()=>{const pos=i.selectionStart,before=i.value.slice(0,pos).replace(/@[\w.]*$/,"@"+u+" ");i.value=before+i.value.slice(pos);box.hidden=true;i.focus();i.setSelectionRange(before.length,before.length)};box.append(c)});box.hidden=!l.length};
-$("#cmf").onsubmit=e=>{e.preventDefault();const t=$("#cmi").value.trim();if(!t)return;const c=C(ME,t,0,"עכשיו");
+$("#cmf").onsubmit=e=>{e.preventDefault();if(needAuth(()=>$("#cmf").requestSubmit(),"כדי להגיב"))return;const t=$("#cmi").value.trim();if(!t)return;const c=C(ME,t,0,"עכשיו");
   if(replyTo){replyTo.r.push(c);replyTo.open=true}else CM[cmK].unshift(c);RL[cmK][3]++;myComments++;
   $("#cmi").value="";$("#ment").hidden=true;const was=replyTo;stopReply();renderComments();if(!was)$("#cms").scrollTop=0;
   const tags=(t.match(/@[\w.]+/g)||[]);toast(tags.length?"התגובה פורסמה · "+(tags.length>1?tags.length+" אנשים תויגו וקיבלו":"מי שתייגתם קיבל/ה")+" התראה":"התגובה פורסמה")};
@@ -1569,7 +1608,7 @@ $("#rep-x").onclick=()=>{stopReply();$("#cmi").value=""};$("#cm-x").onclick=()=>
 /* ---------- favorites & collections ---------- */
 let fvCol=null,fvNew=false;
 function mosaic(list){const four=list.length>=4,m=el("div","mos"+(four?"":" one"));if(!list.length)m.append(el("div","art"));else list.slice(0,four?4:1).forEach(x=>m.append(art(x)));return m}
-function newColForm(box,onMade){const f=el("form","newcol"),i=el("input");i.placeholder="שם האוסף, למשל: יום הולדת לאמא";i.setAttribute("aria-label","שם אוסף חדש");const b=el("button","btn mini","יצירה");f.append(i,b);
+function newColForm(box,onMade){const f=el("form","newcol"),i=el("input");i.placeholder="שם האוסף, למשל: יום הולדת לאמא";i.setAttribute("aria-label","שם אוסף חדש");const b=el("button","btn mini","עבודות יד ויצירה");f.append(i,b);
   f.onsubmit=e=>{e.preventDefault();const n=i.value.trim();if(!n)return;const c={n,s:new Set()};cols.push(c);onMade(c)};box.append(f);setTimeout(()=>i.focus(),50)}
 function renderFav(){const b=$("#fv-body");b.replaceChildren();$("#fv-back").hidden=!fvCol;
   if(!fvCol){$("#fv-t").textContent="המועדפים שלי";$("#fv-s").textContent=favs.size+" כישרונות · "+cols.length+" אוספים";
@@ -1600,7 +1639,7 @@ function renderPick(){const b=$("#pk-body"),x=pkItem;b.replaceChildren();$("#pk-
     r.onclick=()=>{if(c.s.has(x))c.s.delete(x);else{c.s.add(x);favs.add(x)}markAll();renderPick()};b.append(r)});
   if(pkNew)newColForm(b,c=>{c.s.add(x);favs.add(x);pkNew=false;markAll();renderPick()});
   else{const n=el("button","btn ghost","+ אוסף חדש");n.style.marginTop="1rem";n.style.width="100%";n.onclick=()=>{pkNew=true;renderPick()};b.append(n)}}
-function openPick(x){pkItem=x;pkNew=false;renderPick();$("#pick").showModal()}
+function openPick(x){if(needAuth(()=>openPick(x),"כדי לשמור לאוסף"))return;pkItem=x;pkNew=false;renderPick();$("#pick").showModal()}
 $("#pk-done").onclick=()=>{$("#pick").close();if($("#favd").open)renderFav()};
 
 /* ---------- share ---------- */
@@ -1656,7 +1695,7 @@ $("#s-q").oninput=renderSearch;$("#s-x").onclick=()=>$("#srch").close();
 $("#f-search").onclick=()=>{$("#s-q").value="";renderSearch();$("#srch").showModal();$("#s-q").focus()};
 
 /* ---------- bot ---------- */
-const KW={"פעילויות":["טיול","סופ","שקיעה","מדבר","צלילה","קיאק","יין","סיור","חוויה","שוק","פעילות"],"שיעורים פרטיים":["גיטרה","פסנתר","מוזיקה","נגינה","מתמטיקה","בגרות","שיעור","אנגלית","שוק ההון","השקעות","לימוד"],"יצירה":["ציור","קרמיקה","יצירה","סדנה","דיוקן","שש","נגרות","שיר","איור","הזמנה"],"עבודות יד":["עבודות יד","מקרמה","כוס","תכשיט","שרשרת","טבעת","עץ","מדף","ספריה"],"ספורט":["גלישה","יוגה","ספורט","כושר","אימון","ים"],"קוסמטיקה":["ציפורניים","קוסמטיקה","טיפוח","לק","איפור","טיפול פנים","פנים"]};
+const KW={"פעילויות":["טיול","סופ","שקיעה","מדבר","צלילה","קיאק","יין","סיור","חוויה","שוק","פעילות"],"שיעורים פרטיים":["גיטרה","פסנתר","מוזיקה","נגינה","מתמטיקה","בגרות","שיעור","אנגלית","שוק ההון","השקעות","לימוד"],"עבודות יד ויצירה":["ציור","קרמיקה","יצירה","סדנה","דיוקן","שש","נגרות","שיר","איור","הזמנה","עבודות יד","מקרמה","כוס","תכשיט","שרשרת","טבעת","עץ","מדף","ספריה"],"ספורט":["גלישה","יוגה","ספורט","כושר","אימון","ים"],"קוסמטיקה":["ציפורניים","קוסמטיקה","טיפוח","לק","איפור","טיפול פנים","פנים"]};
 const REG={"בצפון":["חיפה","כנרת","ראש פינה","זכרון יעקב"],"בדרום":["באר שבע","מצפה רמון","אילת"],"במרכז":["תל אביב","רמת גן","הרצליה","נתניה","מודיעין"]};
 const BQ=["מתנה ליום הולדת עד ₪400","משהו לעשות בסופ״ש בצפון","שיעור גיטרה לילד","איך מפרסמים כישרון?","איך עובד התשלום?"];
 function blog(cls,t){const m=el("div","m "+cls,t);$("#blog").append(m);m.scrollIntoView({block:"end"});return m}
@@ -1672,7 +1711,7 @@ function think(q){const s=q.replace(/[״"']/g,"");
   const sc=items.map(x=>{let p=0;for(const c in KW)if(KW[c].some(w=>s.includes(w))){any=true;if(x.c===c)p+=3}
     if(KW[x.c].some(w=>x.t.includes(w)&&s.includes(w)))p+=2;
     if(reg&&REG[reg].includes(x.loc))p+=3;if(city&&x.loc===city)p+=4;
-    if(gift&&["יצירה","עבודות יד","קוסמטיקה"].includes(x.c))p+=2;if(kid&&/ילד|משפח/.test(x.d+x.t))p+=3;
+    if(gift&&["עבודות יד ויצירה","קוסמטיקה"].includes(x.c))p+=2;if(kid&&/ילד|משפח/.test(x.d+x.t))p+=3;
     if(budget&&x.p>budget)p=-1;return[x,p+x.st/10]}).filter(a=>a[1]>(any?1:0)||(!any&&a[1]>0));
   sc.sort((a,b)=>b[1]-a[1]);const top=sc.slice(0,3).map(a=>a[0]);
   if(!any)return{t:"לא בטוח שהבנתי 🙂 נסו לספר לי מה אתם מחפשים, איפה ובאיזה תקציב. בינתיים, הנה המבוקשים השבוע:",list:[...items].sort((a,b)=>b.rc-a.rc).slice(0,3)};
@@ -1763,7 +1802,7 @@ function setCrK(k){crK=k;document.querySelectorAll("#crt .seg2 button").forEach(
   $("#cr-h").textContent=k==="reel"?"רילס מופיע בלשונית הרילס ונשאר בפרופיל. סקאוטים עושים לייק, מגיבים ושומרים.":"סטורי מופיע בראש מסך הגילוי ונעלם אחרי 24 שעות. מושלם לעדכונים: מקום שהתפנה, מבצע, מאחורי הקלעים.";
   $("#cr-c").placeholder=k==="reel"?"מה רואים כאן? למשל: ככה נראה שיעור ראשון 🎸":"טקסט קצר על המסך, למשל: נשאר מקום אחד לשישי!";$("#cr-go").textContent=k==="reel"?"פרסום רילס":"פרסום סטורי"}
 function openCreate(k){if(!user||user.role!=="talent")return;crFile=null;$("#crt .drop").hidden=false;$("#crf").reset();$("#cr-prev").hidden=true;$("#cr-go").disabled=true;setCrK(k||"reel");$("#crt").showModal()}
-document.querySelectorAll("#crt .seg2 button").forEach(b=>b.onclick=()=>setCrK(b.dataset.k));
+document.querySelectorAll("#crt .seg2 button").forEach(b=>b.onclick=()=>{if(b.dataset.k==="cat"){$("#crt").close();openAddItem();return}setCrK(b.dataset.k)});
 function crPreview(){const p=$("#cr-prev");if(!crFile){p.hidden=true;return}p.replaceChildren();const u=URL.createObjectURL(crFile),m=el(crFile.type.startsWith("video")?"video":"img");m.src=u;if(m.tagName==="VIDEO"){m.muted=true;m.autoplay=true;m.loop=true;m.playsInline=true}else m.alt="תצוגה מקדימה";p.append(m,el("span","",$("#cr-c").value));p.hidden=false}
 $("#cr-m").onchange=e=>{crFile=e.target.files[0]||null;$("#cr-go").disabled=!crFile;$("#crt .drop").hidden=!!crFile;crPreview()};
 $("#cr-c").oninput=()=>{const s=$("#cr-prev span");if(s)s.textContent=$("#cr-c").value};
@@ -1833,7 +1872,7 @@ function drawMap(){const s=$("#svg");s.setAttribute("viewBox",[vb.x,vb.y,vb.w,vb
   if(l){const hd=el("div","mh");hd.append(el("b","","📍 "+mapSel),el("small","",l.length+(l.length>1?" שירותים":" שירות")+(userLoc&&P[l[0].loc]?" · "+fmtKm(distKm(l[0])):"")));c.append(hd);const rw=el("div","mrow hide-sb");
     l.forEach(x=>{const b=el("button","mi"),th=el("div","th");th.append(art(x));const tx=el("div","tx");tx.append(el("b","",x.t),el("small","",x.n+" · "+x.loc+" · "+rt(x)),el("small","","החל מ־"+nis(x.p)));b.append(th,tx);b.onclick=()=>openDet(x);rw.append(b)});c.append(rw)}
   else if(userLoc){const n=shown().filter(x=>distKm(x)<=25).length;c.append(el("div","hint",n+" שירותים עד 25 ק״מ מכם"+(userLoc.approx?" (מיקום משוער)":"")+". צבטו להגדלה, גררו להזזה."))}
-  else c.append(el("div","hint",shown().length+" שירותים ב־"+Object.keys(by).length+" מקומות. צבטו להגדלה, ולחצו על סיכה."))}
+  else c.append(el("div","hint",shown().length+" שירותים ב־"+Object.keys(by).length+" יישובים. כישרונות מוצגים ברמת יישוב בלבד, וכתובת מדויקת נשלחת בצ׳אט אם הכישרון בוחר לשתף."))}
 /* touch: one finger drags the map at any zoom; two fingers pinch like iPhone maps:
    fingers apart zooms in, together zooms out (PINCH_IN_ON_CLOSE=true would swap it) */
 const PINCH_IN_ON_CLOSE=false;
@@ -1869,10 +1908,15 @@ const topCats=n=>Object.entries(score).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).
 function setBlock(extra){const s=el("div","set"),row=(a,b,fn,cls)=>{const x=el("button",cls||"");x.append(el("span","",a),el("span","v",b||"›"));x.onclick=fn;s.append(x)};
   (extra||[]).forEach(r=>row(...r));
   row("שירותי מיקום",LOCN[user.loc]||"לא הוגדר",openLocSettings);row("התראות","פועל",()=>toast("בגרסה האמיתית: התראות על הודעות, הצעות וסטוריז"));
-  row("תקנון ופרטיות","",()=>toast("התקנון המלא יופיע כאן"));row("התנתקות","",logout,"danger");return s}
+  row("תקנון ופרטיות","",()=>toast("התקנון המלא יופיע כאן"));row("מחיקת חשבון",user&&user.deleteAt?"מוקפא עד "+freezeInfo():"הקפאה ל־30 יום",openDelete,"danger");row("התנתקות","",logout,"danger");return s}
 function renderMe(){const b=$("#me-body");if(!b||!user||user.role!=="scout")return;b.replaceChildren();
+  if(isGuest()){const h=el("div","pf-hero");h.append(meAv("xl"),el("h2","","גולשים כאורחים"),el("p","","הפיד, הרילס והמפה פתוחים. כדי לשמור, לפנות לכישרון או לשלם, נרשמים בטלפון בלבד."));const r=el("button","btn","הרשמה בטלפון");r.style.cssText="width:calc(100% - 2rem);margin:0 1rem 1rem;min-height:50px";r.onclick=()=>quickSignup();
+    const lg=el("button","btn ghost","למסך הכניסה");lg.style.cssText="width:calc(100% - 2rem);margin:0 1rem";lg.onclick=logout;b.append(h,r,lg);return}
   const h=el("div","pf-hero");h.append(meAv("xl"),el("h2","",user.name),el("p","","סקאוט · "+user.age+" · "+user.city),el("small","","⁦@"+user.handle+"⁩"));if(user.partner)h.append(ptag());b.append(h);
   const deals=[...TH.values()].filter(t=>t.booked).length;
+  if(user.deleteAt){const f=el("div","box frz");f.append(el("h3","","❄️ החשבון מוקפא עד "+freezeInfo()),el("p","","אחר כך הוא יימחק. אפשר לבטל בכל רגע."));const c=el("button","btn soft","ביטול המחיקה");c.onclick=openDelete;f.append(c);b.append(f)}
+  if(user.pendingTalent){const pc=el("div","box pend");pc.append(el("h3","","⏳ הכישרון שלכם ממתין לאישור"),el("p","","„"+((user.item&&user.item.t)||"")+"” בבדיקה. עד האישור אתם משתמשים באפליקציה כסקאוטים."));const r=el("div","srow"),i2=el("button","btn soft","מה זה אומר?"),ok=el("button","btn ghost","אישור (דמו)");i2.onclick=openPending;ok.onclick=approveTalent;ok.setAttribute("aria-label","דמו: לאשר את הכישרון עכשיו");r.append(i2,ok);pc.append(r);b.append(pc)}
+  b.append(tierBox());
   if(user.demo||[...TH.values()].some(t=>t.booked&&!t.seed))b.append(rankBox({n:user.name,ints:user.ints,city:user.city,rank:user.rank||3,h:user.handle},true));
   else{const r=el("div","box");r.append(el("h3","","🏆 דירוג סקאוטים"),el("p","","אחרי העסקה הראשונה תיכנסו לדירוג הסקאוטים בתחום ובאזור שלכם. סקאוטים פעילים יכולים לקבל תג סקאוט שותף."));b.append(r)}
   const sees=el("div","box");sees.append(el("h3","","מה כישרונות רואים עליכם"),el("p","","כשאתם פונים לכישרון, זה כל מה שהוא רואה:"));const sl=el("div","seen-list");
@@ -1885,18 +1929,18 @@ function renderMe(){const b=$("#me-body");if(!b||!user||user.role!=="scout")retu
   b.append(setBlock([["המועדפים שלי",favs.size+" ›",openFav]]),el("p","note",FEETXT))}
 
 /* ---------- plans, locks, App Store purchase (simulated) ---------- */
-const PLANF={free:["כישרון אחד","צ׳אט והצעות עם כרטיס הצעה","תשלום באפליקציה","ביקורות מאומתות","רילס וסטוריז. רילס נמחק אחרי 7 ימים"],
+const PLANF={zmn:["כל מה שבטאלנט מתחיל","יומן פניות פתוח: סקאוט רואה רק את השעות הפנויות, משתבץ ומשלם מיד","בלי התכתבות על מועדים","כלי טאלנט מתקדם לא כלולים"],free:["כישרון אחד","צ׳אט והצעות עם כרטיס הצעה","תשלום באפליקציה","ביקורות מאומתות","רילס וסטוריז. רילס נמחק אחרי 7 ימים"],
   adv:["כל מה שבטאלנט מתחיל","הפצה מוגברת בפיד","בוט עסקי שעונה לסקאוטים","קטלוג חנות עד 5 פריטים","ניהול הזמנות ויומן","נתוני צפיות ותנועה","כתיבת תיאור ב־AI","סיכום הכנסות שנתי","רילס נמחק אחרי 7 ימים"],
   pro:["כל מה שבטאלנט מתקדם","רילס נשמר ללא הגבלה","קטלוג ללא הגבלה","חיוב קבוע ללקוחות חוזרים, ישר ליומן","קופונים ומבצעים","תג „כישרון מוביל”","עדיפות בשירות לקוחות","אנליטיקס AI מורחב על הכנסות וחשיפה"]};
-const CMP=[["מחיר","חינם","₪30","₪50"],["צ׳אט, הצעות ותשלום","✓","✓","✓"],["ביקורות מאומתות","✓","✓","✓"],["רילס וסטוריז","✓","✓","✓"],["שמירת רילס","7 ימים","7 ימים","ללא הגבלה"],["הפצה מוגברת בפיד","—","✓","✓"],["בוט עסקי","—","✓","✓"],["קטלוג חנות","—","עד 5","ללא הגבלה"],["הזמנות ויומן","—","✓","✓"],["נתוני צפיות","—","✓","✓"],["תיאור ב־AI","—","✓","✓"],["סיכום הכנסות שנתי","—","✓","✓"],["חיוב קבוע","—","—","✓"],["קופונים","—","—","✓"],["תג כישרון מוביל","—","—","✓"],["עדיפות בשירות","—","—","✓"],["אנליטיקס AI","—","—","✓"]];
-function lock(need,txt){const b=el("button","lock"),t=el("span");b.type="button";t.append(el("b","",txt),el("small","","זמין ב"+PLANS[need]));b.append("🔒",t);b.setAttribute("aria-label",txt+". נעול, זמין ב"+PLANS[need]);b.onclick=()=>openUpgrade(need);return b}
-function cmpTable(){const t=el("table","cmp"),th=el("thead"),hr=el("tr"),cur=planOf();hr.append(el("th","",""));["free","adv","pro"].forEach(k=>hr.append(el("th",k===cur?"cur":"",PLANS[k].replace("טאלנט ",""))));th.append(hr);t.append(th);
+const CMP=[["מחיר","חינם","₪20","₪30","₪50"],["יומן פניות פתוח","—","✓","—","✓"],["צ׳אט, הצעות ותשלום","✓","✓","✓","✓"],["ביקורות מאומתות","✓","✓","✓","✓"],["רילס וסטוריז","✓","✓","✓","✓"],["שמירת רילס","7 ימים","7 ימים","7 ימים","ללא הגבלה"],["הפצה מוגברת בפיד","—","—","✓","✓"],["בוט עסקי","—","—","✓","✓"],["קטלוג חנות","—","—","עד 5","ללא הגבלה"],["הזמנות ויומן","—","—","✓","✓"],["נתוני צפיות","—","—","✓","✓"],["תיאור ב־AI","—","—","✓","✓"],["סיכום הכנסות שנתי","—","—","✓","✓"],["חיוב קבוע","—","—","—","✓"],["קופונים","—","—","—","✓"],["תג כישרון מוביל","—","—","—","✓"],["עדיפות בשירות","—","—","—","✓"],["אנליטיקס AI","—","—","—","✓"]];
+function lock(need,txt){const b=el("button","lock"),t=el("span");b.type="button";const wh=need==="zmn"?"כלול בטאלנט זמין ובפרו":"זמין ב"+PLANS[need];t.append(el("b","",txt),el("small","",wh));b.append("🔒",t);b.setAttribute("aria-label",txt+". נעול, "+wh);b.onclick=()=>openUpgrade(need);return b}
+function cmpTable(){const t=el("table","cmp"),th=el("thead"),hr=el("tr"),cur=planOf();hr.append(el("th","",""));["free","zmn","adv","pro"].forEach(k=>hr.append(el("th",k===cur?"cur":"",PLANS[k].replace("טאלנט ",""))));th.append(hr);t.append(th);
   const tb=el("tbody");CMP.forEach(r=>{const tr=el("tr");tr.append(el("td","",r[0]));r.slice(1).forEach(v=>tr.append(el("td",v==="✓"?"y":v==="—"?"n":"",v)));tb.append(tr)});t.append(tb);return t}
 function sheet(title,sub,build){$("#gx-t").textContent=title;$("#gx-s").textContent=sub||"";const b=$("#gx-body");b.replaceChildren();build(b);if($("#gxs").open&&document.querySelector("dialog.scr[open]"))$("#gxs").close();if(!$("#gxs").open)$("#gxs").showModal();b.scrollTop=0}
 $("#gx-x").onclick=()=>$("#gxs").close();
-function openUpgrade(need){const cur=planOf();let sel=need&&PR[need]>PR[cur]?need:(cur==="free"?"adv":"pro");
+function openUpgrade(need){const cur=planOf();let sel=need&&need!==cur&&cur!=="pro"?need:(cur==="free"||cur==="zmn"?"adv":"pro");
   sheet("שדרוג המסלול","המסלול הנוכחי: "+PLANS[cur],b=>{const g=el("div");g.setAttribute("role","group");g.setAttribute("aria-label","בחירת מסלול");
-    const draw=()=>{g.replaceChildren();["adv","pro"].forEach(k=>{const c=el("button","pcard"),off=PR[k]<=PR[cur];c.type="button";c.disabled=off;c.setAttribute("aria-pressed",sel===k);c.append(el("span","",PPRICE[k]),el("b","",PLANS[k]),el("p","hint",off?"המסלול שלכם כבר כולל את זה":PLANF[k].slice(1,4).join(" · ")));c.onclick=()=>{sel=k;draw()};g.append(c)})};draw();
+    const draw=()=>{g.replaceChildren();["zmn","adv","pro"].forEach(k=>{const c=el("button","pcard"),off=k===cur||cur==="pro";c.type="button";c.disabled=off;c.setAttribute("aria-pressed",sel===k);c.append(el("span","",PPRICE[k]),el("b","",PLANS[k]),el("p","hint",off?"המסלול שלכם כבר כולל את זה":k==="zmn"?"יומן פניות פתוח: משתבצים ומשלמים מיד. כלול גם בפרו.":k==="pro"?"כל המתקדם, וגם טאלנט זמין":PLANF[k].slice(1,4).join(" · ")));c.onclick=()=>{sel=k;draw()};g.append(c)})};draw();
     const go2=el("button","btn","המשך לרכישה ב־App Store");go2.style.cssText="width:100%;margin-top:.6rem";go2.onclick=()=>appStore(sel);go2.disabled=cur==="pro";
     b.append(g,cmpTable(),go2,el("p","hint","המנוי נרכש בתוך האפליקציה דרך App Store, ומתבטל בהגדרות Apple ID. אין רכישה דרך אתר."))})}
 function appStore(k){sheet("App Store","רכישה בתוך האפליקציה",b=>{const a=el("div","aps"),btn=el("button","abtn","אישור עם Face ID");a.append(el("h4","","Talent · "+PLANS[k]),el("p","","מנוי חודשי · "+PPRICE[k]),el("p","","המנוי מתחדש אוטומטית כל חודש. אפשר לבטל בכל רגע בהגדרות Apple ID."),el("p","","חשבון: Apple ID שלכם"),btn);
@@ -1942,6 +1986,7 @@ function renderMine(){const b=$("#mine-body");if(!b||!user||user.role!=="talent"
 function mineOv(b){const x=ownItem,demo=user.demo,deals=CL.filter(t=>t.booked).length;
   const st=el("div","stats");(demo?[["₪2,565","נטו החודש",openAnalytics],[String(dealsOf().length),"עסקאות",openDeals],["★ 4.9","32 ביקורות",()=>openReviews(ownItem)]]:[["₪"+INC()[0][1],"החודש",openAnalytics],[String(dealsOf().length),"עסקאות",openDeals],[x.rc?"★ "+x.st.toFixed(1):"חדש",x.rc?x.rc+" ביקורות":"עוד אין ביקורות",()=>openReviews(ownItem)]]).forEach(([v,l,fn])=>{const d=el("button","stat");d.type="button";d.append(el("b","",v),el("span","",l));d.onclick=fn;st.append(d)});b.append(st);
   const qt=el("div","qtiles");[["📅","יומן",has("adv")?CAL.filter(e=>!e.dt||e.dt>=iso(new Date())).length+" קרובים":"🔒 מתקדם",openCalendar],["🧾","הזמנות",has("adv")?"קרובות וממתינות":"🔒 מתקדם",openOrders],["📊","אנליטיקס",has("pro")?"הכנסות ומכירות":"🔒 פרו",openAnalytics]].forEach(([i,n,s2,fn])=>{const t=el("button");t.type="button";t.append(el("span","",i),el("b","",n),el("small","",s2));t.onclick=fn;qt.append(t)});b.append(qt);
+  b.append(tokensBox(),featShop());
   const fm=user.freeMonth;if(fm&&(user.plan||"free")==="free"){const g=el("div","plan"+(fm==="avail"?" gift":""));g.append(el("h2","",fm==="avail"?"🎁 קיבלתם חודש חינם בטאלנט מתקדם":"🎁 חודש חינם בטאלנט מתקדם"),el("p","",fm==="avail"?"מתנה על העסקה הראשונה שלכם: כל הכלים של טאלנט מתקדם, חודש בלי תשלום.":fm==="active"?"פעיל עכשיו, עד "+(user.fmEnd||"")+". אחר כך חוזרים לטאלנט מתחיל, אלא אם תשדרגו.":"✓ נוצל אחרי העסקה הראשונה שלכם. אפשר לשדרג בכל רגע."));
     if(fm==="avail"){const a=el("button","btn","הפעלת החודש החינמי");a.onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+1);user.freeMonth="active";user.plan="adv";user.fmEnd=d.toLocaleDateString("he-IL");saveUser();planChanged();toast("טאלנט מתקדם פעיל לחודש, בחינם 🎉")};g.append(a)}b.append(g)}
   const pl=el("div","plan hot"),ph=el("div","ph");ph.append(art(x));pl.append(ph,el("h2","",x.t),el("p","",nis(x.p)+" "+(x.u||"")+" · "+x.loc+(sched(x)?" · "+sched(x):"")));
@@ -2058,13 +2103,13 @@ function reviewsOf(x){const mine=(x.rv||[]).filter(r=>r[0]==="אתם").map((r,i)
   const dist=[5,4,3,2,1].map(s=>list.filter(r=>r.s===s).length);return{list,dist,avg:x.st||0,count:list.length}}
 function openReviews(x){let sort="new",only=0,shown=20;screen("ביקורות",x.t+" · "+x.n,b=>{const draw=()=>{b.replaceChildren();const R=reviewsOf(x);
     if(!R.count){b.append(el("p","empty","עדיין אין ביקורות. ביקורת אפשר לכתוב אחרי עסקה ששולמה באפליקציה."));return}
-    const top=el("div","rvsum"),big=el("div","rvavg");big.append(el("b","",R.avg.toFixed(1)),el("span","stars","★".repeat(Math.round(R.avg))),el("small","",R.count+" ביקורות מאומתות"));
+    const top=el("div","rvsum"),big=el("div","rvavg");big.append(el("b","",R.avg.toFixed(1)),starsEl(Math.round(R.avg)),el("small","",R.count+" ביקורות מאומתות"));
     const bars=el("div","rvbars");[5,4,3,2,1].forEach((s,i)=>{const n=R.dist[i],r=el("button","rvbar");r.type="button";r.setAttribute("aria-pressed",only===s);r.setAttribute("aria-label",s+" כוכבים: "+n+" ביקורות. סינון");
       const tr=el("i");const fl=el("b");fl.style.width=(R.count?n/R.count*100:0)+"%";tr.append(fl);r.append(el("span","",s+"★"),tr,el("small","",String(n)));r.onclick=()=>{only=only===s?0:s;shown=20;draw()};bars.append(r)});top.append(big,bars);b.append(top);
     b.append(seg([["new","הכי חדשות"],["hi","דירוג גבוה"],["lo","דירוג נמוך"]],sort,v=>{sort=v;draw()},"מיון ביקורות"));
     let l=R.list.filter(r=>!only||r.s===only);l=[...l].sort((p,q)=>sort==="hi"?q.s-p.s||p.ago-q.ago:sort==="lo"?p.s-q.s||p.ago-q.ago:p.ago-q.ago);
-    if(only)b.append(el("p","hint","מציגים רק ביקורות של "+only+" כוכבים · "+l.length));
-    l.slice(0,shown).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r.n+" "));if(r.p)w.append(ptag()," ");w.append(el("span","stars","★".repeat(r.s)));t.append(w,el("small","",r.a));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r.t));b.append(d)});
+    b.append(el("p","hint","ליד כל ביקורת מופיעה דרגת הסקאוט. ביקורת של סקאוט מנוסה שווה פי 1.5, ושל סקאוט מוביל פי 2."));if(only)b.append(el("p","hint","מציגים רק ביקורות של "+only+" כוכבים · "+l.length));
+    l.slice(0,shown).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r.n+" "),tierChip(rvTierIx(r))," ");if(r.p)w.append(ptag()," ");w.append(starsEl(r.s));t.append(w,el("small","",r.a));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r.t));b.append(d)});
     if(l.length>shown){const m=el("button","btn soft","הצגת עוד ("+(l.length-shown)+")");m.style.cssText="width:100%;margin-top:1rem";m.onclick=()=>{shown+=20;draw()};b.append(m)}};draw()})}
 
 /* ---------- deals (talent side) ---------- */
@@ -2178,6 +2223,89 @@ function openAnalytics(){screen("אנליטיקס","הכנסות, חשיפה ו�
 
 D.forEach(x=>{if(x.shop)x.shop=x.shop.map(shopItem)});
 
+/* exact location: only after a chat, only if the talent chooses to share it */
+function shareLoc(t){sheet("שיתוף מיקום מדויק","רק עם "+t.sc.n,b=>{b.append(el("p","","במפה ובעמוד שלכם מופיע רק היישוב ("+ownItem.loc+"). הכתובת המדויקת תישלח רק בשיחה הזו, ל"+fnm(t.sc)+"."),el("p","hint","באב־טיפוס נשלחת כתובת לדוגמה."));
+  const ok=el("button","btn","שיתוף המיקום");ok.style.cssText="width:100%;margin-top:1rem;min-height:50px";ok.onclick=()=>{t.locShared=true;$("#gxs").close();push(t,{w:"me",t:"📍 המיקום המדויק: "+(ownItem.loc||"תל אביב")+", רחוב הדוגמה 12 (קומה 2)"});push(t,{w:"sys",t:"המיקום המדויק שותף רק עם "+fnm(t.sc)});renderQuick();reply(t,[{w:"them",t:"תודה! קיבלתי 🙏"}])};
+  const no=el("button","btn ghost","לא עכשיו");no.style.cssText="width:100%;margin-top:.5rem";no.onclick=()=>$("#gxs").close();b.append(ok,no)})}
+
+/* ---------- scout tiers: beginner, experienced, leading; the tier weighs the review ---------- */
+const STIER=[{n:"מתחיל",min:0,w:1,perks:["ביקורות מאומתות במשקל רגיל","עסקה בלי 5% אחרי כל 10 עסקאות"]},{n:"מנוסה",min:5,w:1.5,perks:["משקל ביקורת ×1.5","תג „מנוסה” ליד כל ביקורת","עסקה בלי 5% אחרי כל 10 עסקאות"]},{n:"מוביל",min:20,w:2,perks:["משקל ביקורת ×2","תג „מוביל” ליד כל ביקורת","גישה מוקדמת לכישרונות חדשים","עסקה בלי 5% אחרי כל 10 עסקאות"]}];
+const tierIx=n=>n>=20?2:n>=5?1:0;
+const myDeals=()=>(user&&user.demo&&user.role==="scout"?17:0)+[...TH.values()].filter(t=>t.booked&&!t.seed).length;
+const rvTierIx=r=>r.me?tierIx(myDeals()):r.p?2:([...r.n].reduce((a,c)=>a+c.charCodeAt(0),0)+r.s)%10>=9?2:([...r.n].reduce((a,c)=>a+c.charCodeAt(0),0))%10>=5?1:0;
+function tierChip(ix){const t=STIER[ix],c=el("span","tierc t"+ix,t.n);c.title="סקאוט "+t.n+" · משקל ביקורת ×"+t.w;c.setAttribute("aria-label","דרגת הסקאוט: "+t.n+", משקל ביקורת פי "+t.w);return c}
+function tierBox(){const n=myDeals(),ix=tierIx(n),t=STIER[ix],nx=STIER[ix+1],bx=el("div","box");
+  bx.append(el("h3","","🎖️ הדרגה שלכם: סקאוט "+t.n));
+  if(nx){const pr=el("div","tbar"),f=el("i");f.style.width=Math.round((n-t.min)/(nx.min-t.min)*100)+"%";pr.append(f);pr.setAttribute("role","progressbar");pr.setAttribute("aria-valuemin",t.min);pr.setAttribute("aria-valuemax",nx.min);pr.setAttribute("aria-valuenow",n);pr.setAttribute("aria-label","התקדמות לדרגת "+nx.n);
+    bx.append(el("p","",n+" עסקאות · עוד "+(nx.min-n)+" לדרגת "+nx.n),pr)}else bx.append(el("p","",n+" עסקאות · הדרגה הגבוהה ביותר"));
+  const ul=el("ul","perks");t.perks.forEach(q=>ul.append(el("li","","✓ "+q)));bx.append(el("p","","ההטבות שלכם עכשיו:"),ul);
+  if(nx){const u2=el("ul","perks next");nx.perks.forEach(q=>u2.append(el("li","",q)));bx.append(el("p","","בדרגת "+nx.n+":"),u2)}
+  const k=n%10,fr=el("p","");fr.append("🎁 עסקה בלי 5%: ",el("b","",k+"/10"),k===9?" · העסקה הבאה בלי עמלה":" · עוד "+(10-k)+" עסקאות");bx.append(fr);return bx}
+
+/* ---------- tokens: earned per deal, spent in the feature shop ---------- */
+/* 1 token per ₪20 of the deal, min 3 and max 25; double for a returning client (a deal with this talent in the last two months);
+   up to 5 earning deals a month from the same scout; tokens expire after six months; a feature bought with tokens stays active two months */
+const TOKF=[["boost","🚀","בוסט ל־24 שעות","הכישרון שלכם בראש הפיד ליום אחד",20],["reel","🎬","שמירת רילס בודד","רילס אחד שלא יימחק אחרי 7 ימים",15],["week","🏆","„כישרונות השבוע”","מקום בשורת כישרונות השבוע בגילוי",60],["sub","🏷️","הנחה על חודש מנוי ראשון","50% הנחה על החודש הראשון במסלול בתשלום",40],["rep","📊","דוח אנליטיקס חודשי","דוח חשיפה, המרה והכנסות לחודש",30]];
+const addM=(d,m)=>{const r=new Date(d);r.setMonth(r.getMonth()+m);return r};
+function tokDeals(){const L=dealsOf().filter(d=>d.dt).map(d=>({...d})).sort((a,b)=>a.dt-b.dt),out=[];
+  L.forEach(d=>{if(d.st==="cancel"){d.tok=0;d.why="עסקה שבוטלה";out.push(d);return}
+    const prev=out.filter(q=>q.who===d.who&&q.st!=="cancel"),ret=prev.some(q=>d.dt-q.dt<=61*864e5),mon=prev.filter(q=>q.dt.getMonth()===d.dt.getMonth()&&q.dt.getFullYear()===d.dt.getFullYear()&&q.tok>0).length;
+    let t=Math.min(25,Math.max(3,Math.floor(d.base/20)));if(mon>=5){t=0;d.why="מעבר ל־5 עסקאות החודש מאותו סקאוט"}else if(ret){t*=2;d.why="לקוח חוזר, כפול"}d.tok=t;out.push(d)});return out.reverse()}
+function tokBal(){const now=new Date(),T=tokDeals().filter(d=>addM(d.dt,6)>now),earned=T.reduce((a,d)=>a+d.tok,0),spent=(user.feats||[]).reduce((a,f)=>a+f.cost,0);
+  const oldest=T.filter(d=>d.tok).sort((a,b)=>a.dt-b.dt)[0];return{bal:Math.max(0,earned-spent),earned,spent,exp:oldest?addM(oldest.dt,6):null}}
+const fdate=d=>d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric",year:"numeric"});
+function tokRow(d){const r=el("div","cpl"),tx=el("div","tx");tx.append(el("span","",d.who+" · "+d.svc),el("small","",nis(d.base)+" · "+d.date+(d.why?" · "+d.why:"")));const t=el("b","tokn",(d.tok?"+":"")+d.tok+" 🪙");t.setAttribute("aria-label",d.tok+" טוקנים");r.append(tx,t);return r}
+function tokensBox(){const B2=tokBal(),bx=el("div","box"),hd=el("div","hrow");hd.append(el("h3","","🪙 טוקנים"),el("b","tokbal",B2.bal+" 🪙"));hd.lastChild.setAttribute("aria-label","יתרה: "+B2.bal+" טוקנים");bx.append(hd);
+  bx.append(el("p","","טוקן על כל ₪20 בעסקה (3 עד 25 לעסקה), כפול ללקוח חוזר. עד 5 עסקאות בחודש מאותו סקאוט. פגים אחרי חצי שנה"+(B2.exp?" · הקרובים פגים ב־"+fdate(B2.exp):"")+"."));
+  const T=tokDeals();if(!T.length)bx.append(el("p","","עוד אין עסקאות. הטוקנים יופיעו כאן אחרי העסקה הראשונה."));T.slice(0,5).forEach(d=>bx.append(tokRow(d)));
+  if(T.length>5){const a=el("button","btn soft","כל העסקאות והטוקנים");a.style.cssText="width:100%;margin-top:.5rem";a.onclick=()=>screen("טוקנים","מכל עסקה",b=>{const s2=el("div","box flat");kvs(s2,[["יתרה",B2.bal+" 🪙"],["נצברו בחצי השנה האחרונה",B2.earned+" 🪙"],["נוצלו בחנות",B2.spent+" 🪙"]]);b.append(s2);T.forEach(d=>b.append(tokRow(d)))});bx.append(a)}
+  return bx}
+function featShop(){const bx=el("div","box"),B2=tokBal(),now=new Date();bx.append(el("h3","","🛒 חנות פיצ׳רים"),el("p","","קונים בטוקנים. כל פיצ׳ר פעיל חודשיים מהקנייה."));
+  (user.feats||[]).filter(f=>new Date(f.until)>now).forEach(f=>{const F=TOKF.find(q=>q[0]===f.k);const r=el("div","cpl act"),tx=el("div","tx");tx.append(el("span","","✓ "+F[2]),el("small","","פעיל עד "+fdate(new Date(f.until))+(f.k==="boost"?" · הבוסט עצמו נמשך 24 שעות מההפעלה":"")));r.append(tx);bx.append(r)});
+  TOKF.forEach(([k,ic,n,d,c])=>{const r=el("div","fs"),tx=el("div","tx");tx.append(el("b","",ic+" "+n),el("small","",d));const bt=el("button","btn soft mini",c+" 🪙");bt.setAttribute("aria-label","קנייה: "+n+", "+c+" טוקנים");
+    if(B2.bal<c){bt.disabled=true;bt.title="אין מספיק טוקנים"}bt.onclick=()=>buyFeat(k,n,c);r.append(tx,bt);bx.append(r)});return bx}
+function buyFeat(k,n,c){const B2=tokBal();if(B2.bal<c){toast("אין מספיק טוקנים");return}
+  sheet("קנייה בטוקנים",n,b=>{const r=el("div","rcpt");kvs(r,[["פיצ׳ר",n],["מחיר",c+" 🪙"],["יתרה אחרי הקנייה",(B2.bal-c)+" 🪙"],["פעיל עד",fdate(addM(new Date(),2))]]);const ok=el("button","btn","אישור קנייה");ok.style.cssText="width:100%;margin-top:1rem;min-height:50px";
+    ok.onclick=()=>{const until=addM(new Date(),2);(user.feats||(user.feats=[])).push({k,cost:c,until:until.toISOString()});if(k==="boost"&&ownItem){boostSet.add(ownItem);paint()}saveUser();$("#gxs").close();renderMine();toast("✓ "+n+" פעיל עד "+fdate(until))};b.append(r,ok)})}
+
+/* ---------- טאלנט זמין: an open calendar for the coming month, free hours only; tap, confirm, pay ---------- */
+const AVT=[["16:00","17:30","19:00"],["16:00","17:30","19:00"],["16:00","17:30"],["17:30","19:00","20:30"],["16:00","17:30","19:00"],["10:00","11:30"],[]];
+function availOf(x){if(x.avail)return x.avail;const a={},t=new Date();for(let i=1;i<=30;i++){const d=addD(t,i),l=AVT[d.getDay()].filter((tm,j)=>(x.i+i*7+j*3)%5!==0);if(l.length)a[iso(d)]=l}return x.avail=a}
+const dLabel=k=>{const d=new Date(k+"T12:00");return DAYN[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)};
+function availBox(x){const box=el("div","avail"),A=availOf(x);let sel=null;
+  const draw=()=>{box.replaceChildren();const days=Object.keys(A).filter(k=>A[k].length);if(!sel||!A[sel]||!A[sel].length)sel=days[0];
+    box.append(el("h3","","📅 שעות פנויות בחודש הקרוב"),el("p","hint",x.own?"כך סקאוטים רואים את היומן הפתוח שלכם (טאלנט זמין).":"בוחרים שעה פנויה, מאשרים ומשלמים מיד. בלי התכתבות על מועדים."));
+    if(!days.length){box.append(el("p","","אין שעות פנויות בחודש הקרוב."));return}
+    const dr=el("div","adays hide-sb");dr.setAttribute("role","group");dr.setAttribute("aria-label","ימים עם שעות פנויות");
+    days.forEach(k=>{const d=new Date(k+"T12:00"),b=el("button","aday");b.type="button";b.setAttribute("aria-pressed",k===sel);b.append(el("small","",DOW[d.getDay()]),el("b","",String(d.getDate())),el("small","",(d.getMonth()+1)+"/"));b.lastChild.textContent=A[k].length+" פנויות";b.setAttribute("aria-label",dLabel(k)+", "+A[k].length+" שעות פנויות");b.onclick=()=>{sel=k;draw()};dr.append(b)});
+    const tg=el("div","atimes");tg.setAttribute("role","group");tg.setAttribute("aria-label","שעות פנויות ב"+dLabel(sel));
+    A[sel].forEach(tm=>{const b=el("button","atime",tm);b.type="button";b.setAttribute("aria-label",dLabel(sel)+" בשעה "+tm+(x.own?"":", לקביעה ותשלום"));b.disabled=!!x.own;b.onclick=()=>bookSlot(x,sel,tm,draw);tg.append(b)});
+    box.append(dr,el("p","alab",dLabel(sel)),tg);const cur2=dr.querySelector('[aria-pressed="true"]');if(cur2)requestAnimationFrame(()=>cur2.scrollIntoView({inline:"nearest",block:"nearest"}))};draw();return box}
+function bookSlot(x,k,tm,redraw){if(needAuth(()=>bookSlot(x,k,tm,redraw),"כדי לקבוע ולשלם"))return;const base=x.p,f=fee(base),tot=base+f,when=dLabel(k)+" · "+tm;
+  sheet("אישור ותשלום",x.n,b=>{const r=el("div","rcpt");kvs(r,[["שירות",x.t],["מועד",when],["מחיר",nis(base)],["הגנת קונה 5%",nis(f)],["סה״כ",nis(tot)]]);
+    const pay=el("button","btn","אישור ותשלום "+nis(tot));pay.style.cssText="width:100%;margin-top:1rem;min-height:50px";
+    pay.onclick=()=>{const A=availOf(x);if(!(A[k]||[]).includes(tm)){toast("השעה הזו כבר נתפסה");$("#gxs").close();redraw();return}A[k]=A[k].filter(q=>q!==tm);
+      const t=thr(x),dl={no:dealNo(),svc:x.t,who:x.n,slot:when,base,f,tot,inst:1,date:today(),side:"scout"};t.offered=t.booked=true;t.slot=when;t.price=base;t.time=tnow();
+      t.m.push({w:"sys",t:"📅 נקבע דרך היומן הפתוח: "+when,tm:tnow()},{w:"offer",p:base,slot:when,st:"ok",inst:1,tm:tnow()},{w:"sys",t:payMsg(tot,1)+" · הכסף עובר ל"+fnm(x)+" אחרי מסירת השירות"},{w:"sys",deal:dl},{w:"sys",t:"📞 הטלפון של "+fnm(x)+" זמין עכשיו: "+tel(x)});
+      redraw();fillChats();renderMe();
+      b.replaceChildren();const ok=el("div","rcpt");ok.append(el("h3","","✓ נקבע ושולם"),el("p","",x.t+" · "+when),el("p","","אישור עסקה "+dl.no+" · "+nis(tot)));const c=el("button","btn soft","לצ׳אט עם "+fnm(x));c.style.cssText="width:100%;margin-top:1rem";c.onclick=()=>{closeAll();openChat(x,{silent:true})};b.append(ok,c);$("#gx-t").textContent="השעה שלכם";$("#gx-s").textContent="השעה ירדה מהיומן"};
+    b.append(r,pay,el("p","hint","מדיניות ביטול: "+cpol(x)))})}
+
+/* ---------- browsing without an account: sign up only at the first save, chat or payment ---------- */
+const isGuest=()=>!!(user&&user.guest);
+function needAuth(fn,why){if(!isGuest())return false;quickSignup(fn,why);return true}
+function quickSignup(fn,why){let ph="";const step1=b=>{b.replaceChildren();const f=el("form","form");f.noValidate=true;const l=el("label","","טלפון נייד"),i=el("input");i.id="qs-p";l.htmlFor="qs-p";i.type="tel";i.inputMode="tel";i.autocomplete="tel-national";i.dir="ltr";i.placeholder="050-123-4567";
+    const er=el("p","err");er.setAttribute("role","alert");const go2=el("button","btn","שלחו לי קוד");go2.type="submit";go2.style.cssText="width:100%;margin-top:1rem;min-height:50px";
+    f.append(el("p","hint",(why?why+". ":"")+"נשלח קוד ב־SMS. הטלפון לא מוצג לאף אחד, חוץ מהצד השני בעסקה ששולמה."),l,i,er,go2,el("p","hint","בהרשמה אתם מאשרים את התקנון ומדיניות הפרטיות."));b.append(f);setTimeout(()=>i.focus(),60);
+    f.onsubmit=e=>{e.preventDefault();const d=i.value.replace(/\D/g,"").replace(/^972/,"");if(!/^0?5\d{8}$/.test(d)){er.textContent="מספר נייד ישראלי, למשל 050-123-4567";return}const n=d.replace(/^0/,"");ph="+972 "+n.slice(0,2)+"-"+n.slice(2,5)+"-"+n.slice(5);step2(b)}};
+  const step2=b=>{b.replaceChildren();const f=el("form","form");f.noValidate=true;const l=el("label","","הקוד שקיבלתם"),i=el("input");i.id="qs-c";l.htmlFor="qs-c";i.inputMode="numeric";i.autocomplete="one-time-code";i.dir="ltr";i.maxLength=6;i.placeholder="6 ספרות";i.style.letterSpacing=".3em";i.style.textAlign="center";
+    const er=el("p","err");er.setAttribute("role","alert");const go2=el("button","btn","אימות והמשך");go2.type="submit";go2.style.cssText="width:100%;margin-top:1rem;min-height:50px";const bk=el("button","linkb","שינוי מספר");bk.type="button";bk.onclick=()=>step1(b);
+    f.append(el("p","hint","שלחנו קוד ל־"+ltr(ph)+". בדמו כל 6 ספרות עובדות."),l,i,er,go2,bk);b.append(f);setTimeout(()=>i.focus(),60);
+    f.onsubmit=e=>{e.preventDefault();if(!/^\d{6}$/.test(i.value.trim())){er.textContent="הקוד הוא 6 ספרות";return}
+      Object.assign(user,{guest:false,phone:ph,name:"סקאוט",handle:"scout_"+Math.floor(1000+Math.random()*9000),terms:new Date().toISOString(),joined:"דצמבר 2026"});ME=user.handle;saveUser();$("#gxs").close();renderMe();fillChats();toast("נרשמתם 🎉 ממשיכים מאיפה שעצרתם");if(fn)setTimeout(fn,250)}};
+  sheet("הרשמה קצרה","טלפון וקוד SMS, וממשיכים",step1)}
+function guestLogin(){user={role:"scout",guest:true,name:"אורח",handle:"guest",ints:[],city:"",loc:null,demo:false,joined:""};applyUser();toast("גולשים כאורחים. ההרשמה רק כששומרים, פונים או משלמים")}
+
 /* ---------- session ---------- */
 const LS="talent.user.v1",ACC="talent.accounts.v1";
 let user=null,ownItem=null,ownSrc=null,ownVid=false,myComments=0;
@@ -2190,7 +2318,7 @@ const YON={n:"יונתן אברהמי",t:"שיעורי גיטרה פרטיים",
 function makeOwn(u){const base=u.demo?YON:Object.assign({e:CE[u.item.c]||"✨",r:1.2,st:0,rc:0,resp:"חדש בטאלנט",dur:""},u.item,{n:u.name});
   return Object.assign({f:"חד־פעמי",day:"",g:1,i:900,gd:"m",h:u.handle,own:true,plan:u.plan||"free",rv:u.demo?[RVP[0],RVP[3],RVP[1]]:[]},base,{src:ownSrc||undefined,vid:ownVid})}
 function applyUser(){const u=user;$("#app").dataset.role=u.role;ME=u.handle;$("#gate").hidden=true;
-  const hh=new Date().getHours();$("#hello").textContent=(hh<5?"לילה טוב":hh<12?"בוקר טוב":hh<18?"צהריים טובים":"ערב טוב")+", "+u.name.split(" ")[0]+" 👋";
+  const hh=new Date().getHours();$("#hello").textContent=(hh<5?"לילה טוב":hh<12?"בוקר טוב":hh<18?"צהריים טובים":"ערב טוב")+(u.guest?"":", "+u.name.split(" ")[0])+" 👋";
   setAv($("#me-av"),u);const nm=$("#n-mine");nm.dataset.v=u.role==="talent"?"mine":"me";nm.innerHTML=svg("user");nm.append(u.role==="talent"?"הכישרון שלי":"הפרופיל שלי");
   mineTab="ov";CPN=[];DEALS=[];PEND=null;reelMode="all";reelX=null;if(u.shop)u.shop=u.shop.map(shopItem);myReels=u.demo&&u.role==="talent"?[{c:"שיר ראשון של תלמיד חדש 🎸",age:2},{c:"טיפ: איך מחזיקים מפרט נכון",age:5}]:[];
   if(u.role==="talent"){ownItem=makeOwn(u);items=[ownItem,...D];seedClients()}else{ownItem=null;items=[...D];CL=[];CAL=[]}
@@ -2199,7 +2327,7 @@ function applyUser(){const u=user;$("#app").dataset.role=u.role;ME=u.handle;$("#
   for(const k in score)delete score[k];(u.ints||[]).forEach(c=>score[c]=(score[c]||0)+2);liked.forEach(x=>score[x.c]=(score[x.c]||0)+1);
   chips();paint();fillChats();renderStories();buildReels();markAll();renderMine();renderMe();go("home");
   if(u.loc==="always"||u.loc==="using")fetchLoc(u.city).then(()=>{paint()})}
-function demoLogin(role){user=role==="scout"?{role,name:"נועם",age:29,city:"תל אביב",ints:["פעילויות","שיעורים פרטיים","עבודות יד"],handle:"noam.s",email:"demo.scout@talent.app",method:"apple",phone:"+972 52-555-0134",loc:null,joined:"נובמבר 2026",demo:true,partner:true,rank:3,gd:"m"}
+function demoLogin(role){user=role==="scout"?{role,name:"נועם",age:29,city:"תל אביב",ints:["פעילויות","שיעורים פרטיים","עבודות יד ויצירה"],handle:"noam.s",email:"demo.scout@talent.app",method:"apple",phone:"+972 52-555-0134",loc:null,joined:"נובמבר 2026",demo:true,partner:true,rank:3,gd:"m"}
   :{role,name:"יונתן אברהמי",city:"תל אביב",ints:[],handle:"yonatan.guitar",email:"demo.talent@talent.app",method:"email",phone:"+972 54-555-0178",bio:"מנגן 15 שנה, מלמד בסבלנות ובכיף",loc:null,joined:"אוגוסט 2026",demo:true,plan:"free",freeMonth:"used",tax:{on:true,type:"עוסק פטור",num:"312456789"},staff:"none",shop:[{e:"🎟️",n:"שובר ל־4 שיעורים",p:560,k:"שובר"},{e:"🎸",n:"מפרט אישי לגיטרה",p:60,k:"מוצר"}]};
   saveUser();applyUser();toast("מצב דמו: "+(role==="scout"?"סקאוט":"כישרון"))}
 
@@ -2214,7 +2342,7 @@ document.querySelectorAll(".gback").forEach(b=>{b.innerHTML=svg("back");b.onclic
 [["#fc1","mor.jeeps"],["#fc2","aviv.backgammon"],["#fc3","daniel.guitar"],["#fc4","tamar.ceramics"]].forEach(([s,h])=>{const x=B(h),c=$(s);c.append(art(x),el("b","",x.t.split(" ").slice(0,3).join(" ")),el("small","",nis(x.p)+" · ★"+x.st.toFixed(1)))});
 const appleBtn=(sel,txt)=>{const b=$(sel);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>';b.append(txt)};
 appleBtn("#ga-apple","הרשמה עם Apple");appleBtn("#gl-apple","התחברות עם Apple");
-$("#l-start").onclick=()=>gshow("g-role");$("#l-login").onclick=()=>gshow("g-login");$("#ga-login").onclick=()=>gshow("g-login");
+$("#l-start").onclick=()=>gshow("g-role");$("#l-guest").onclick=guestLogin;$("#l-login").onclick=()=>gshow("g-login");$("#ga-login").onclick=()=>gshow("g-login");
 $("#demo-scout").onclick=()=>demoLogin("scout");$("#demo-talent").onclick=()=>demoLogin("talent");
 document.querySelectorAll(".rolec").forEach(b=>b.onclick=()=>{reg.role=b.dataset.role;document.querySelectorAll(".rolec").forEach(c=>c.setAttribute("aria-pressed",c===b));$("#gr-go").disabled=false});
 $("#gr-go").onclick=()=>{const s=reg.role==="scout";$("#ga-h").textContent=s?"הרשמה כסקאוט":"הרשמה ככישרון";$("#ga-l").textContent=s?"שתי דקות, ואתם גוללים.":"כמה דקות, והכישרון שלכם באוויר.";gshow("g-auth")};
@@ -2281,14 +2409,27 @@ $("#gtx-no").onclick=()=>{reg.tax={on:false};openPost()};
 document.querySelectorAll("#gtx-t button").forEach(b=>b.onclick=()=>{txType=b.dataset.v;document.querySelectorAll("#gtx-t button").forEach(q=>q.setAttribute("aria-pressed",q===b))});
 $("#gtx-f").onsubmit=e=>{e.preventDefault();const n=$("#gtx-n").value.replace(/\D/g,"");if(n.length!==9){$("#gtx-err").textContent="מספר עוסק הוא 9 ספרות";return}$("#gtx-err").textContent="";reg.tax={on:true,type:txType,num:n};openPost()};
 function mkHandle(){const r=Math.floor(1000+Math.random()*9000);if(reg.method==="email"){const h=reg.email.split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g,"");if(h.length>2)return h}return(reg.role==="scout"?"scout":"talent")+"_"+r}
-function finish(){user={role:reg.role,name:reg.name,age:reg.age||null,parent:reg.parent||null,city:reg.city,ints:reg.ints||[],photo:reg.photo||null,bio:reg.bio||"",phone:reg.phone,email:reg.email,method:reg.method,handle:mkHandle(),loc:reg.loc||null,terms:reg.terms,joined:"נובמבר 2026",demo:false,item:reg.item||null,plan:reg.role==="talent"?(reg.plan||"free"):undefined,tax:reg.tax||{on:false},staff:reg.staff||null,shop:[],partner:false};
-  saveUser();saveAcc(user);applyUser();toast(user.role==="scout"?"ברוכים הבאים לטאלנט, "+user.name+" 👋":"הכישרון שלכם באוויר 🎉 סקאוטים כבר יכולים למצוא אתכם")}
+function finish(){const asTalent=reg.role==="talent";user={role:asTalent?"scout":reg.role,pendingTalent:asTalent,name:reg.name,age:reg.age||null,parent:reg.parent||null,city:reg.city,ints:reg.ints||[],photo:reg.photo||null,bio:reg.bio||"",phone:reg.phone,email:reg.email,method:reg.method,handle:mkHandle(),loc:reg.loc||null,terms:reg.terms,joined:"נובמבר 2026",demo:false,item:reg.item||null,plan:asTalent?(reg.plan||"free"):undefined,tax:reg.tax||{on:false},staff:reg.staff||null,shop:[],partner:false};
+  if(asTalent&&!user.ints.length&&user.item)user.ints=[user.item.c];
+  saveUser();saveAcc(user);applyUser();if(asTalent)openPending();else toast("ברוכים הבאים לטאלנט, "+user.name+" 👋")}
+/* a new talent waits for approval; until then the app works as for a scout */
+function openPending(){screen("ממתין לאישור","הכישרון שלכם נשלח לבדיקה",b=>{const h=el("div","pf-hero");h.append(el("div","pend-ic","⏳"),el("h2","","„"+((user.item&&user.item.t)||"הכישרון שלכם")+"” ממתין לאישור"),el("p","","הצוות בודק כל כישרון חדש לפני שהוא עולה לגילוי. בדרך כלל זה לוקח עד יום עסקים."));b.append(h);
+  const bx=el("div","box flat");bx.append(el("h3","","בינתיים אתם סקאוטים"));const ul=el("ul","perks");["גוללים בגילוי, ברילס ובסטוריז","שומרים, פונים לכישרונות וסוגרים עסקאות","כשהכישרון יאושר, תקבלו הודעה ו„הכישרון שלי” ייפתח"].forEach(q=>ul.append(el("li","","✓ "+q)));bx.append(ul);b.append(bx);
+  const go2=el("button","btn","להתחיל לגלוש");go2.style.cssText="width:100%;min-height:50px";go2.onclick=()=>closeScr(b.closest("dialog"));b.append(go2)})}
+function approveTalent(){user.role="talent";user.pendingTalent=false;user.ints=[];saveUser();applyUser();toast("הכישרון שלכם אושר ועלה לגילוי 🎉");go("mine")}
+function freezeInfo(){return user&&user.deleteAt?fdate(new Date(user.deleteAt)):""}
+function openDelete(){screen("מחיקת חשבון","הקפאה ל־30 יום, ואז מחיקה",b=>{const draw=()=>{b.replaceChildren();
+    if(user.deleteAt){const bx=el("div","box flat");bx.append(el("h3","","❄️ החשבון מוקפא"),el("p","","החשבון יימחק לצמיתות ב־"+freezeInfo()+". עד אז הוא לא מופיע לאף אחד, ואפשר לבטל."));const c=el("button","btn","ביטול המחיקה והפשרת החשבון");c.style.cssText="width:100%;margin-top:.6rem;min-height:50px";
+      c.onclick=()=>{delete user.deleteAt;saveUser();draw();renderMe();renderMine();toast("המחיקה בוטלה. החשבון פעיל שוב")};bx.append(c);b.append(bx);return}
+    const bx=el("div","box flat"),ul=el("ul","perks");bx.append(el("h3","","מה יקרה"));["החשבון יוקפא מיד ל־30 יום: הפרופיל, הכישרון, הרילס והסטוריז לא יוצגו לאף אחד","במהלך 30 הימים אפשר לבטל ולהחזיר הכול כמו שהיה","אחרי 30 יום החשבון נמחק לצמיתות, כולל הודעות, שמירות וטוקנים","עסקאות פתוחות ודרישות פיצוי ימשיכו עד שייסגרו, וקבלות נשמרות כנדרש בחוק"].forEach(q=>ul.append(el("li","","• "+q)));bx.append(ul);b.append(bx);
+    const chk=el("label","check"),i=el("input");i.type="checkbox";chk.append(i,el("span","","הבנתי שאחרי 30 יום אי אפשר לשחזר את החשבון"));const go2=el("button","btn ghost dangerb","הקפאה ומחיקה אחרי 30 יום");go2.style.cssText="width:100%;margin-top:1rem;min-height:50px";go2.disabled=true;i.onchange=()=>go2.disabled=!i.checked;
+    go2.onclick=()=>{const d=new Date();d.setDate(d.getDate()+30);user.deleteAt=d.toISOString();saveUser();draw();renderMe();renderMine();toast("החשבון הוקפא. יימחק ב־"+freezeInfo())};b.append(chk,go2)};draw()})}
 
 /* ---------- the talent's listing, created during sign-up ---------- */
 const dlg=$("#dlg");let files=[];
 $("#f-c").replaceChildren(...cats.map(c=>el("option","",c)));$("#f-l").replaceChildren(...Object.keys(P).map(c=>el("option","",c)));$("#f-y").replaceChildren(...DAYS.map(c=>el("option","",c)));
 $("#f-c").onchange=()=>{const c=!CERT.includes($("#f-c").value);$("#f-certw").hidden=c;$("#f-insw").hidden=c};
-const AIL={"עבודות יד":"כל פריט נעשה בעבודת יד ובהזמנה אישית, עם סקיצה לאישור לפני שמתחילים.","קוסמטיקה":"טיפול מקצועי בכלים מעוקרים ובחומרים איכותיים, מותאם אישית לכל אחת ואחד.","שיעורים פרטיים":"לומדים בקצב שלכם, בשיטה שמותאמת אליכם מהשיעור הראשון.","ספורט":"מתאים לכל הרמות, עם ליווי צמוד ודגש על בטיחות.","פעילויות":"חוויה לזוגות, למשפחות ולקבוצות, עם כל הציוד הדרוש.","יצירה":"כל החומרים כלולים, ויוצאים עם יצירה שהיא רק שלכם."};
+const AIL={"קוסמטיקה":"טיפול מקצועי בכלים מעוקרים ובחומרים איכותיים, מותאם אישית לכל אחת ואחד.","שיעורים פרטיים":"לומדים בקצב שלכם, בשיטה שמותאמת אליכם מהשיעור הראשון.","ספורט":"מתאים לכל הרמות, עם ליווי צמוד ודגש על בטיחות.","פעילויות":"חוויה לזוגות, למשפחות ולקבוצות, עם כל הציוד הדרוש.","עבודות יד ויצירה":"כל החומרים כלולים, ויוצאים עם יצירה שהיא רק שלכם."};
 /* demo only: the draft is built from the form fields; the talent edits and confirms it before publishing */
 function aiDraft(){const t=$("#f-t").value.trim()||"הכישרון שלי",c=$("#f-c").value,l=$("#f-l").value,f=$("#f-f").value,y=$("#dayw").hidden?"":$("#f-y").value;return t+" ב"+l+". "+(AIL[c]||"")+(f!=="חד־פעמי"?" "+f+(y?", ביום "+y:"")+".":"")+" מחכה לשמוע מכם בצ׳אט 🙂"}
 function aiState(){const b=$("#f-ai");if(!b)return;if(has("adv")){b.textContent="✨ כתבו לי תיאור";b.setAttribute("aria-label","כתבו לי תיאור");b.onclick=()=>{$("#f-d").value=aiDraft();$("#f-aiw").hidden=false;$("#f-aiok").checked=false;$("#f-d").focus();toast("טיוטה מוכנה. ערכו ואשרו לפני הפרסום")}}
