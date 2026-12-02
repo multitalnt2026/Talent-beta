@@ -678,6 +678,7 @@ dialog.trl::backdrop{background:rgba(0,0,0,.35)}
 .tokbal{font-size:1.35rem;color:var(--brand)}.tokn{white-space:nowrap;color:var(--brand)}
 .fs{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.fs:last-child{border:0}.fs .tx{flex:1;min-width:0}.fs b{display:block;font-weight:500}.fs small{color:var(--muted);font-size:.8rem}.fs .btn{min-height:44px;white-space:nowrap}
 .cpl.act span{color:var(--brand);font-weight:500}
+.actrow{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:start;font:inherit;color:inherit;min-height:52px;cursor:pointer}
 .tierc{display:inline-block;font-size:.68rem;font-weight:700;border-radius:.4rem;padding:0 .35rem;vertical-align:middle;background:var(--paper);color:var(--muted)}.tierc.t1{background:var(--tint);color:var(--brand)}.tierc.t2{background:var(--ink);color:var(--paper)}
 .tbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:.3rem 0 .5rem}.tbar i{display:block;height:100%;background:var(--brand);border-radius:5px}
 .perks{list-style:none;margin:.2rem 0 .5rem;padding:0;font-size:.88rem}.perks li{padding:.1rem 0}.perks.next li{color:var(--muted)}
@@ -984,6 +985,8 @@ dialog:focus{outline:none}
     <label for="f-f">באיזו תדירות?</label><select id="f-f"><option>חד־פעמי</option><option>פעם בשבוע</option><option>כל שבועיים</option><option>פעם בחודש</option><option>פתוח כל השבוע</option></select>
     <div id="dayw" hidden><label for="f-y">באיזה יום?</label><select id="f-y"></select></div>
     <label for="f-av">זמינות</label><select id="f-av"><option>זמין כל השבוע</option><option>רק בסופ״שים</option><option>רק באמצע שבוע</option></select>
+    <label for="f-wh">איפה אתם פועלים?</label><select id="f-wh"><option value="home">רק אצלי (ביישוב שבחרתם)</option><option value="go">מגיע/ה לסקאוט</option><option value="both">גם וגם</option></select>
+    <div id="f-kmw" hidden><label for="f-km">עד כמה רחוק אתם מגיעים?</label><select id="f-km"><option value="5">עד 5 ק״מ</option><option value="10" selected>עד 10 ק״מ</option><option value="20">עד 20 ק״מ</option><option value="30">עד 30 ק״מ</option><option value="50">עד 50 ק״מ</option></select></div>
     <div class="field" style="margin-top:.8rem"><span id="f-shh">להציג אותך כעסק שומר שבת ומועדים?</span><div class="seg2" id="f-sh" role="group" aria-labelledby="f-shh"><button type="button" data-v="1" aria-pressed="false">כן</button><button type="button" data-v="0" aria-pressed="true">לא</button></div><small class="hint" style="margin:0">אם כן, יופיע התג „טאלנט שומר שבת ומועדים”, וסקאוטים יידעו שלא תענו בשבת ובחג.</small></div>
     <label for="f-d">ספרו בשתי שורות (לא חובה)</label><textarea id="f-d" rows="3"></textarea>
     <button type="button" class="btn soft" id="f-ai" style="justify-self:start"></button>
@@ -1170,7 +1173,7 @@ const TOWNS=[["קריית שמונה",33.21,35.57,0],["טבריה",32.79,35.53,1
 const px=lo=>10+(lo-34.2)/1.75*200,py=la=>10+(33.35-la)/3.9*440;
 const D=[
 {n:"נועה בן־דוד",gd:"f",h:"noa.watercolor",t:"דיוקן בצבעי מים מתמונה",p:380,u:"לציור A4",c:"עבודות יד ויצירה",e:"🎨",r:1.25,loc:"תל אביב",st:4.9,rc:87,dur:"עד 10 ימים",resp:"עונה תוך שעה",d:"שולחים תמונה, מקבלים ציור מקורי על נייר ארש 300 גרם. סקיצה לאישור לפני הצביעה, ומשלוח עד הבית."},
-{n:"דניאל לוי",plan:"zmn",gd:"m",h:"daniel.guitar",t:"שיעורי גיטרה למתחילים",p:150,u:"לשיעור",c:"שיעורים פרטיים",e:"🎸",r:1,loc:"רמת גן",f:"פעם בשבוע",day:"שלישי",st:4.8,rc:142,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"לומדים דרך שירים שאתם אוהבים, מגיל 9 ומעלה. אצלכם בבית או בזום, ושיעור ראשון בלי התחייבות."},
+{n:"דניאל לוי",wh:{mode:"both",km:10},plan:"zmn",gd:"m",h:"daniel.guitar",t:"שיעורי גיטרה למתחילים",p:150,u:"לשיעור",c:"שיעורים פרטיים",e:"🎸",r:1,loc:"רמת גן",f:"פעם בשבוע",day:"שלישי",st:4.8,rc:142,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"לומדים דרך שירים שאתם אוהבים, מגיל 9 ומעלה. אצלכם בבית או בזום, ושיעור ראשון בלי התחייבות."},
 {n:"תמר רוזן",gd:"f",h:"tamar.ceramics",t:"סדנת קרמיקה זוגית",p:260,u:"לזוג",c:"עבודות יד ויצירה",e:"🏺",r:1.5,loc:"ירושלים",f:"פעם בשבוע",day:"חמישי",st:4.8,rc:96,dur:"שעתיים וחצי",resp:"עונה תוך שעה",d:"עבודה על אובניים בסטודיו בעין כרם. כולל חומרים, גלזורה ושריפה. את הכלים אוספים אחרי שבועיים."},
 {n:"ליאור שגיא",gd:"m",h:"lior.songs",t:"שיר אישי לאירוע",p:1800,u:"לשיר",c:"עבודות יד ויצירה",e:"🎧",r:1,loc:"חיפה",st:4.9,rc:29,dur:"עד 3 שבועות",resp:"עונה תוך יום",d:"כתיבה, הלחנה והקלטה באולפן. מושלם לבר מצווה, חתונה או יום הולדת עגול. מקבלים קובץ וקליפ מילים."},
 {n:"מור ביטון",plan:"pro",paid:true,gd:"f",h:"mor.jeeps",t:"ג׳יפים בשקיעה במכתש רמון",p:290,u:"לאדם",c:"פעילויות",e:"🏜️",r:1.3,loc:"מצפה רמון",f:"פתוח כל השבוע",st:4.9,rc:231,dur:"3 שעות",resp:"עונה תוך 30 דק׳",d:"נקודות תצפית, קפה שחור על גחלים ושקיעה מעל המכתש. עד 6 משתתפים ברכב, מתאים לילדים מגיל 6."},
@@ -1193,9 +1196,9 @@ const D=[
 {n:"גלעד שני",gd:"m",h:"gilad.english",t:"אנגלית מדוברת למבוגרים",p:130,u:"לשיעור",c:"שיעורים פרטיים",e:"🗣️",r:1,loc:"חיפה",f:"פעם בשבוע",day:"שני",st:4.8,rc:71,dur:"45 דק׳",resp:"עונה תוך 20 דק׳",d:"שיחה חופשית, אוצר מילים לעבודה ולטיולים, בלי דקדוק משעמם."},
 {n:"סתיו מלכה",gd:"f",h:"stav.nails",t:"בניית ציפורניים בג׳ל",p:150,u:"לטיפול",c:"קוסמטיקה",e:"💅",r:1.3,loc:"באר שבע",st:4.8,rc:97,dur:"שעה וחצי",resp:"עונה תוך שעה",cert:"מוסמכת לבניית ציפורניים",paid:true,d:"בנייה, מילוי ועיצוב, בחומרים היפואלרגניים."},
 {n:"שני גולד",gd:"f",h:"shani.pottery",t:"כוסות קרמיקה בצביעה אישית",p:85,u:"לכוס",c:"עבודות יד ויצירה",e:"☕",r:1.2,loc:"רמת גן",st:4.9,rc:44,dur:"10 ימים",resp:"עונה תוך שעתיים",d:"כוס בעבודת יד עם שם, ציור או משפט שתבחרו. מתאימה למדיח."},
-{n:"עידן שגב",gd:"m",h:"idan.fit",t:"אימון כושר אישי בפארק הירקון",p:160,u:"לאימון",c:"ספורט",e:"🏋️",r:1.2,loc:"תל אביב",f:"פעם בשבוע",day:"שני",st:4.8,rc:93,dur:"55 דק׳",resp:"עונה תוך 20 דק׳",d:"אימון פונקציונלי בפארק, מותאם לרמה שלכם. גומיות, משקולות ומזרן עליי."},
+{n:"עידן שגב",wh:{mode:"go",km:20},gd:"m",h:"idan.fit",t:"אימון כושר אישי בפארק הירקון",p:160,u:"לאימון",c:"ספורט",e:"🏋️",r:1.2,loc:"תל אביב",f:"פעם בשבוע",day:"שני",st:4.8,rc:93,dur:"55 דק׳",resp:"עונה תוך 20 דק׳",d:"אימון פונקציונלי בפארק, מותאם לרמה שלכם. גומיות, משקולות ומזרן עליי."},
 {n:"רותם אלוש",gd:"f",h:"rotem.makeup",t:"איפור לאירועים",p:350,u:"לאיפור",c:"קוסמטיקה",e:"💄",r:1.3,loc:"רמת גן",st:4.9,rc:118,dur:"שעה",resp:"עונה תוך שעה",cert:"מאפרת מוסמכת",paid:true,plan:"adv",d:"איפור כלה, ערב ואירועים, אצלכם בבית או בסטודיו. ניסיון איפור לפני חתונה בתיאום."},
-{n:"ליאת מזרחי",gd:"f",h:"liat.skin",t:"טיפול פנים מעמיק",p:280,u:"לטיפול",c:"קוסמטיקה",e:"🧖",r:1.15,loc:"הרצליה",st:4.8,rc:64,dur:"75 דק׳",resp:"עונה תוך שעתיים",cert:"קוסמטיקאית מוסמכת",d:"ניקוי עמוק, פילינג עדין ומסכה לפי סוג העור. מתאים גם לעור רגיש."}
+{n:"ליאת מזרחי",wh:{mode:"home",km:0},gd:"f",h:"liat.skin",t:"טיפול פנים מעמיק",p:280,u:"לטיפול",c:"קוסמטיקה",e:"🧖",r:1.15,loc:"הרצליה",st:4.8,rc:64,dur:"75 דק׳",resp:"עונה תוך שעתיים",cert:"קוסמטיקאית מוסמכת",d:"ניקוי עמוק, פילינג עדין ומסכה לפי סוג העור. מתאים גם לעור רגיש."}
 ].map((x,i)=>Object.assign({f:"חד־פעמי",day:"",g:i%6,i},x));
 /* handle lookup, so demo data never depends on array positions */
 const B=h=>D.find(x=>x.h===h);
@@ -1281,7 +1284,7 @@ function detBtn(){markAll()}
 function showRv(){$("#d-st").textContent="★ "+cur.st.toFixed(1)+" · "+cur.rc+" ביקורות ›";$("#d-st").setAttribute("aria-label","כל "+cur.rc+" הביקורות, דירוג "+cur.st.toFixed(1));const b=$("#d-rv");b.replaceChildren();
   reviewsOf(cur).list.slice(0,3).map(r=>[r.n,r.s,r.t,r.a,r.p,rvTierIx(r)]).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r[0]+" "),tierChip(r[5])," ");if(r[4])w.append(ptag()," ");w.append(starsEl(r[1]));t.append(w,el("small","",r[3]));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r[2]));b.append(d)})}
 function openDet(x){cur=x;const a=$("#d-art");const sh=el("button","heart sh");sh.innerHTML=svg("share");sh.setAttribute("aria-label","שיתוף");sh.onclick=()=>openShare(x);a.replaceChildren(art(x),heartBtn(x),bmBtn(x),sh);
-  const tg=$("#d-tags");tg.replaceChildren(el("span","tag",(CE[x.c]||"")+" "+x.c),el("span","tag","📍 "+x.loc));if(sched(x))tg.append(el("span","tag",sched(x)));if(x.plan==="pro")tg.append(el("span","tag top","🏅 כישרון מוביל"));if(x.business)tg.append(el("span","tag biz","טאלנט ביזנס"));if(x.avl)tg.append(el("span","tag","🗓️ "+x.avl));if(x.shabbat)tg.append(el("span","tag shb","🕯️ טאלנט שומר שבת ומועדים"));
+  const tg=$("#d-tags");tg.replaceChildren(el("span","tag",(CE[x.c]||"")+" "+x.c),el("span","tag","📍 "+x.loc));if(sched(x))tg.append(el("span","tag",sched(x)));if(x.plan==="pro")tg.append(el("span","tag top","🏅 כישרון מוביל"));if(x.business)tg.append(el("span","tag biz","טאלנט ביזנס"));if(x.avl)tg.append(el("span","tag","🗓️ "+x.avl));if(x.wh)tg.append(el("span","tag",whLabel(x)));if(x.shabbat)tg.append(el("span","tag shb","🕯️ טאלנט שומר שבת ומועדים"));
   const av=$("#d-avail");av.replaceChildren();if(hasAvail(x.own?(user.plan||"free"):x.plan))av.append(availBox(x));
   const shp=$("#d-shop");shp.replaceChildren();const sl=x.own?(has("adv")?user.shop||[]:[]):(x.shop||[]);if(sl.length){shp.append(el("h3","","קטלוג החנות"),el("p","hint","לחצו על פריט כדי לשלוח הודעה עליו."));const g=el("div","shop");sl.forEach(it=>g.append(shopTile(x,it,()=>openItem(x,it))));shp.append(g)}
   const rb=el("button","rbtn");rb.type="button";rb.innerHTML=svg("play",18);rb.append("רילס");rb.setAttribute("aria-label","הרילס של "+x.n+". אפשר גם להחליק ימינה");rb.onclick=()=>openTalentReels(x);a.append(rb);
@@ -1943,7 +1946,7 @@ function renderMe(){const b=$("#me-body");if(!b||!user||user.role!=="scout")retu
   const ib=el("div","box");ib.append(el("h3","","תחומי העניין שלכם"));const w=el("div","ints");
   cats.forEach(c=>{const ch=el("button","chip",CE[c]+" "+c);ch.setAttribute("aria-pressed",(user.ints||[]).includes(c));ch.onclick=()=>{const s=new Set(user.ints||[]);if(s.has(c)){s.delete(c);score[c]=Math.max(0,(score[c]||2)-2)}else{s.add(c);score[c]=(score[c]||0)+2}user.ints=[...s];saveUser();renderMe();paint()};w.append(ch)});
   ib.append(w,el("p","","הפיד שלכם מתמקד עכשיו ב: "+(topCats(3).join(", ")||"הכול")+". כל לייק ושמירה מחדדים אותו."));b.append(ib);
-  const ac=el("div","box"),ms=el("div","mini-stats");ac.append(el("h3","","הפעילות שלכם"));
+  const ac=el("button","box boxbtn"),ms=el("div","mini-stats"),ah=el("div","hrow");ac.type="button";ac.onclick=openActivity;ac.setAttribute("aria-label","הפעילות שלכם: לייקים, מועדפים, תגובות ועסקאות");ah.append(el("h3","","הפעילות שלכם"),el("span","more2","הכול ›"));ac.append(ah);
   [[liked.size,"לייקים"],[favs.size,"מועדפים"],[myComments,"תגובות"],[deals,"עסקאות"]].forEach(([n,l])=>{const d=el("div");d.append(el("b","",n),el("span","",l));ms.append(d)});ac.append(ms);b.append(ac);
   b.append(setBlock([["המועדפים שלי",favs.size+" ›",openFav]]),el("p","note",FEETXT))}
 
@@ -2336,9 +2339,9 @@ function payFlow(amt,title,onPaid){let mt=PAYM[0][0];sheet("תשלום "+nis(amt
 /* ---------- טאלנט זמין settings (own): days, hours and policy; nothing is open until saved ---------- */
 const AVH=["08:00","09:30","11:00","12:30","14:00","16:00","17:30","19:00","20:30"];
 let OWNAV=null;
-function ownAvail(){const S=user&&user.avail;if(!S||!S.on)return{};if(OWNAV)return OWNAV;const a={},t=new Date(),win=S.win||30,skip=S.notice>=24?1:0;
-  for(let i=1+skip;i<=win;i++){const d=addD(t,i),l=(S.days[d.getDay()]||[]).slice();if(l.length)a[iso(d)]=l}return OWNAV=a}
-function openAvailSetup(){const S=JSON.parse(JSON.stringify(user.avail||{on:false,days:{},len:"60 דק׳",notice:12,win:30,cp:cpol(ownItem)})),shb=!!(ownItem&&ownItem.shabbat);
+function ownAvail(){const S=user&&user.avail;if(!S||!S.on)return{};if(OWNAV)return OWNAV;const a={},t=new Date(),win=S.win||30,nd=S.nd||2;
+  for(let i=nd;i<=win;i++){const d=addD(t,i),l=(S.days[d.getDay()]||[]).slice();if(l.length)a[iso(d)]=l}return OWNAV=a}
+function openAvailSetup(){const S=JSON.parse(JSON.stringify(user.avail||{on:false,days:{},len:"60 דק׳",nd:2,win:30,cp:cpol(ownItem)})),shb=!!(ownItem&&ownItem.shabbat);
   screen("טאלנט זמין","יומן פניות פתוח: מועדים ומדיניות",b=>{const draw=()=>{b.replaceChildren();
     b.append(el("p","hint",user.avail&&user.avail.on?"היומן הפתוח פעיל. סקאוטים רואים רק את השעות הפנויות, משתבצים ומשלמים מיד.":"עוד לא הגדרתם מועדים, ולכן סקאוטים לא רואים יומן פתוח. בחרו ימים ושעות, קבעו מדיניות ושמרו."));
     const dbx=el("div","box flat");dbx.append(el("h3","","ימים ושעות פנויים"));
@@ -2348,12 +2351,14 @@ function openAvailSetup(){const S=JSON.parse(JSON.stringify(user.avail||{on:fals
       dbx.append(row)});b.append(dbx);
     const pb=el("div","box flat form");pb.append(el("h3","","מדיניות"));
     const sel=(id,lab,opts,val,fn)=>{const l=el("label","",lab),se=el("select");se.id=id;l.htmlFor=id;opts.forEach(([v,t])=>se.append(Object.assign(el("option","",t),{value:v})));se.value=String(val);se.onchange=()=>fn(se.value);pb.append(l,se)};
-    sel("av-len","משך מפגש",[["45 דק׳","45 דקות"],["60 דק׳","שעה"],["90 דק׳","שעה וחצי"]],S.len,v=>S.len=v);
-    sel("av-not","הזמנה מראש לפחות",[["2","שעתיים"],["12","12 שעות"],["24","יום"]],S.notice,v=>S.notice=+v);
-    sel("av-win","כמה זמן קדימה היומן פתוח",[["14","שבועיים"],["30","חודש"]],S.win,v=>S.win=+v);
+    const LENS=["45 דק׳","60 דק׳","90 דק׳"];sel("av-len","משך מפגש",[["45 דק׳","45 דקות"],["60 דק׳","שעה"],["90 דק׳","שעה וחצי"],["other","אחר"]],LENS.includes(S.len)?S.len:"other",v=>{S.len=v==="other"?"":v;draw()});
+    if(!LENS.includes(S.len)){const l=el("label","","משך המפגש בדקות"),i=el("input");i.id="av-lo";l.htmlFor="av-lo";i.type="number";i.inputMode="numeric";i.min="10";i.max="600";i.placeholder="למשל 120";i.value=parseInt(S.len)||"";i.oninput=()=>{S.len=i.value?i.value+" דק׳":"";sv2()};pb.append(l,i)}
+    sel("av-not","הזמנה מראש לפחות",[["2","יומיים"],["5","חמישה ימים"],["7","שבוע"],["14","שבועיים"]],[2,5,7,14].includes(S.nd)?S.nd:2,v=>{S.nd=+v;draw()});
+    sel("av-win","כמה זמן קדימה היומן פתוח",[["14","שבועיים"],["30","חודש"],["60","חודשיים"]],S.win,v=>{S.win=+v;draw()});
+    if((S.nd||2)>=S.win)pb.append(el("p","err","ההזמנה מראש ארוכה מהטווח שהיומן פתוח, ולכן לא יופיעו שעות. האריכו את הטווח."));
     sel("av-cp","מדיניות ביטול",[...$("#f-cp").options].map(o=>[o.value,o.value]),S.cp,v=>S.cp=v);
     pb.append(el("p","hint","התשלום מיידי בזמן הקביעה. ביטול לפי המדיניות שבחרתם."));b.append(pb);
-    const any=Object.values(S.days).some(l=>l&&l.length),sv=el("button","btn",user.avail&&user.avail.on?"שמירת השינויים":"שמירה ופתיחת היומן");sv.style.cssText="width:100%;min-height:50px";sv.disabled=!any;
+    const any=Object.values(S.days).some(l=>l&&l.length),sv=el("button","btn",user.avail&&user.avail.on?"שמירת השינויים":"שמירה ופתיחת היומן");sv.style.cssText="width:100%;min-height:50px";const sv2=()=>{sv.disabled=!any||!S.len||(S.nd||2)>=S.win};sv2();
     sv.onclick=()=>{S.on=true;user.avail=S;OWNAV=null;if(ownItem)ownItem.cp=S.cp;saveUser();toast("היומן הפתוח פעיל. סקאוטים יכולים להשתבץ");renderMine();closeScr(b.closest("dialog"))};b.append(sv);
     if(user.avail&&user.avail.on){const off=el("button","btn ghost","השהיית היומן הפתוח");off.style.cssText="width:100%;margin-top:.5rem";off.onclick=()=>{user.avail.on=false;OWNAV=null;saveUser();renderMine();toast("היומן הפתוח מושהה");draw()};b.append(off)}};draw()})}
 
@@ -2379,6 +2384,19 @@ function openContent(){if(!ARCH)ARCH=user.demo?[["reel","🎸","החזרה לפ�
     else{if(!ARCH.length)b.append(el("p","empty","עוד אין תוכן שפג תוקפו."));const fl=el("div","archf");ARCH.forEach(([k,e,c,w,v,l])=>{const card=el("article","arc");card.setAttribute("aria-label",(k==="reel"?"רילס":"סטורי")+": "+c);const pv=el("div","arcv");pv.style.background="linear-gradient(160deg,"+G[ownItem.g][1]+","+G[(ownItem.g+2)%6][1]+")";pv.append(el("span","",e),el("i","",k==="reel"?"רילס":"סטורי"));
       const tx=el("div","tx");tx.append(el("b","",c),el("small","",w+" · "+v.toLocaleString("he-IL")+" צפיות · "+l+" לייקים"));card.append(pv,tx);fl.append(card)});b.append(fl)}};draw()})}
 function confirmDel(what,fn){sheet("למחוק את "+what+"?","אי אפשר לשחזר",b=>{const ok=el("button","btn ghost dangerb","מחיקה");ok.style.cssText="width:100%;min-height:50px";ok.onclick=()=>{$("#gxs").close();fn();toast(what.replace(/^ה/,"")+" נמחק")};const no=el("button","btn soft","ביטול");no.style.cssText="width:100%;margin-top:.5rem";no.onclick=()=>$("#gxs").close();b.append(ok,no)})}
+
+/* ---------- scout activity: likes, favorites, comments, deals and reviews ---------- */
+function myCms(){const out=[];CM.forEach((l,k)=>l.forEach(c=>{if(c.u===ME)out.push([c,k]);c.r.forEach(r=>{if(r.u===ME)out.push([r,k])})}));return out}
+function openActivity(){let tab="like";screen("הפעילות שלכם","לייקים, מועדפים, תגובות ועסקאות",b=>{const draw=()=>{b.replaceChildren();
+    const deals=[...TH.values()].filter(t=>t.booked),cms=myCms(),revs=D.filter(x=>(x.rv||[]).some(r=>r[0]==="אתם"));
+    const g=el("div","ntiles");[["❤️","לייקים",liked.size],["🔖","מועדפים",favs.size],["💬","תגובות",cms.length],["💳","עסקאות",deals.length],["⭐","ביקורות שכתבתם",revs.length],["🎖️","דרגה",STIER[tierIx(myDeals())].n]].forEach(([i,l,n])=>{const c=el("div","nt");c.append(el("span","",i),el("b","",String(n)),el("small","",l));g.append(c)});b.append(g);
+    b.append(seg([["like","לייקים"],["fav","מועדפים"],["cmt","תגובות"],["deal","עסקאות"]],tab,v=>{tab=v;draw()},"סוג הפעילות"));
+    const box=el("div","box flat");
+    if(tab==="like"){if(!liked.size)box.append(el("p","","עוד לא עשיתם לייק. כל לייק מחדד את הפיד שלכם."));[...liked].forEach(x=>sRow(x,box))}
+    else if(tab==="fav"){if(!favs.size)box.append(el("p","","עוד אין מועדפים."));[...favs].forEach(x=>sRow(x,box));if(favs.size){const c=el("button","btn soft","לאוספים שלי");c.style.cssText="width:100%;margin-top:.6rem";c.onclick=openFav;box.append(c)}}
+    else if(tab==="cmt"){if(!cms.length)box.append(el("p","","עוד לא הגבתם על רילס."));cms.forEach(([c,k])=>{const x=rx(RL[k]),r=el("button","cpl actrow"),tx=el("div","tx");r.type="button";tx.append(el("span","","„"+c.t+"”"),el("small","","על הרילס של "+x.n+" · "+c.a+" · "+c.l+" לייקים"));r.append(tx);r.onclick=()=>openComments(k);box.append(r)})}
+    else{if(!deals.length)box.append(el("p","","עוד אין עסקאות. כל עסקה ששולמה באפליקציה מופיעה כאן."));deals.forEach(t=>{const dl=(t.m.find(m=>m.deal)||{}).deal,r=el("button","cpl actrow"),tx=el("div","tx");r.type="button";tx.append(el("span","",t.x.n+" · "+(dl?dl.svc:t.x.t)),el("small","",(t.slot||"")+(dl?" · "+dl.no+" · "+nis(dl.tot):"")+(dl&&dl.okS?" · ✓ אישרתם קבלה":"")));r.append(tx,el("span","more2","לצ׳אט ›"));r.onclick=()=>{closeAll();openChat(t.x,{silent:true})};box.append(r)})}
+    b.append(box)};draw()})}
 
 /* ---------- browsing without an account: sign up only at the first save, chat or payment ---------- */
 const isGuest=()=>!!(user&&user.guest);
@@ -2525,13 +2543,16 @@ function aiDraft(){const t=$("#f-t").value.trim()||"הכישרון שלי",c=$("
 function aiState(){const b=$("#f-ai");if(!b)return;if(has("adv")){b.textContent="✨ כתבו לי תיאור";b.setAttribute("aria-label","כתבו לי תיאור");b.onclick=()=>{$("#f-d").value=aiDraft();$("#f-aiw").hidden=false;$("#f-aiok").checked=false;$("#f-d").focus();toast("טיוטה מוכנה. ערכו ואשרו לפני הפרסום")}}
   else{b.textContent="🔒 כתבו לי תיאור · זמין בטאלנט מתקדם";b.setAttribute("aria-label","כתבו לי תיאור. נעול, זמין בטאלנט מתקדם");b.onclick=()=>openUpgrade("adv")}}
 let pfEdit=false;
+$("#f-wh").onchange=()=>{$("#f-kmw").hidden=$("#f-wh").value==="home"};
+const whLabel=x=>!x.wh?"":x.wh.mode==="home"?"🏠 אצלי ב"+x.loc:x.wh.mode==="go"?"🚗 מגיע/ה עד "+x.wh.km+" ק״מ":"🏠 אצלי ב"+x.loc+" · 🚗 או מגיע/ה עד "+x.wh.km+" ק״מ";
+const whVal=()=>({mode:$("#f-wh").value,km:+$("#f-km").value});
 const shOn=()=>$('#f-sh [data-v="1"]').getAttribute("aria-pressed")==="true";
 function setSh(on){document.querySelectorAll("#f-sh button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.v==="1")===on))}
 document.querySelectorAll("#f-sh button").forEach(b=>b.onclick=()=>setSh(b.dataset.v==="1"));
 $("#f-f").onchange=()=>{const v=$("#f-f").value;$("#dayw").hidden=v==="חד־פעמי"||v==="פתוח כל השבוע"};
-function openPost(edit){pfEdit=!!edit;files=[];$("#pf").reset();setSh(false);$("#f-certw").hidden=$("#f-insw").hidden=true;$("#f-aiw").hidden=true;$("#dayw").hidden=true;$("#thumbs").replaceChildren();$("#f-go").disabled=!pfEdit;
+function openPost(edit){pfEdit=!!edit;files=[];$("#pf").reset();setSh(false);$("#f-kmw").hidden=true;$("#f-certw").hidden=$("#f-insw").hidden=true;$("#f-aiw").hidden=true;$("#dayw").hidden=true;$("#thumbs").replaceChildren();$("#f-go").disabled=!pfEdit;
   $("#pt").textContent=pfEdit?"עריכת הכישרון":"העלו את הכישרון שלכם";$("#dlg .drop span:nth-child(2)").textContent=pfEdit?"החלפת התמונה או הסרטון (לא חובה)":"הוסיפו תמונה או סרטון (חובה)";$("#f-go").textContent=pfEdit?"שמירה":"פרסום וכניסה";
-  if(pfEdit){const x=ownItem;$("#f-t").value=x.t;$("#f-p").value=x.p;[["#f-u",x.u],["#f-cp",x.cp],["#f-c",x.c],["#f-l",x.loc],["#f-f",x.f],["#f-y",x.day],["#f-av",x.avl]].forEach(([id,v])=>{if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v});$("#f-d").value=x.d||"";setSh(!!x.shabbat);$("#f-c").onchange();$("#f-f").onchange()}
+  if(pfEdit){const x=ownItem;$("#f-t").value=x.t;$("#f-p").value=x.p;[["#f-u",x.u],["#f-cp",x.cp],["#f-c",x.c],["#f-l",x.loc],["#f-f",x.f],["#f-y",x.day],["#f-av",x.avl]].forEach(([id,v])=>{if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v});$("#f-d").value=x.d||"";setSh(!!x.shabbat);if(x.wh){$("#f-wh").value=x.wh.mode;$("#f-km").value=String(x.wh.km);$("#f-wh").onchange()}$("#f-c").onchange();$("#f-f").onchange()}
   else if(reg.city)$("#f-l").value=reg.city;aiState();dlg.showModal()}
 $("#n-post").onclick=()=>openCreate();$("#f-x").onclick=()=>dlg.close();
 $("#f-m").onchange=e=>{files=[...e.target.files].slice(0,4);const t=$("#thumbs");t.replaceChildren();files.forEach(f=>t.append(art({src:URL.createObjectURL(f),vid:f.type.startsWith("video")})));$("#f-go").disabled=!files.length};
@@ -2540,10 +2561,10 @@ $("#pf").onsubmit=e=>{e.preventDefault();const t=$("#f-t").value.trim(),p=+$("#f
   if(CERT.includes($("#f-c").value)&&!$("#f-cert").checked){toast("בתחום הזה צריך לאשר שיש לכם הסמכה מתאימה");return}
   if(CERT.includes($("#f-c").value)&&!$("#f-ins").checked){toast("בקוסמטיקה צריך לאשר ביטוח מקצועי או אחריות לטיפול");$("#f-ins").focus();return}
   if(!$("#f-aiw").hidden&&!$("#f-aiok").checked){toast("קראו את התיאור שנכתב לכם, ערכו ואשרו אותו");$("#f-aiok").focus();return}
-  if(pfEdit){const x=ownItem,f=files[0];Object.assign(x,{avl:$("#f-av").value,shabbat:shOn(),t,p,u:$("#f-u").value,cp:$("#f-cp").value,c:$("#f-c").value,cert:CERT.includes($("#f-c").value)?"מוסמך/ת בתחום":"",loc:$("#f-l").value,f:$("#f-f").value,day:$("#dayw").hidden?"":$("#f-y").value,d:$("#f-d").value.trim()||t+"."});x.e=CE[x.c]&&!user.demo?CE[x.c]:x.e;
-    if(f){ownSrc=x.src=URL.createObjectURL(f);ownVid=x.vid=f.type.startsWith("video")}if(!user.demo){user.item=Object.assign({},user.item,{avl:x.avl,shabbat:x.shabbat,t:x.t,p:x.p,u:x.u,cp:x.cp,c:x.c,cert:x.cert,loc:x.loc,f:x.f,day:x.day,d:x.d});saveUser()}dlg.close();paint();renderMine();buildReels();markAll();toast("הכישרון עודכן");return}
+  if(pfEdit){const x=ownItem,f=files[0];Object.assign(x,{wh:whVal(),avl:$("#f-av").value,shabbat:shOn(),t,p,u:$("#f-u").value,cp:$("#f-cp").value,c:$("#f-c").value,cert:CERT.includes($("#f-c").value)?"מוסמך/ת בתחום":"",loc:$("#f-l").value,f:$("#f-f").value,day:$("#dayw").hidden?"":$("#f-y").value,d:$("#f-d").value.trim()||t+"."});x.e=CE[x.c]&&!user.demo?CE[x.c]:x.e;
+    if(f){ownSrc=x.src=URL.createObjectURL(f);ownVid=x.vid=f.type.startsWith("video")}if(!user.demo){user.item=Object.assign({},user.item,{wh:x.wh,avl:x.avl,shabbat:x.shabbat,t:x.t,p:x.p,u:x.u,cp:x.cp,c:x.c,cert:x.cert,loc:x.loc,f:x.f,day:x.day,d:x.d});saveUser()}dlg.close();paint();renderMine();buildReels();markAll();toast("הכישרון עודכן");return}
   const f=files[0];ownSrc=URL.createObjectURL(f);ownVid=f.type.startsWith("video");
-  reg.item={avl:$("#f-av").value,shabbat:shOn(),t,p,u:$("#f-u").value,cp:$("#f-cp").value,cert:CERT.includes($("#f-c").value)?"מוסמך/ת בתחום":"",c:$("#f-c").value,loc:$("#f-l").value,f:$("#f-f").value,day:$("#dayw").hidden?"":$("#f-y").value,d:$("#f-d").value.trim()||t+"."};dlg.close();finish()};
+  reg.item={wh:whVal(),avl:$("#f-av").value,shabbat:shOn(),t,p,u:$("#f-u").value,cp:$("#f-cp").value,cert:CERT.includes($("#f-c").value)?"מוסמך/ת בתחום":"",c:$("#f-c").value,loc:$("#f-l").value,f:$("#f-f").value,day:$("#dayw").hidden?"":$("#f-y").value,d:$("#f-d").value.trim()||t+"."};dlg.close();finish()};
 
 /* ---------- swipe down to close every bottom sheet ---------- */
 function sheetSwipe(d){let y0=0,dy=0,on=false,drag=false,t0=0;
