@@ -696,7 +696,6 @@ dialog.trl::backdrop{background:rgba(0,0,0,.35)}
 .chip{min-height:44px}
 .seg2 button{min-height:44px}
 .btn.mini,.mini{min-height:44px}
-#d-rev{min-height:44px!important}
 #d-rep{min-width:44px;padding:0 .5rem}
 .send .clip{width:44px!important}
 .demo .linkb{min-height:44px;padding:0 .5rem}
@@ -721,6 +720,16 @@ dialog.trl::backdrop{background:rgba(0,0,0,.35)}
 .ntiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.9rem}.nt{background:var(--card);border-radius:1rem;padding:.6rem .5rem;display:grid;justify-items:center;text-align:center;gap:.05rem;box-shadow:var(--soft)}.nt b{font-size:1.15rem}.nt small{color:var(--muted);font-size:.72rem;line-height:1.25}.nt em{font-style:normal;color:var(--brand-t);font-size:.7rem;font-weight:500}
 .cti{display:flex;align-items:center;gap:.7rem;padding:.55rem 0;border-bottom:1px solid var(--line)}.cti:last-child{border:0}.cti .th{width:52px;height:72px;border-radius:.7rem;overflow:hidden;flex:none}.cti .th .art{font-size:1.5rem;width:100%;height:100%;object-fit:cover}.cti .tx{flex:1;min-width:0}.cti b{display:block;font-weight:500}.cti small{color:var(--muted);font-size:.8rem}
 .archf{display:grid;gap:.9rem}.arc{background:var(--card);border-radius:1.2rem;overflow:hidden;box-shadow:var(--soft)}.arcv{position:relative;aspect-ratio:9/12;display:grid;place-items:center;font-size:4rem;opacity:.85}.arcv i{position:absolute;top:.6rem;right:.6rem;font-style:normal;font-size:.72rem;font-weight:700;background:rgba(0,0,0,.45);color:#fff;border-radius:.5rem;padding:.1rem .45rem}.arc .tx{padding:.6rem .8rem}.arc b{display:block;font-weight:500}.arc small{color:var(--muted)}
+</style>
+<style id="r11c">
+dialog.rvm{margin:auto;width:min(92vw,22rem);border-radius:1.5rem;padding:1.2rem 1.2rem 1rem;box-shadow:var(--shadow)}
+dialog.rvm::backdrop{background:rgba(6,20,26,.55)}
+.rvm h2{margin:0;font-size:1.2rem;text-align:center}.rvm .hint{text-align:center;margin:.2rem 0 .6rem}
+.rstars{display:flex;justify-content:center;gap:.2rem}
+.rstar{width:48px;height:48px;min-height:48px;border:0;background:none;font-size:2.1rem;line-height:1;color:var(--line);padding:0}.rstar.on{color:var(--star)}
+.rstar:focus-visible{outline:3px solid var(--brand);border-radius:.6rem}
+.rvm textarea{width:100%;border:1px solid var(--line);border-radius:.9rem;background:var(--paper);padding:.6rem .8rem;font:inherit;color:inherit}
+@media (prefers-reduced-motion:no-preference){dialog.rvm[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{transform:scale(.92);opacity:0}}}
 </style>
 <style id="iphone-fix">
 /* iPhone fixes (v9.1) */
@@ -958,8 +967,7 @@ dialog:focus{outline:none}
     <p id="d-d"></p>
     <div id="d-avail"></div>
     <div id="d-shop"></div>
-    <div class="rvh"><h3><button class="rvlink" id="d-st" type="button"></button></h3><button class="btn soft" id="d-rev" style="min-height:38px;padding:.2rem .9rem">כתבו ביקורת</button></div>
-    <p class="hint" id="d-revh" hidden style="margin-top:0">ביקורת אפשר לכתוב אחרי עסקה ששולמה באפליקציה</p><div id="rvf" class="form" hidden><label for="r-s">דירוג</label><select id="r-s"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><label for="r-t">ביקורת קצרה</label><input id="r-t"><div class="row"><button class="btn" id="r-go">פרסמו ביקורת</button></div></div>
+    <div class="rvh"><h3><button class="rvlink" id="d-st" type="button"></button></h3></div>
     <div id="d-rv"></div>
   </div>
   <div class="foot"><div class="pr"><small>החל מ־</small><b id="d-p"></b> <small id="d-u" style="display:inline"></small></div><button class="icon-btn" id="d-x" aria-label="סגירה"></button><button class="btn" id="d-msg">שלחו הודעה</button></div>
@@ -1000,6 +1008,20 @@ dialog:focus{outline:none}
   <div class="grab" aria-hidden="true"></div>
   <div class="shead"><div class="tx"><b id="gx-t"></b><small id="gx-s"></small></div><button class="icon-btn" id="gx-x" aria-label="סגירה"></button></div>
   <div class="sbody" id="gx-body"></div>
+</dialog>
+
+<!-- review popup: opens only after the scout confirms receipt in the deal confirmation -->
+<dialog id="rvm" class="rvm" aria-labelledby="rvm-t">
+  <form id="rvm-f" novalidate>
+    <h2 id="rvm-t">תנו ביקורת לכישרון</h2>
+    <p class="hint" id="rvm-s"></p>
+    <div class="rstars" id="rvm-st" role="radiogroup" aria-label="דירוג מ־1 עד 5"></div>
+    <label for="rvm-x" class="flab">ביקורת קצרה</label>
+    <textarea id="rvm-x" rows="3" maxlength="280" placeholder="מה היה טוב? מה כדאי לדעת?"></textarea>
+    <p class="err" id="rvm-e" role="alert"></p>
+    <button class="btn" type="submit" style="width:100%;min-height:50px">פרסום הביקורת</button>
+    <button class="linkb" type="button" id="rvm-later" style="width:100%;margin-top:.3rem">לא עכשיו</button>
+  </form>
 </dialog>
 
 <!-- comments -->
@@ -1218,7 +1240,7 @@ const offBase=m=>m.p-(m.cd?Math.round(m.p*m.cd/100):0);
 const bIn=m=>/^[א-ת]/.test(m)?"ב"+m:"ב־"+m,payMsg=(tot,inst,mt)=>"שולם "+nis(tot)+" "+bIn(mt||"Apple Pay")+(inst>1?" ב־"+inst+" תשלומים של "+nis(Math.round(tot/inst)):"");
 const FEETXT="טאלנט גובה 5% מהסקאוט ו־5% מהכישרון, רק על עסקה ששולמה באפליקציה.";
 const PLANS={free:"טאלנט מתחיל",zmn:"טאלנט זמין",adv:"טאלנט מתקדם",pro:"טאלנט פרו"},PR={free:0,zmn:0.5,adv:1,pro:2},PPRICE={free:"חינם",zmn:"₪20 לחודש",adv:"₪30 לחודש",pro:"₪50 לחודש"};
-const AVP=["zmn","pro"],hasAvail=pl=>AVP.includes(pl||planOf());
+const AVP=["zmn","pro"],isProd=x=>!!x&&(x.u==="למוצר"||x.kind==="מוצר"),prodSelf=()=>isProd(ownItem||(typeof reg!=="undefined"&&reg.item)),hasAvail=(pl,x)=>!isProd(x===undefined?(ownItem||null):x)&&AVP.includes(pl||planOf());
 const planOf=()=>user&&user.role==="talent"?(user.plan||"free"):(reg.plan||"free");
 const has=need=>PR[planOf()]>=PR[need];
 const ltr=v=>"\u2066"+v+"\u2069",tel=x=>ltr("05"+(2+x.i%7)+"-555-"+String(1000+(x.i*137)%9000).padStart(4,"0"));
@@ -1285,14 +1307,14 @@ function showRv(){$("#d-st").textContent="★ "+cur.st.toFixed(1)+" · "+cur.rc+
   reviewsOf(cur).list.slice(0,3).map(r=>[r.n,r.s,r.t,r.a,r.p,rvTierIx(r)]).forEach(r=>{const d=el("div","rv"),t=el("div","rt"),w=el("div");w.append(el("b","",r[0]+" "),tierChip(r[5])," ");if(r[4])w.append(ptag()," ");w.append(starsEl(r[1]));t.append(w,el("small","",r[3]));d.append(t,el("span","ver","✓ ביקורת מאומתת אחרי עסקה"),el("p","",r[2]));b.append(d)})}
 function openDet(x){cur=x;const a=$("#d-art");const sh=el("button","heart sh");sh.innerHTML=svg("share");sh.setAttribute("aria-label","שיתוף");sh.onclick=()=>openShare(x);a.replaceChildren(art(x),heartBtn(x),bmBtn(x),sh);
   const tg=$("#d-tags");tg.replaceChildren(el("span","tag",(CE[x.c]||"")+" "+x.c),el("span","tag","📍 "+x.loc));if(sched(x))tg.append(el("span","tag",sched(x)));if(x.plan==="pro")tg.append(el("span","tag top","🏅 כישרון מוביל"));if(x.business)tg.append(el("span","tag biz","טאלנט ביזנס"));if(x.avl)tg.append(el("span","tag","🗓️ "+x.avl));if(x.wh)tg.append(el("span","tag",whLabel(x)));if(x.shabbat)tg.append(el("span","tag shb","🕯️ טאלנט שומר שבת ומועדים"));
-  const av=$("#d-avail");av.replaceChildren();if(hasAvail(x.own?(user.plan||"free"):x.plan))av.append(availBox(x));
+  const av=$("#d-avail");av.replaceChildren();if(hasAvail(x.own?(user.plan||"free"):x.plan,x))av.append(availBox(x));
   const shp=$("#d-shop");shp.replaceChildren();const sl=x.own?(has("adv")?user.shop||[]:[]):(x.shop||[]);if(sl.length){shp.append(el("h3","","קטלוג החנות"),el("p","hint","לחצו על פריט כדי לשלוח הודעה עליו."));const g=el("div","shop");sl.forEach(it=>g.append(shopTile(x,it,()=>openItem(x,it))));shp.append(g)}
   const rb=el("button","rbtn");rb.type="button";rb.innerHTML=svg("play",18);rb.append("רילס");rb.setAttribute("aria-label","הרילס של "+x.n+". אפשר גם להחליק ימינה");rb.onclick=()=>openTalentReels(x);a.append(rb);
-  $("#d-rep").hidden=!!x.own;const dealOk=!x.own&&TH.has(x)&&TH.get(x).booked;$("#d-rev").hidden=!!x.own;$("#d-rev").disabled=!dealOk;$("#d-rev").setAttribute("aria-describedby","d-revh");$("#d-revh").hidden=dealOk||!!x.own;
+  $("#d-rep").hidden=!!x.own;
   $("#d-t").textContent=x.t;$("#d-av").replaceWith(Object.assign(avatar(x.n,x.g+2),{id:"d-av"}));$("#d-who").textContent=x.n;$("#d-resp").textContent=x.resp||"חדש בטאלנט";
   const f=$("#d-facts");f.replaceChildren();[[x.st?rt(x):"חדש","דירוג"],[x.dur||"גמיש","משך"],[x.rc?Math.round(x.rc*1.4)+"":"0","עסקאות"]].forEach(k=>{const d=el("div","fact");d.append(el("b","",k[0]),el("span","",k[1]));f.append(d)});
   $("#d-d").textContent=(x.d||"")+"\n\nמדיניות ביטול: "+cpol(x);$("#d-p").textContent=nis(x.p);$("#d-msg").textContent=x.own?"זה הכישרון שלכם":"שלחו הודעה";$("#d-msg").disabled=!!x.own;$("#d-u").textContent=x.u?"/ "+x.u:"";
-  $("#rvf").hidden=true;x.rv.length?showRv():($("#d-st").textContent="עדיין אין ביקורות",$("#d-rv").replaceChildren());
+  x.rv.length?showRv():($("#d-st").textContent="עדיין אין ביקורות",$("#d-rv").replaceChildren());
   $("#det").showModal();$("#det .sbody").scrollTop=0}
 $("#d-x").onclick=()=>$("#det").close();
 $("#d-st").onclick=()=>{if(cur&&cur.rc)openReviews(cur)};
@@ -1301,9 +1323,7 @@ $("#d-st").onclick=()=>{if(cur&&cur.rc)openReviews(cur)};
   swipeX(det,{skip:"input,textarea,select,.shop,.rail,.d-hero .heart",start:dx=>{if(dx<=0||!cur)return false;L=talentLayer(cur);L.style.animation="none";L.style.transition="none";L.style.transform="translateX(-100%)";L.showModal();return true},
     move:dx=>{if(L){L.style.transition="none";L.style.transform="translateX(calc(-100% + "+Math.max(0,dx)+"px))"}},
     end:(dx,v)=>{if(!L)return;const l=L;L=null;if(dx>innerWidth*.28||v>.5)slide(l,"translateX(0)");else slide(l,"translateX(-100%)",200,()=>l.close())}})})();
-$("#d-rev").onclick=()=>{if(!(TH.has(cur)&&TH.get(cur).booked)){toast("ביקורת אפשר לכתוב אחרי עסקה ששולמה באפליקציה");return}$("#rvf").hidden=false;$("#r-t").focus()};
 $("#d-rep").onclick=()=>openReport("הכישרון "+cur.n,TH.get(cur)&&TH.get(cur).m.length?TH.get(cur):null);
-$("#r-go").onclick=()=>{if(!$("#r-t").value.trim())return;const s=+$("#r-s").value;cur.st=Math.round(((cur.st||0)*cur.rc+s)/(cur.rc+1)*10)/10;cur.rc++;cur.rv.unshift(["אתם",s,$("#r-t").value,"עכשיו",user&&user.partner?1:0]);$("#r-t").value="";$("#rvf").hidden=true;showRv();paint();toast("הביקורת פורסמה")};
 $("#d-msg").onclick=()=>{closeAll();openChat(cur)};
 
 /* ---------- chat: each talent answers as itself, with offers and escrow payment ---------- */
@@ -1956,13 +1976,13 @@ const PLANF={zmn:["כל מה שבטאלנט מתחיל","יומן פניות פ�
   pro:["כל מה שבטאלנט מתקדם","רילס נשמר ללא הגבלה","קטלוג ללא הגבלה","חיוב קבוע ללקוחות חוזרים, ישר ליומן","קופונים ומבצעים","תג „כישרון מוביל”","עדיפות בשירות לקוחות","אנליטיקס AI מורחב על הכנסות וחשיפה"]};
 const CMP=[["מחיר","חינם","₪20","₪30","₪50"],["יומן פניות פתוח","—","✓","—","✓"],["צ׳אט, הצעות ותשלום","✓","✓","✓","✓"],["ביקורות מאומתות","✓","✓","✓","✓"],["רילס וסטוריז","✓","✓","✓","✓"],["שמירת רילס","7 ימים","7 ימים","7 ימים","ללא הגבלה"],["הפצה מוגברת בפיד","—","—","✓","✓"],["בוט עסקי","—","—","✓","✓"],["קטלוג חנות","—","—","עד 5","ללא הגבלה"],["הזמנות ויומן","—","—","✓","✓"],["נתוני צפיות","—","—","✓","✓"],["תיאור ב־AI","—","—","✓","✓"],["סיכום הכנסות שנתי","—","—","✓","✓"],["חיוב קבוע","—","—","—","✓"],["קופונים","—","—","—","✓"],["תג כישרון מוביל","—","—","—","✓"],["עדיפות בשירות","—","—","—","✓"],["אנליטיקס AI","—","—","—","✓"]];
 function lock(need,txt){const b=el("button","lock"),t=el("span");b.type="button";const wh=need==="zmn"?"כלול בטאלנט זמין ובפרו":"זמין ב"+PLANS[need];t.append(el("b","",txt),el("small","",wh));b.append("🔒",t);b.setAttribute("aria-label",txt+". נעול, "+wh);b.onclick=()=>openUpgrade(need);return b}
-function cmpTable(){const t=el("table","cmp"),th=el("thead"),hr=el("tr"),cur=planOf();hr.append(el("th","",""));["free","zmn","adv","pro"].forEach(k=>hr.append(el("th",k===cur?"cur":"",PLANS[k].replace("טאלנט ",""))));th.append(hr);t.append(th);
-  const tb=el("tbody");CMP.forEach(r=>{const tr=el("tr");tr.append(el("td","",r[0]));r.slice(1).forEach(v=>tr.append(el("td",v==="✓"?"y":v==="—"?"n":"",v)));tb.append(tr)});t.append(tb);return t}
+function cmpTable(){const t=el("table","cmp"),th=el("thead"),hr=el("tr"),cur=planOf();hr.append(el("th","",""));const P2=prodSelf(),cols=P2?["free","adv","pro"]:["free","zmn","adv","pro"];cols.forEach(k=>hr.append(el("th",k===cur?"cur":"",PLANS[k].replace("טאלנט ",""))));th.append(hr);t.append(th);
+  const tb=el("tbody");CMP.filter(r=>!(P2&&r[0]==="יומן פניות פתוח")).forEach(r=>{const tr=el("tr");tr.append(el("td","",r[0]));(P2?[r[1],r[3],r[4]]:r.slice(1)).forEach(v=>tr.append(el("td",v==="✓"?"y":v==="—"?"n":"",v)));tb.append(tr)});t.append(tb);return t}
 function sheet(title,sub,build){$("#gx-t").textContent=title;$("#gx-s").textContent=sub||"";const b=$("#gx-body");b.replaceChildren();build(b);if($("#gxs").open&&document.querySelector("dialog.scr[open]"))$("#gxs").close();if(!$("#gxs").open)$("#gxs").showModal();b.scrollTop=0}
 $("#gx-x").onclick=()=>$("#gxs").close();
-function openUpgrade(need){const cur=planOf();let sel=need&&need!==cur&&cur!=="pro"?need:(cur==="free"||cur==="zmn"?"adv":"pro");
+function openUpgrade(need){const cur=planOf();if(need==="zmn"&&prodSelf())need="adv";let sel=need&&need!==cur&&cur!=="pro"?need:(cur==="free"||cur==="zmn"?"adv":"pro");
   sheet("שדרוג המסלול","המסלול הנוכחי: "+PLANS[cur],b=>{const g=el("div");g.setAttribute("role","group");g.setAttribute("aria-label","בחירת מסלול");
-    const draw=()=>{g.replaceChildren();["zmn","adv","pro"].forEach(k=>{const c=el("button","pcard"),off=k===cur||cur==="pro";c.type="button";c.disabled=off;c.setAttribute("aria-pressed",sel===k);c.append(el("span","",PPRICE[k]),el("b","",PLANS[k]),el("p","hint",off?"המסלול שלכם כבר כולל את זה":k==="zmn"?"יומן פניות פתוח: משתבצים ומשלמים מיד. כלול גם בפרו.":k==="pro"?"כל המתקדם, וגם טאלנט זמין":PLANF[k].slice(1,4).join(" · ")));c.onclick=()=>{sel=k;draw()};g.append(c)})};draw();
+    const draw=()=>{g.replaceChildren();(prodSelf()?["adv","pro"]:["zmn","adv","pro"]).forEach(k=>{const c=el("button","pcard"),off=k===cur||cur==="pro";c.type="button";c.disabled=off;c.setAttribute("aria-pressed",sel===k);c.append(el("span","",PPRICE[k]),el("b","",PLANS[k]),el("p","hint",off?"המסלול שלכם כבר כולל את זה":k==="zmn"?"יומן פניות פתוח: משתבצים ומשלמים מיד. כלול גם בפרו.":k==="pro"?(prodSelf()?"כל המתקדם, ועוד כלים":"כל המתקדם, וגם טאלנט זמין"):PLANF[k].slice(1,4).join(" · ")));c.onclick=()=>{sel=k;draw()};g.append(c)})};draw();
     const go2=el("button","btn","המשך לרכישה ב־App Store");go2.style.cssText="width:100%;margin-top:.6rem";go2.onclick=()=>appStore(sel);go2.disabled=cur==="pro";
     b.append(g,cmpTable(),go2,el("p","hint","המנוי נרכש בתוך האפליקציה דרך App Store, ומתבטל בהגדרות Apple ID. אין רכישה דרך אתר."))})}
 function appStore(k){sheet("App Store","רכישה בתוך האפליקציה",b=>{const a=el("div","aps"),btn=el("button","abtn","אישור עם Face ID");a.append(el("h4","","Talent · "+PLANS[k]),el("p","","מנוי חודשי · "+PPRICE[k]),el("p","","המנוי מתחדש אוטומטית כל חודש. אפשר לבטל בכל רגע בהגדרות Apple ID."),el("p","","חשבון: Apple ID שלכם"),btn);
@@ -1975,7 +1995,8 @@ function openDeal(d){sheet("אישור עסקה",d.no,b=>{const r=el("div","rcpt
   const cb=el("div","box flat okbox"),mine=sc?"okS":"okT";cb.append(el("h3","","אישור ביצוע העסקה"));
   [["okT","הכישרון אישר שהשירות בוצע או שהמוצר סופק"],["okS","הסקאוט אישר שקיבל את השירות או המוצר"]].forEach(([k,l])=>{const p2=el("p","");p2.append(el("b","",d[k]?"✓ ":"⏳ "),l+(d[k]?" · "+d[k]:" · ממתין"));cb.append(p2)});
   if(!d[mine]){const bt=el("button","btn",sc?"אישור: קיבלתי את השירות או המוצר":"אישור: ביצעתי את השירות או סיפקתי את המוצר");bt.style.cssText="width:100%;margin-top:.4rem;min-height:50px";
-    bt.onclick=()=>{d[mine]=today();if(d.th)push(d.th,{w:"sys",t:sc?"✓ "+(user&&user.name?user.name.split(" ")[0]:"הסקאוט")+" אישר/ה שקיבל/ה את השירות או המוצר":"✓ הכישרון אישר שהשירות בוצע או שהמוצר סופק"});toast("האישור נשלח לצד השני");openDeal(d)};cb.append(bt)}
+    bt.onclick=()=>{d[mine]=today();if(sc&&!d.rev){$("#gxs").close();setTimeout(()=>askReview(d),250)}if(d.th)push(d.th,{w:"sys",t:sc?"✓ "+(user&&user.name?user.name.split(" ")[0]:"הסקאוט")+" אישר/ה שקיבל/ה את השירות או המוצר":"✓ הכישרון אישר שהשירות בוצע או שהמוצר סופק"});toast("האישור נשלח לצד השני");if(!(sc&&!d.rev))openDeal(d)};cb.append(bt)}
+  else if(sc&&!d.rev&&d.okS){const rb=el("button","btn soft","תנו ביקורת לכישרון");rb.style.cssText="width:100%;margin-top:.4rem";rb.onclick=()=>{$("#gxs").close();setTimeout(()=>askReview(d),250)};cb.append(rb)}
   b.append(cb);
   kvs(r,[["שירות",d.svc],[sc?"כישרון":"סקאוט",d.who],["מועד",d.slot],["מחיר",nis(d.base+(d.cd?Math.round(d.base*d.cd/(100-d.cd)):0))],d.cd?["קופון "+d.code,d.cd+"% הנחה"]:null,
     sc?["הגנת קונה 5%",nis(d.f)]:["שולם על ידי הסקאוט",nis(d.paid)],sc?null:["עמלת טאלנט 5%","−"+nis(d.f)],[sc?"סה״כ ששולם":"יגיע אליכם",nis(d.tot)],d.inst>1?["תשלומים",d.inst+" × "+nis(Math.round(d.tot/d.inst))]:null,d.rec?["חיוב שבועי קבוע","4 מפגשים ביומן"]:null,["תאריך",d.date],["סטטוס","✓ שולם ומוגן בטאלנט"]]);
@@ -2397,6 +2418,14 @@ function openActivity(){let tab="like";screen("הפעילות שלכם","ליי�
     else if(tab==="cmt"){if(!cms.length)box.append(el("p","","עוד לא הגבתם על רילס."));cms.forEach(([c,k])=>{const x=rx(RL[k]),r=el("button","cpl actrow"),tx=el("div","tx");r.type="button";tx.append(el("span","","„"+c.t+"”"),el("small","","על הרילס של "+x.n+" · "+c.a+" · "+c.l+" לייקים"));r.append(tx);r.onclick=()=>openComments(k);box.append(r)})}
     else{if(!deals.length)box.append(el("p","","עוד אין עסקאות. כל עסקה ששולמה באפליקציה מופיעה כאן."));deals.forEach(t=>{const dl=(t.m.find(m=>m.deal)||{}).deal,r=el("button","cpl actrow"),tx=el("div","tx");r.type="button";tx.append(el("span","",t.x.n+" · "+(dl?dl.svc:t.x.t)),el("small","",(t.slot||"")+(dl?" · "+dl.no+" · "+nis(dl.tot):"")+(dl&&dl.okS?" · ✓ אישרתם קבלה":"")));r.append(tx,el("span","more2","לצ׳אט ›"));r.onclick=()=>{closeAll();openChat(t.x,{silent:true})};box.append(r)})}
     b.append(box)};draw()})}
+
+/* ---------- reviews: only scouts, only after confirming they received the service or product ---------- */
+function askReview(d){const x=d.th&&d.th.x;if(!x||d.rev||!d.okS)return;let st=0;const dlg=$("#rvm");$("#rvm-t").textContent="תנו ביקורת ל"+x.n;$("#rvm-s").textContent=d.svc+" · "+d.no;$("#rvm-x").value="";$("#rvm-e").textContent="";
+  const sb=$("#rvm-st"),draw=()=>{sb.replaceChildren();for(let k=1;k<=5;k++){const b=el("button","rstar"+(k<=st?" on":""),"★");b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked",k===st);b.setAttribute("aria-label",k===1?"כוכב אחד":k+" כוכבים");b.onclick=()=>{st=k;draw()};sb.append(b)}};draw();
+  $("#rvm-f").onsubmit=e=>{e.preventDefault();const t=$("#rvm-x").value.trim();$("#rvm-e").textContent=!st?"בחרו דירוג מ־1 עד 5":!t?"כתבו כמה מילים":"";if($("#rvm-e").textContent)return;
+    x.st=Math.round(((x.st||0)*(x.rc||0)+st)/((x.rc||0)+1)*10)/10;x.rc=(x.rc||0)+1;(x.rv||(x.rv=[])).unshift(["אתם",st,t,"עכשיו",user&&user.partner?1:0]);d.rev=st;dlg.close();
+    if(d.th)push(d.th,{w:"sys",t:"⭐ פרסמתם ביקורת: "+st+" מתוך 5"});paint();if($("#det").open&&cur===x)showRv();renderMe();toast("הביקורת פורסמה. תודה!")};
+  $("#rvm-later").onclick=()=>{dlg.close();toast("אפשר לתת ביקורת אחר כך מתוך אישור העסקה")};dlg.showModal()}
 
 /* ---------- browsing without an account: sign up only at the first save, chat or payment ---------- */
 const isGuest=()=>!!(user&&user.guest);
