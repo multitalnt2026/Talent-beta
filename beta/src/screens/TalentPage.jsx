@@ -20,7 +20,10 @@ export default function TalentPage() {
   if (t === undefined) return <p className="muted center" aria-busy="true">טוען…</p>
   if (!t) return <div className="page"><Back /><p className="muted center">הכישרון לא נמצא.</p></div>
 
-  const contact = () => me ? nav('/chat') : nav('/join')
+  const contact = async () => {
+    if (!me?.role) return nav('/join')
+    nav(`/chat/${await api.openConversation(t.id)}`)
+  }
   const report = async reason => {
     await api.report(me.id, 'profile', t.id, reason)
     setReporting(false); setSent(true)
@@ -81,7 +84,7 @@ export default function TalentPage() {
       )}
 
       <div className="sticky">
-        <button className="cta wide" onClick={contact}>{me ? 'שליחת הודעה' : 'הצטרפות כדי לפנות'}</button>
+        {me?.id !== t.id && <button className="cta wide" onClick={contact}>{me ? 'שליחת הודעה' : 'הצטרפות כדי לפנות'}</button>}
       </div>
     </div>
   )

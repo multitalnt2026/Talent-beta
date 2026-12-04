@@ -70,9 +70,51 @@ function supabaseApi() {
       ok(await sb.from('reports').insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason, details }))
     },
     async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut() },
-    async signOut() { await sb.auth.signOut() }
+    async signOut() { await sb.auth.signOut() },
+
+    // ── catalog (talent's own)
+    async myItems(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
+    async addItem(id, i) { ok(await sb.from('catalog_items').insert({ talent_id: id, title: i.title, price_nis: +i.price, unit: i.unit || null, kind: i.kind || 'service' })) },
+    async removeItem(itemId) { ok(await sb.from('catalog_items').delete().eq('id', itemId)) },
+    async payment(id) { return ok(await sb.from('talent_payment').select('*').eq('talent_id', id).maybeSingle()) },
+    async savePayment(id, p) { ok(await sb.from('talent_payment').upsert({ talent_id: id, pay_link: p.pay_link || null, bit_phone: p.bit_phone || null, updated_at: new Date().toISOString() })) },
+
+    // ── chat
+    async openConversation(talentId) {
+      const uid = (await this.session()).user.id
+      let c = ok(await sb.from('conversations').select('id').eq('talent_id', talentId).eq('scout_id', uid).maybeSingle())
+      if (!c) c = ok(await sb.from('conversations').insert({ talent_id: talentId, scout_id: uid }).select('id').single())
+      return c.id
+    },
+    async conversations() { return ok(await sb.from('my_conversations').select('*').order('last_at', { ascending: false, nullsFirst: false })) },
+    async thread(id) {
+      const conv = ok(await sb.from('my_conversations').select('*').eq('id', id).maybeSingle())
+      if (!conv) return null
+      const messages = ok(await sb.from('messages').select('*').eq('conversation_id', id).order('created_at'))
+      const offers = ok(await sb.from('offers').select('*').eq('conversation_id', id))
+      const ids = offers.map(o => o.id)
+      const deals = ids.length ? ok(await sb.from('deals').select('*').in('offer_id', ids)) : []
+      const dids = deals.map(d => d.id)
+      const reviews = dids.length ? ok(await sb.from('reviews').select('deal_id').in('deal_id', dids)) : []
+      const pay = ok(await sb.from('talent_payment').select('*').eq('talent_id', conv.talent_id).maybeSingle())
+      return { conv, messages, offers: byKey(offers, 'id'), deals: byKey(deals, 'offer_id'), reviewed: new Set(reviews.map(r => r.deal_id)), pay }
+    },
+    subscribe(id, cb) {
+      const ch = sb.channel('conv-' + id)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, () => cb())
+        .subscribe()
+      return () => sb.removeChannel(ch)
+    },
+    async sendText(conv, body) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, body })) },
+    async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null })) },
+    async acceptOffer(id) { ok(await sb.rpc('accept_offer', { p_offer: id })) },
+    async closeOffer(id) { ok(await sb.rpc('close_offer', { p_offer: id })) },
+    async markPaid(dealId) { ok(await sb.rpc('mark_paid', { p_deal: dealId })) },
+    async confirmDeal(dealId) { ok(await sb.rpc('confirm_deal', { p_deal: dealId })) },
+    async review(d, rating, body) { ok(await sb.from('reviews').insert({ deal_id: d.id, talent_id: d.talent_id, scout_id: d.scout_id, rating, body: body || null })) }
   }
 }
+const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
 
 // ───────────── Demo backend ─────────────
 function demoApi() {
@@ -88,8 +130,10 @@ function demoApi() {
       T('t5', 'שירה פרץ', 'מושב נהלל', 'activity', 'הפעלות ימי הולדת לילדים', [{ id: 'i6', title: 'הפעלה של שעתיים', price_nis: 700, unit: 'לאירוע' }], null)
     ],
     pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
-    me: null, phone: null
+    me: null, phone: null,
+    convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
+  const subs = {}
   const wait = (v, ms = 250) => new Promise(r => setTimeout(() => r(v), ms))
   let listeners = []
   const fire = () => listeners.forEach(f => f())
@@ -106,7 +150,11 @@ function demoApi() {
       const role = invites[String(code).trim().toUpperCase()]
       if (!role) throw new Error('קוד הזמנה לא תקף')
       db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing }
-      if (role === 'talent') db.me.talent = { status: 'pending' }
+      if (role === 'talent') {
+        db.me.talent = { status: 'pending' }
+        const c = newConv('me', 's1', f.name, 'רון לוי')
+        c.messages.push({ id: 'm0', sender_id: 's1', kind: 'text', body: 'היי, אפשר לקבוע לשבוע הבא?', created_at: new Date().toISOString() })
+      }
       persist(); return wait(role)
     },
     async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability }); persist(); return wait() },
@@ -116,8 +164,79 @@ function demoApi() {
     async setStatus(id) { db.pending = db.pending.filter(p => p.id !== id); return wait() },
     async report() { return wait() },
     async deleteAccount() { db.me = null; persist(); fire() },
-    async signOut() { db.me = null; persist(); fire() }
+    async signOut() { db.me = null; persist(); fire() },
+
+    // ── catalog + payment (talent's own)
+    async myItems() { return wait(db.myItems) },
+    async addItem(id, i) { db.myItems.push({ id: 'my' + Date.now(), title: i.title, price_nis: +i.price, unit: i.unit, kind: i.kind || 'service' }); return wait() },
+    async removeItem(itemId) { db.myItems = db.myItems.filter(i => i.id !== itemId); return wait() },
+    async payment() { return wait(db.myPay) },
+    async savePayment(id, p) { db.myPay = { ...p }; return wait() },
+
+    // ── chat (the other side is simulated so the flow can be clicked through)
+    async openConversation(talentId) {
+      let c = db.convs.find(c => c.talent_id === talentId && c.scout_id === 'me')
+      if (!c) { const t = db.talents.find(t => t.id === talentId); c = newConv(talentId, 'me', t.display_name, db.me.display_name) }
+      return wait(c.id)
+    },
+    async conversations() {
+      return wait(db.convs.filter(c => c.scout_id === 'me' || c.talent_id === 'me').map(c => {
+        const m = c.messages[c.messages.length - 1]
+        return { ...c, last_body: m?.body, last_kind: m?.kind, last_at: m?.created_at }
+      }))
+    },
+    async thread(id) {
+      const c = db.convs.find(c => c.id === id); if (!c) return wait(null)
+      return wait({ conv: c, messages: [...c.messages], offers: { ...c.offers }, deals: { ...c.deals }, reviewed: new Set(c.reviewed),
+        pay: c.talent_id === 'me' ? db.myPay : { pay_link: 'https://example.com/pay', bit_phone: '050-1234567' } }, 120)
+    },
+    subscribe(id, cb) { (subs[id] ||= []).push(cb); return () => { subs[id] = subs[id].filter(f => f !== cb) } },
+    async sendText(conv, body) {
+      const c = get(conv); say(c, 'me', 'text', body)
+      // simulated talent answers the first message with an offer
+      if (c.scout_id === 'me' && !Object.keys(c.offers).length) later(() => {
+        say(c, c.talent_id, 'text', 'היי! בשמחה. שולחת הצעה:')
+        const t = db.talents.find(t => t.id === c.talent_id); const it = t?.items?.[0] || { title: 'שירות', price_nis: 200 }
+        offer(c, it.title, it.price_nis)
+      })
+    },
+    async sendOffer(conv, o) {
+      const c = get(conv); const of = offer(c, o.title, +o.price, o.when)
+      if (c.scout_id !== 'me') later(() => accept(c, of.id))       // simulated scout accepts
+    },
+    async acceptOffer(id) { const c = db.convs.find(c => c.offers[id]); accept(c, id) },
+    async closeOffer(id) { const c = db.convs.find(c => c.offers[id]); const mine = c.scout_id === 'me'; c.offers[id].status = mine ? 'declined' : 'cancelled'; sys(c, mine ? 'ההצעה נדחתה' : 'ההצעה בוטלה') },
+    async markPaid(dealId) {
+      const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId)
+      if (c.scout_id === 'me') { d.scout_paid_at = now(); sys(c, '💳 הסקאוט/ית סימן/ה ששילם/ה'); later(() => { d.talent_paid_at = now(); sys(c, '✅ הכישרון אישר/ה שהתשלום התקבל') }); later(() => { d.talent_done_at = now(); sys(c, '✅ הכישרון אישר/ה ביצוע') }, 2400) }
+      else { d.talent_paid_at = now(); sys(c, '✅ הכישרון אישר/ה שהתשלום התקבל') }
+    },
+    async confirmDeal(dealId) {
+      const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId)
+      if (c.scout_id === 'me') { d.scout_received_at = now(); sys(c, '✅ הסקאוט/ית אישר/ה קבלה') }
+      else { d.talent_done_at = now(); sys(c, '✅ הכישרון אישר/ה ביצוע'); later(() => { d.scout_received_at = now(); sys(c, '✅ הסקאוט/ית אישר/ה קבלה') }) }
+    },
+    async review(d) { byDeal(d.id).reviewed.push(d.id); return wait() }
   }
+
+  function newConv(talent_id, scout_id, talent_name, scout_name) {
+    const c = { id: 'c' + Math.random().toString(36).slice(2, 8), talent_id, scout_id, talent_name, scout_name, messages: [], offers: {}, deals: {}, reviewed: [] }
+    db.convs.push(c); return c
+  }
+  function get(id) { return db.convs.find(c => c.id === id) }
+  function byDeal(id) { return db.convs.find(c => Object.values(c.deals).some(d => d.id === id)) }
+  function now() { return new Date().toISOString() }
+  function emit(c) { (subs[c.id] || []).forEach(f => f()) }
+  function say(c, sender, kind, body, offer_id) { c.messages.push({ id: 'm' + Math.random(), sender_id: sender, kind, body, offer_id, created_at: now() }); emit(c) }
+  function sys(c, body) { say(c, null, 'system', body) }
+  function offer(c, title, price, when) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), title, price_nis: price, scheduled_for: when || null, status: 'sent' }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
+  function accept(c, id) {
+    const o = c.offers[id]; o.status = 'accepted'
+    c.deals[id] = { id: 'd' + id, offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }
+    sys(c, 'ההצעה אושרה. נוצר אישור עסקה. התשלום בבטא נעשה מחוץ לאפליקציה.')
+    if (c.scout_id !== 'me') later(() => { c.deals[id].scout_paid_at = now(); sys(c, '💳 הסקאוט/ית סימן/ה ששילם/ה') })
+  }
+  function later(fn, ms = 1200) { setTimeout(fn, ms) }
 }
 
 export const api = DEMO ? demoApi() : supabaseApi()

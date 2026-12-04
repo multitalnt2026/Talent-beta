@@ -8,6 +8,8 @@ import Join from './screens/Join.jsx'
 import Me from './screens/Me.jsx'
 import Admin from './screens/Admin.jsx'
 import Building from './screens/Building.jsx'
+import ChatList from './screens/ChatList.jsx'
+import ChatThread from './screens/ChatThread.jsx'
 
 const TABS = [
   { to: '/', label: 'גילוי', icon: 'home' },
@@ -19,7 +21,7 @@ const TABS = [
 export default function App() {
   const { me } = useAuth()
   const loc = useLocation()
-  const fullScreen = loc.pathname.startsWith('/join')
+  const fullScreen = loc.pathname.startsWith('/join') || loc.pathname.startsWith('/chat/')
   if (me === undefined) return <div className="splash" aria-busy="true"><div className="logo big">טאלנט</div></div>
   // Signed in but profile not finished → finish sign-up first
   const needsProfile = me && !me.role
@@ -31,7 +33,8 @@ export default function App() {
           <Route path="/" element={needsProfile ? <Join /> : <Feed />} />
           <Route path="/t/:id" element={<TalentPage />} />
           <Route path="/map" element={<Building title="מפה" text="מפת הכישרונות לפי יישוב. בשלב הבנייה הבא." />} />
-          <Route path="/chat" element={<Building title="צ׳אט" text="צ׳אט עם כרטיסי הצעה ואישורי עסקה. בשלב הבנייה הבא." />} />
+          <Route path="/chat" element={needsProfile ? <Join /> : <ChatList />} />
+          <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Join />} />
           <Route path="/join/*" element={<Join />} />
           <Route path="/me" element={needsProfile ? <Join /> : <Me />} />
           <Route path="/admin" element={<Admin />} />

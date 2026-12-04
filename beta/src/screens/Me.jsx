@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, CATEGORIES } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
@@ -30,7 +30,11 @@ export default function Me() {
       <p className="muted">{me.role === 'talent' ? 'כישרון' : me.role === 'admin' ? 'מנהל/ת' : 'סקאוט'} · {me.settlement}</p>
 
       {st && <div className={`card status ${me.talent.status}`} role="status"><strong>{st.t}</strong>{st.d && <p>{st.d}</p>}</div>}
-      {me.role === 'talent' && <TalentForm me={me} onSaved={refresh} />}
+      {me.role === 'talent' && <>
+        <TalentForm me={me} onSaved={refresh} />
+        <Catalog me={me} />
+        <Payment me={me} />
+      </>}
       {me.role === 'admin' && <Link className="cta" to="/admin">אישור כישרונות ודיווחים</Link>}
 
       <h2>בקרוב</h2>
@@ -96,6 +100,61 @@ function TalentForm({ me, onSaved }) {
       <label className="check"><input type="checkbox" checked={f.shabbat} onChange={set('shabbat')} /><span>שומר/ת שבת</span></label>
       {msg && <p className="muted" role="status">{msg}</p>}
       <button className="cta">שמירה</button>
+    </form>
+  )
+}
+
+function Catalog({ me }) {
+  const [items, setItems] = useState([])
+  const [f, setF] = useState({ title: '', price: '', unit: '' })
+  const load = () => api.myItems(me.id).then(setItems)
+  useEffect(() => { load() }, [])
+  const add = async e => { e.preventDefault(); await api.addItem(me.id, f); setF({ title: '', price: '', unit: '' }); load() }
+  return (
+    <div className="card form">
+      <h2>הקטלוג שלי</h2>
+      {items.length === 0 && <p className="muted">עוד אין פריטים.</p>}
+      <ul className="list">
+        {items.map(i => (
+          <li key={i.id} className="row">
+            <span>{i.title} · ₪{i.price_nis}{i.unit ? ` ${i.unit}` : ''}</span>
+            <button className="link danger-text" onClick={() => api.removeItem(i.id).then(load)} aria-label={`מחיקת ${i.title}`}>מחיקה</button>
+          </li>
+        ))}
+      </ul>
+      <form className="form" onSubmit={add}>
+        <label>שם הפריט<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required /></label>
+        <div className="two">
+          <label>מחיר (₪)<input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
+          <label>יחידה<input value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })} placeholder="לשעה, למוצר…" /></label>
+        </div>
+        <button className="ghost">הוספה לקטלוג</button>
+      </form>
+    </div>
+  )
+}
+
+function Payment({ me }) {
+  const [p, setP] = useState({ pay_link: '', bit_phone: '' })
+  const [msg, setMsg] = useState('')
+  useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '' })) }, [])
+  const save = async e => {
+    e.preventDefault(); setMsg('')
+    if (p.pay_link && !/^https:\/\//i.test(p.pay_link)) return setMsg('הקישור צריך להתחיל ב־https://')
+    try { await api.savePayment(me.id, p); setMsg('נשמר') } catch (x) { setMsg(x.message) }
+  }
+  return (
+    <form className="card form" onSubmit={save}>
+      <h2>איך משלמים לי</h2>
+      <p className="muted">בבטא התשלום עובר ישירות אליכם. הפרטים מופיעים רק לסקאוטים שכבר בשיחה איתכם, בכרטיס ההצעה.</p>
+      <label>קישור תשלום (ביט, PayBox או PayPal)
+        <input value={p.pay_link} onChange={e => setP({ ...p, pay_link: e.target.value })} dir="ltr" inputMode="url" placeholder="https://" />
+      </label>
+      <label>או מספר נייד לביט
+        <input value={p.bit_phone} onChange={e => setP({ ...p, bit_phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="050-1234567" />
+      </label>
+      {msg && <p className="muted" role="status">{msg}</p>}
+      <button className="cta">שמירת פרטי התשלום</button>
     </form>
   )
 }
