@@ -46,6 +46,15 @@ npm run dev
 ## פרסום
 מחברים את התיקייה `beta` ל־Vercel או ל־Netlify. פקודת הבנייה היא `npm run build`, ותיקיית הפלט היא `dist`. מוסיפים שם את שני משתני הסביבה.
 
+## אתר הניהול (talent-admin)
+אותו קוד, בנייה נפרדת: התיקייה `admin/`. בפיתוח: `npm run dev:admin`.
+ב־Netlify פותחים אתר שני מאותו מאגר וענף, עם:
+- Base directory: `beta`
+- Build command: `npm run build:admin`
+- Publish directory: `dist-admin`
+- אותם שני משתני סביבה כמו באתר הבטא.
+נכנסים עם מספר הטלפון וקוד ה־SMS, ורק מנהלים (`profiles.is_admin`) מקבלים גישה. כל פעולה נבדקת בשרת ונרשמת ביומן `admin_actions`.
+
 ## התקנה בטלפון
 - **אייפון (Safari):** כפתור השיתוף, ואז "הוספה למסך הבית".
 - **אנדרואיד (Chrome):** תפריט, ואז "התקנת אפליקציה".

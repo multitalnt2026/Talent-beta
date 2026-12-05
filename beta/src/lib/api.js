@@ -110,6 +110,16 @@ function supabaseApi() {
       catch (x) { await this.removeMedia([m.path]); throw x }
     },
     async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)); await this.removeMedia([p.storage_path]) },
+    // ── admin site (every function checks "admin" on the server and writes the action log)
+    async adminTalents() { return ok(await sb.rpc('admin_talents')) },
+    async adminReports() { return ok(await sb.rpc('admin_reports')) },
+    async adminStats() { return ok(await sb.rpc('admin_stats')) },
+    async adminLog() { return ok(await sb.from('admin_actions').select('*, profiles(display_name)').order('at', { ascending: false }).limit(200)).map(a => ({ ...a, admin_name: a.profiles?.display_name })) },
+    async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
+    async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
+    async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
+    async adminCatalog(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
+    async adminPosts(id) { return ok(await sb.from('media_posts').select('*').eq('talent_id', id).order('created_at', { ascending: false })) },
     async report(reporterId, targetType, targetId, reason, details) {
       ok(await sb.from('reports').insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason, details }))
     },
@@ -200,6 +210,12 @@ function demoApi() {
       ['s1', 't2', 'story', 'נשאר מקום אחד לחמישי!', 'יואב לוי', 'מתמטיקה לבגרות, 4–5 יח"ל', 'lessons', 'מושב נהלל'],
       ['s2', 't5', 'story', 'מבצע ימי הולדת לחנוכה 🎉', 'שירה פרץ', 'הפעלות ימי הולדת לילדים', 'activity', 'מושב נהלל']
     ].map(([id, talent_id, kind, caption, display_name, headline, category_id, settlement], k) => ({ id, talent_id, kind, caption, display_name, headline, category_id, settlement, storage_path: '', media_type: 'image', created_at: new Date(Date.now() - (k + 1) * 36e5).toISOString(), expires_at: new Date(Date.now() + 20 * 36e5).toISOString() })),
+    reports: [
+      { id: 'rp1', status: 'open', reason: 'תוכן לא מתאים', details: 'הכיתוב פוגעני', created_at: '2026-12-04T18:20:00Z', target_type: 'media', target_id: 'r3', reporter: 'דנה', target_label: 'מהאובניים לתנור 🏺', target_talent: 't3' },
+      { id: 'rp2', status: 'open', reason: 'ספאם', details: null, created_at: '2026-12-03T09:00:00Z', target_type: 'profile', target_id: 't4', reporter: 'אבי', target_label: 'עומר דהן', target_talent: 't4' },
+      { id: 'rp3', status: 'handled', reason: 'התחזות', details: null, created_at: '2026-11-30T12:00:00Z', target_type: 'conversation', target_id: 'c9', reporter: 'רון', target_label: 'נועה כהן ↔ רון', target_talent: 't1' }
+    ],
+    log: [{ id: 1, action: 'talent_approved', target_type: 'talent', target_id: 't5', note: null, at: '2026-12-02T10:00:00Z', admin_name: 'מנהלת' }],
     convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
   const subs = {}
@@ -243,6 +259,25 @@ function demoApi() {
     async myPosts() { return wait(db.posts.filter(p => p.talent_id === 'me')) },
     async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },
     async removePost(p) { db.posts = db.posts.filter(x => x.id !== p.id); return wait() },
+    // ── admin site (demo)
+    async adminTalents() {
+      return wait([
+        ...db.pending.map(p => ({ ...p, status: 'pending', media: [], items: 0, posts: 0, is_admin: false, is_demo: false })),
+        ...db.talents.map(t => ({ id: t.id, display_name: t.display_name, settlement: t.settlement, category_id: t.category_id, headline: t.headline, bio: '', status: t.status, media: [], created_at: '2026-11-28', approved_at: '2026-11-29', approved_by_name: 'מנהלת', items: t.items.length, posts: db.posts.filter(p => p.talent_id === t.id).length, is_admin: false, is_demo: false }))
+      ])
+    },
+    async adminReports() { return wait(db.reports) },
+    async adminStats() { return wait({ scouts: 31, talents: 18, admins: 4, signups_7d: 9, pending: db.pending.length, approved: db.talents.filter(t => t.status === 'approved').length, in_discover: db.talents.length, conversations: 22, offers: 11, deals: 7, deals_done: 4, reviews: 3, open_reports: db.reports.filter(r => r.status === 'open').length, live_reels: 3, live_stories: 2, invites_left: 40 }) },
+    async adminLog() { return wait(db.log) },
+    async adminSetStatus(id, status, note) {
+      const t = db.talents.find(t => t.id === id); if (t) t.status = status
+      const p = db.pending.find(p => p.id === id); if (p && status !== 'pending') { db.pending = db.pending.filter(x => x.id !== id); if (status === 'approved') db.talents.push({ ...p, status, items: [], reviews: [], work_mode: 'both' }) }
+      db.log.unshift({ id: Date.now(), action: 'talent_' + status, target_type: 'talent', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    },
+    async adminCloseReport(id, status, note) { const r = db.reports.find(r => r.id === id); if (r) r.status = status; db.log.unshift({ id: Date.now(), action: 'report_' + status, target_type: 'report', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
+    async adminRemovePost(id, note) { db.posts = db.posts.filter(p => p.id !== id); db.log.unshift({ id: Date.now(), action: 'post_removed', target_type: 'media', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
+    async adminCatalog(id) { return wait(db.talents.find(t => t.id === id)?.items || []) },
+    async adminPosts(id) { return wait(db.posts.filter(p => p.talent_id === id)) },
     async report() { return wait() },
     async deleteAccount() { db.me = null; persist(); fire() },
     async signOut() { db.me = null; persist(); fire() },

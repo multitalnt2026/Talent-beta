@@ -127,6 +127,11 @@ begin
   perform public.admin_log('report_' || p_status, 'report', p_report, p_note);
 end $$;
 
+-- Admins may delete files of posts they take down
+drop policy if exists "media admin delete" on storage.objects;
+create policy "media admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'media' and public.is_admin());
+
 -- Take down a reel or story
 create or replace function public.admin_remove_post(p_post uuid, p_note text default null)
 returns text language plpgsql security definer set search_path = public as $$

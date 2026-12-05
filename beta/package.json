@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:admin": "vite -c vite.admin.config.js",
+    "build:admin": "vite build -c vite.admin.config.js",
+    "preview:admin": "vite preview -c vite.admin.config.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

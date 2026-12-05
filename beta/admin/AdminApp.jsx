@@ -1,0 +1,308 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { api, catName, DEMO, toE164 } from '../src/lib/api.js'
+import { G, hue, initials, catEmoji } from '../src/lib/ui.jsx'
+
+const STATUS = { pending: 'ממתין לאישור', approved: 'מאושר', rejected: 'נדחה', suspended: 'מושהה' }
+const RSTATUS = { open: 'פתוח', handled: 'טופל', dismissed: 'נדחה' }
+const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'רילס / סטורי', review: 'ביקורת', conversation: 'שיחה' }
+const ACTION = {
+  talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
+  report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי'
+}
+const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+const url = p => p ? api.mediaUrl(p) : null
+const hasPhoto = t => (t.media || []).some(m => m.type === 'image')
+
+function Av({ name, seed, src }) {
+  const g = G[hue(seed ?? name)]
+  return <div className="av" aria-hidden="true" style={{ background: `linear-gradient(145deg,${g[0]},${g[1]})` }}>{src ? <img src={src} alt="" /> : initials(name)}</div>
+}
+function Media({ m }) {
+  return m.type === 'video' || m.media_type === 'video'
+    ? <video src={url(m.path || m.storage_path)} muted playsInline controls preload="metadata" />
+    : <img src={url(m.path || m.storage_path)} alt="" loading="lazy" />
+}
+
+function useToast() {
+  const [msg, setMsg] = useState('')
+  const t = useRef(0)
+  const show = useCallback(s => { setMsg(s); clearTimeout(t.current); t.current = setTimeout(() => setMsg(''), 2800) }, [])
+  return [msg, show]
+}
+
+export default function AdminApp() {
+  const [me, setMe] = useState(undefined)
+  const refresh = useCallback(() => api.me().then(setMe).catch(() => setMe(null)), [])
+  useEffect(() => { refresh(); const s = api.onAuth(refresh); return () => s?.unsubscribe?.() }, [refresh])
+  if (me === undefined) return <div className="login"><p className="logo">Talent<i /></p></div>
+  if (!me) return <Login onDone={refresh} />
+  if (!me.is_admin) return (
+    <div className="login"><div className="card" style={{ maxWidth: 380, display: 'grid', gap: '.8rem' }}>
+      <p className="logo">Talent<i /><small>ניהול</small></p>
+      <h1 style={{ margin: 0, fontSize: '1.2rem' }}>אין לחשבון הזה הרשאת ניהול</h1>
+      <p className="muted" style={{ margin: 0 }}>{me.role ? 'נכנסת עם מספר של משתמש רגיל.' : 'המספר הזה עוד לא נרשם לטאלנט.'} ממשק הניהול פתוח רק למנהלים.</p>
+      <button className="btn ghost" onClick={() => api.signOut().then(refresh)}>התנתקות</button>
+    </div></div>
+  )
+  return <Shell me={me} onSignOut={() => api.signOut().then(refresh)} />
+}
+
+function Login({ onDone }) {
+  const [step, setStep] = useState('phone')
+  const [phone, setPhone] = useState('')
+  const [code, setCode] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = fn => async e => { e.preventDefault(); setErr(''); setBusy(true); try { await fn() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
+  const send = run(async () => {
+    const p = toE164(phone); if (!p) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
+    await api.sendOtp(p); setStep('code')
+  })
+  const verify = run(async () => {
+    await api.verifyOtp(toE164(phone), code.trim())
+    // demo only: sign in as a sample admin, so the site can be tried without accounts
+    if (DEMO) { const m = await api.me(); if (!m?.role) await api.redeem('ADMIN', { name: 'מנהלת לדוגמה', settlement: 'נהלל' }) }
+    onDone()
+  })
+  return (
+    <div className="login">
+      {step === 'phone' ? (
+        <form onSubmit={send}>
+          <p className="logo">Talent<i /><small>ניהול</small></p>
+          <h1>כניסת מנהלים</h1>
+          <p>אותו מספר טלפון שאיתו נכנסים לבטא. נשלח קוד ב־SMS.</p>
+          <label className="field">מספר טלפון<input type="tel" inputMode="tel" dir="ltr" autoComplete="tel-national" placeholder="050-123-4567" value={phone} onChange={e => setPhone(e.target.value)} autoFocus /></label>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn" disabled={busy || !phone.trim()}>שלחו לי קוד</button>
+          {DEMO && <p className="muted" style={{ fontSize: '.85rem' }}>מצב דמו: כל מספר, והקוד הוא 123456.</p>}
+        </form>
+      ) : (
+        <form onSubmit={verify}>
+          <p className="logo">Talent<i /><small>ניהול</small></p>
+          <h1>הקוד מה־SMS</h1>
+          <p>שלחנו קוד בן 6 ספרות ל־<span dir="ltr">{phone}</span>.</p>
+          <label className="field">קוד<input inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn" disabled={busy || code.length !== 6}>כניסה</button>
+          <button type="button" className="linkb" onClick={() => { setStep('phone'); setCode('') }}>לשנות מספר</button>
+        </form>
+      )}
+    </div>
+  )
+}
+
+const TABS = [['pending', '⏳ ממתינים לאישור'], ['talents', '✨ כל הכישרונות'], ['reports', '🚩 דיווחים'], ['stats', '📊 מספרים'], ['log', '🗒️ יומן פעולות']]
+
+function Shell({ me, onSignOut }) {
+  const [tab, setTab] = useState(() => (location.hash.slice(1) in Object.fromEntries(TABS)) ? location.hash.slice(1) : 'pending')
+  const [talents, setTalents] = useState(null)
+  const [reports, setReports] = useState(null)
+  const [stats, setStats] = useState(null)
+  const [log, setLog] = useState(null)
+  const [open, setOpen] = useState(null) // talent id in the drawer
+  const [msg, toast] = useToast()
+  const load = useCallback(() => Promise.all([
+    api.adminTalents().then(setTalents), api.adminReports().then(setReports), api.adminStats().then(setStats), api.adminLog().then(setLog)
+  ]).catch(e => toast(e.message)), [toast])
+  useEffect(() => { load() }, [load])
+  useEffect(() => { location.hash = tab }, [tab])
+  const pending = (talents || []).filter(t => t.status === 'pending')
+  const openReports = (reports || []).filter(r => r.status === 'open')
+  const act = async (fn, done) => { try { await fn(); toast(done); await load() } catch (x) { toast(x.message) } }
+  const ctx = { me, talents, reports, stats, log, act, toast, openTalent: setOpen }
+
+  return <>
+    <div className="shell">
+      <aside className="side">
+        <p className="logo">Talent<i /><small>ניהול</small></p>
+        <nav aria-label="ממשק ניהול">
+          {TABS.map(([k, l]) => (
+            <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+              {l}{k === 'pending' && pending.length > 0 && <span className="n">{pending.length}</span>}{k === 'reports' && openReports.length > 0 && <span className="n">{openReports.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="who"><span>מחובר/ת בתור</span><b>{me.display_name || 'מנהל/ת'}{me.is_demo ? ' (חשבון הצל)' : ''}</b><button className="linkb" style={{ justifySelf: 'start', padding: 0 }} onClick={onSignOut}>התנתקות</button></div>
+      </aside>
+      <main>
+        {DEMO && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
+        {tab === 'pending' && <Pending list={pending} loading={!talents} {...ctx} />}
+        {tab === 'talents' && <Talents {...ctx} />}
+        {tab === 'reports' && <Reports {...ctx} />}
+        {tab === 'stats' && <Stats {...ctx} />}
+        {tab === 'log' && <Log {...ctx} />}
+      </main>
+    </div>
+    {open && <TalentDrawer id={open} t={(talents || []).find(t => t.id === open)} onClose={() => setOpen(null)} {...ctx} />}
+    {msg && <div id="toast" role="status">{msg}</div>}
+  </>
+}
+
+function Pending({ list, loading, act, openTalent }) {
+  return <>
+    <div className="ph"><div><h2>ממתינים לאישור</h2><p>כישרון מופיע בגילוי רק אחרי אישור, ורק אם יש לו לפחות תמונה אחת.</p></div></div>
+    {loading && <p className="empty" aria-busy="true">טוען…</p>}
+    {!loading && !list.length && <p className="empty">אין כרגע כישרונות שממתינים. 🎉</p>}
+    <div className="grid">
+      {list.map(t => (
+        <article key={t.id} className="card tc">
+          <div className="top">
+            <Av name={t.display_name} seed={t.id} />
+            <div style={{ flex: 1, minWidth: 0 }}><b>{t.display_name || 'בלי שם'}</b><small>{t.settlement} · נרשם/ה {when(t.created_at)}</small></div>
+            {t.is_admin && <span className="pill">{t.is_demo ? '🎭 חשבון הצל' : '🛡️ מנהל/ת'}</span>}
+          </div>
+          {(t.media || []).length > 0
+            ? <div className="thumbs">{t.media.map(m => <div key={m.path} className="th"><Media m={m} /></div>)}</div>
+            : <p className="warn">📷 עוד לא העלה/תה תמונה. בלי תמונה הכישרון לא יופיע בגילוי גם אחרי אישור.</p>}
+          <div><b>{t.headline || 'עוד בלי תיאור'}</b><div className="muted" style={{ fontSize: '.9rem' }}>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : 'בלי קטגוריה'} · {t.items} פריטים בקטלוג</div></div>
+          <div className="row">
+            <button className="btn brand" onClick={() => act(() => api.adminSetStatus(t.id, 'approved'), `${t.display_name} אושר/ה`)}>אישור</button>
+            <button className="btn ghost" onClick={() => confirm(`לדחות את ${t.display_name}?`) && act(() => api.adminSetStatus(t.id, 'rejected'), `${t.display_name} נדחה/תה`)}>דחייה</button>
+            <button className="linkb" onClick={() => openTalent(t.id)}>כל הפרטים</button>
+          </div>
+        </article>
+      ))}
+    </div>
+  </>
+}
+
+function Talents({ talents, openTalent }) {
+  const [q, setQ] = useState('')
+  const [st, setSt] = useState('all')
+  const list = useMemo(() => (talents || []).filter(t => (st === 'all' || t.status === st) && (!q.trim() || [t.display_name, t.settlement, t.headline, catName(t.category_id)].some(v => v?.includes(q.trim())))), [talents, q, st])
+  return <>
+    <div className="ph"><div><h2>כל הכישרונות</h2><p>{talents ? `${talents.length} כישרונות בבטא` : ''}</p></div></div>
+    <div className="tools">
+      <input type="search" placeholder="חיפוש לפי שם, יישוב או שירות" value={q} onChange={e => setQ(e.target.value)} aria-label="חיפוש כישרון" />
+      {[['all', 'הכל'], ...Object.entries(STATUS)].map(([k, l]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{l}</button>)}
+    </div>
+    {!talents ? <p className="empty" aria-busy="true">טוען…</p> : (
+      <div className="tbl-wrap"><table>
+        <thead><tr><th>כישרון</th><th>יישוב</th><th>קטגוריה</th><th>סטטוס</th><th>תמונה</th><th className="num">קטלוג</th><th className="num">רילס/סטורי</th><th>אושר ע״י</th></tr></thead>
+        <tbody>{list.map(t => (
+          <tr key={t.id} className="click" tabIndex={0} onClick={() => openTalent(t.id)} onKeyDown={e => e.key === 'Enter' && openTalent(t.id)}>
+            <td><b>{t.display_name}</b>{t.is_admin && <span className="pill" style={{ marginInlineStart: '.4rem' }}>{t.is_demo ? '🎭 צל' : '🛡️ מנהל/ת'}</span>}<div className="muted" style={{ fontSize: '.85rem' }}>{t.headline}</div></td>
+            <td>{t.settlement}</td>
+            <td>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : '—'}</td>
+            <td><span className={`pill ${t.status}`}>{STATUS[t.status]}</span></td>
+            <td>{hasPhoto(t) ? '✓' : <span style={{ color: 'var(--warn)' }}>חסרה</span>}</td>
+            <td className="num">{t.items}</td><td className="num">{t.posts}</td>
+            <td className="muted">{t.approved_by_name || '—'}</td>
+          </tr>
+        ))}</tbody>
+      </table>{!list.length && <p className="empty">אין כישרונות שמתאימים לחיפוש.</p>}</div>
+    )}
+  </>
+}
+
+function Reports({ reports, act, openTalent }) {
+  const [st, setSt] = useState('open')
+  const list = (reports || []).filter(r => st === 'all' || r.status === st)
+  return <>
+    <div className="ph"><div><h2>דיווחים</h2><p>מה משתמשים דיווחו. כל טיפול נרשם ביומן הפעולות.</p></div></div>
+    <div className="tools">{[['open', 'פתוחים'], ['handled', 'טופלו'], ['dismissed', 'נדחו'], ['all', 'הכל']].map(([k, l]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{l}</button>)}</div>
+    {!reports && <p className="empty" aria-busy="true">טוען…</p>}
+    {reports && !list.length && <p className="empty">{st === 'open' ? 'אין דיווחים פתוחים. 🎉' : 'אין דיווחים כאן.'}</p>}
+    <div className="grid">
+      {list.map(r => (
+        <article key={r.id} className="card tc">
+          <div className="row" style={{ justifyContent: 'space-between' }}><b>{r.reason}</b><span className={`pill ${r.status}`}>{RSTATUS[r.status]}</span></div>
+          <dl className="kv">
+            <dt>על מה</dt><dd>{TARGET[r.target_type] || r.target_type}{r.target_label ? `: ${r.target_label}` : ' (כבר נמחק)'}</dd>
+            <dt>מי דיווח</dt><dd>{r.reporter}</dd>
+            <dt>מתי</dt><dd>{when(r.created_at)}</dd>
+            {r.details && <><dt>פרטים</dt><dd>{r.details}</dd></>}
+          </dl>
+          <div className="row">
+            {r.status === 'open' ? <>
+              <button className="btn brand sm" onClick={() => act(() => api.adminCloseReport(r.id, 'handled'), 'הדיווח סומן כטופל')}>טופל</button>
+              <button className="btn ghost sm" onClick={() => act(() => api.adminCloseReport(r.id, 'dismissed'), 'הדיווח נדחה')}>אין בעיה, לדחות</button>
+              {r.target_type === 'media' && r.target_label && <button className="btn danger sm" onClick={() => confirm('להסיר את הרילס / הסטורי?') && act(async () => { await api.adminRemovePost(r.target_id, 'בעקבות דיווח'); await api.adminCloseReport(r.id, 'handled', 'הפוסט הוסר') }, 'הפוסט הוסר והדיווח טופל')}>הסרת הפוסט</button>}
+            </> : <button className="btn ghost sm" onClick={() => act(() => api.adminCloseReport(r.id, 'open'), 'הדיווח נפתח מחדש')}>פתיחה מחדש</button>}
+            {r.target_talent && <button className="linkb" onClick={() => openTalent(r.target_talent)}>לכישרון</button>}
+          </div>
+        </article>
+      ))}
+    </div>
+  </>
+}
+
+function Stats({ stats }) {
+  if (!stats) return <p className="empty" aria-busy="true">טוען…</p>
+  const s = stats
+  const fun = [['שיחות', s.conversations], ['הצעות מחיר', s.offers], ['עסקאות', s.deals], ['אישור קבלה', s.deals_done], ['ביקורות', s.reviews]]
+  const max = Math.max(1, ...fun.map(f => f[1]))
+  const C = ({ v, l, hot }) => <div className={`stat${hot && v ? ' hot' : ''}`}><b>{v}</b><span>{l}</span></div>
+  return <>
+    <div className="ph"><div><h2>מספרים</h2><p>מספרים בסיסיים בינתיים. את המדדים הקבועים נקבע יחד ונוסיף כאן.</p></div></div>
+    <div className="stats">
+      <C v={s.talents} l="כישרונות (בלי מנהלים)" /><C v={s.scouts} l="סקאוטים (בלי מנהלים)" /><C v={s.admins} l="מנהלים" /><C v={s.signups_7d} l="נרשמו ב־7 הימים האחרונים" />
+      <C v={s.pending} l="ממתינים לאישור" hot /><C v={s.approved} l="כישרונות מאושרים" /><C v={s.in_discover} l="מופיעים בגילוי (מאושר + תמונה)" /><C v={s.open_reports} l="דיווחים פתוחים" hot />
+      <C v={s.live_reels} l="רילס באוויר" /><C v={s.live_stories} l="סטוריז באוויר" /><C v={s.invites_left} l="שימושים שנשארו בקודי הזמנה" />
+    </div>
+    <h3>משפך עסקאות</h3>
+    <div className="card funnel">{fun.map(([l, v]) => <div key={l} className="fr"><span>{l}</span><div className="bar"><i style={{ width: `${(v / max) * 100}%` }} /></div><b className="num">{v}</b></div>)}</div>
+  </>
+}
+
+function Log({ log, talents }) {
+  const names = new Map((talents || []).map(t => [t.id, t.display_name]))
+  return <>
+    <div className="ph"><div><h2>יומן פעולות</h2><p>מי עשה מה בממשק הניהול. 200 הפעולות האחרונות.</p></div></div>
+    {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
+      <div className="tbl-wrap"><table>
+        <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num">{when(a.at)}</td><td>{a.admin_name}</td><td>{ACTION[a.action] || a.action}</td><td>{a.target_type === 'talent' ? names.get(a.target_id) || '—' : TARGET[a.target_type] || a.target_type}</td><td className="muted">{a.note || ''}</td></tr>)}</tbody>
+      </table></div>
+    )}
+  </>
+}
+
+function TalentDrawer({ id, t, onClose, act }) {
+  const ref = useRef(null)
+  const [items, setItems] = useState(null)
+  const [posts, setPosts] = useState(null)
+  const [note, setNote] = useState('')
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
+  useEffect(() => { api.adminCatalog(id).then(setItems).catch(() => setItems([])); api.adminPosts(id).then(setPosts).catch(() => setPosts([])) }, [id])
+  if (!t) return null
+  const set = (status, label) => () => act(() => api.adminSetStatus(t.id, status, note.trim()), `${t.display_name}: ${label}`).then(() => setNote(''))
+  const live = (posts || []).filter(p => new Date(p.expires_at) > Date.now())
+  return (
+    <dialog ref={ref} className="drawer" aria-labelledby="dw-t" onCancel={e => { e.preventDefault(); onClose() }} onClick={e => e.target === ref.current && onClose()}>
+      <div className="dw">
+        <header>
+          <Av name={t.display_name} seed={t.id} />
+          <div><b id="dw-t" style={{ fontSize: '1.1rem' }}>{t.display_name}</b><div className="row"><span className={`pill ${t.status}`}>{STATUS[t.status]}</span>{t.is_admin && <span className="pill">{t.is_demo ? '🎭 חשבון הצל' : '🛡️ מנהל/ת'}</span>}</div></div>
+          <button className="x" aria-label="סגירה" onClick={onClose}>✕</button>
+        </header>
+        <div className="body">
+          {(t.media || []).length ? <div className="gal">{t.media.map(m => <div key={m.path} className="g"><Media m={m} /></div>)}</div> : <p className="warn">📷 אין תמונה. בלי תמונה הכישרון לא יופיע בגילוי.</p>}
+          <div><b style={{ fontSize: '1.05rem' }}>{t.headline || 'עוד בלי תיאור'}</b>{t.bio && <p style={{ whiteSpace: 'pre-line', margin: '.3rem 0 0' }}>{t.bio}</p>}</div>
+          <dl className="kv">
+            <dt>קטגוריה</dt><dd>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : '—'}</dd>
+            <dt>יישוב</dt><dd>{t.settlement || '—'}</dd>
+            <dt>נרשם/ה</dt><dd>{when(t.created_at)}</dd>
+            {t.approved_at && <><dt>אושר/ה</dt><dd>{when(t.approved_at)}{t.approved_by_name ? ` · ע״י ${t.approved_by_name}` : ''}</dd></>}
+          </dl>
+          <div><b>קטלוג</b>{!items ? <p className="muted">טוען…</p> : !items.length ? <p className="muted" style={{ margin: '.2rem 0 0' }}>אין פריטים.</p> : (
+            <div className="items" style={{ marginTop: '.4rem' }}>{items.map(i => <div key={i.id} className="it"><div className="th">{i.photos?.[0] && <img src={url(i.photos[0])} alt="" />}</div><div><b>{i.title}</b><div className="muted" style={{ fontSize: '.88rem' }}>₪{i.price_nis}{i.unit ? ` ${i.unit}` : ''}</div></div></div>)}</div>
+          )}</div>
+          <div><b>רילס וסטוריז באוויר</b>{!posts ? <p className="muted">טוען…</p> : !live.length ? <p className="muted" style={{ margin: '.2rem 0 0' }}>אין כרגע.</p> : (
+            <div className="items" style={{ marginTop: '.4rem' }}>{live.map(p => <div key={p.id} className="it"><div className="th">{p.storage_path && <Media m={p} />}</div><div style={{ flex: 1 }}><b>{p.kind === 'reel' ? '🎬 רילס' : '⏱️ סטורי'}</b><div className="muted" style={{ fontSize: '.88rem' }}>{p.caption || 'בלי כיתוב'}</div></div>
+              <button className="btn danger sm" onClick={() => confirm('להסיר?') && act(() => api.adminRemovePost(p.id, note.trim()), 'הפוסט הוסר').then(() => api.adminPosts(id).then(setPosts))}>הסרה</button></div>)}</div>
+          )}</div>
+        </div>
+        <footer>
+          <label className="field">הערה ליומן (לא חובה)<input value={note} onChange={e => setNote(e.target.value)} placeholder="למשל: דיברתי איתה בטלפון" /></label>
+          <div className="row">
+            {t.status !== 'approved' && <button className="btn brand" onClick={set('approved', 'אושר/ה')}>אישור</button>}
+            {t.status === 'pending' && <button className="btn ghost" onClick={() => confirm('לדחות?') && set('rejected', 'נדחה/תה')()}>דחייה</button>}
+            {t.status === 'approved' && <button className="btn danger" onClick={() => confirm('להשהות? הכישרון ייעלם מהגילוי.') && set('suspended', 'הושהה/תה')()}>השהיה</button>}
+            {(t.status === 'rejected' || t.status === 'suspended') && <button className="btn ghost" onClick={set('pending', 'הוחזר/ה להמתנה')}>החזרה להמתנה</button>}
+          </div>
+        </footer>
+      </div>
+    </dialog>
+  )
+}
