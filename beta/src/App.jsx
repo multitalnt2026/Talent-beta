@@ -12,7 +12,9 @@ import Admin from './screens/Admin.jsx'
 import Reels from './screens/Reels.jsx'
 import ChatList from './screens/ChatList.jsx'
 import ChatThread from './screens/ChatThread.jsx'
-import { SearchSheet, FavSheet, MapSheet } from './screens/Sheets.jsx'
+import { SearchSheet, FavSheet } from './screens/Sheets.jsx'
+import MapSheet from './screens/MapSheet.jsx'
+import { PLACE_NAMES } from './lib/places.js'
 
 const PEEK = 'talent-peek'
 const peeking = () => { try { return sessionStorage.getItem(PEEK) === '1' } catch { return false } }
@@ -93,6 +95,8 @@ export default function App() {
       {sheet === 'map' && <MapSheet onClose={() => setSheet(null)} />}
 
       {showGate && <Gate onPeek={startPeek} />}
+      {/* every settlement in Israel, for the settlement fields */}
+      <datalist id="places">{PLACE_NAMES.map(n => <option key={n} value={n} />)}</datalist>
     </div>
   )
 }

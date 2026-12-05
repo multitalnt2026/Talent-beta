@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
-import { Art, Av, Sheet, Svg, catEmoji, nis, useToast } from '../lib/ui.jsx'
+import { Art, Av, Sheet, Svg, catEmoji, mediaList, nis, useToast } from '../lib/ui.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
 
 export const WORK = { home: 'מקבל/ת אצלי', travel: 'מגיע/ה אליכם', both: 'אצלי או אצלכם' }
@@ -53,7 +53,7 @@ export default function Det({ onNeedJoin }) {
       {t && <>
         <div className="sbody">
           <div className="d-hero" id="d-art">
-            <Art cat={t.category_id} />
+            <Gallery t={t} />
             <button className="heart" aria-pressed={marks.likes.has(id)} aria-label={`אהבתי: ${t.headline || t.display_name}`} onClick={mark('likes')}><Svg name="heart" /></button>
             <button className="heart bm" aria-pressed={marks.saves.has(id)} aria-label="שמירה למועדפים" onClick={mark('saves')}><Svg name="book" /></button>
             <button className="heart sh" aria-label="שיתוף" onClick={share}><Svg name="share" /></button>
@@ -85,7 +85,7 @@ export default function Det({ onNeedJoin }) {
             <div className="shop">
               {t.items.map(i => (
                 <button key={i.id} type="button" className="si" aria-label={`${i.title}, ${nis(i.price_nis)}${i.unit ? ' ' + i.unit : ''}`} onClick={() => !own && contact(i)}>
-                  <div className="e"><Art cat={t.category_id} /></div>
+                  <div className="e">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={t.category_id} />}</div>
                   <b>{i.title}</b>
                   <span>{nis(i.price_nis)}{i.unit ? <small style={{ fontWeight: 400, color: 'var(--muted)' }}> {i.unit}</small> : null}</span>
                 </button>
@@ -113,4 +113,17 @@ export default function Det({ onNeedJoin }) {
       {reporting && <ReportSheet what={`הכישרון ${t.display_name}`} onPick={report} onClose={() => setReporting(false)} />}
     </Sheet>
   )
+}
+
+// All of the talent's photos and videos, swiped sideways, with dots
+function Gallery({ t }) {
+  const list = mediaList(t)
+  const [i, setI] = useState(0)
+  if (!list.length) return <Art cat={t.category_id} />
+  return <>
+    <div className="dgal hide-sb" onScroll={e => { const el = e.currentTarget; setI(Math.round(Math.abs(el.scrollLeft) / el.clientWidth)) }}>
+      {list.map((m, k) => <div key={m.path} className="dg" aria-label={`${m.type === 'video' ? 'סרטון' : 'תמונה'} ${k + 1} מתוך ${list.length}`}><Art src={m.url} video={m.type === 'video'} /></div>)}
+    </div>
+    {list.length > 1 && <div className="dots" aria-hidden="true">{list.map((m, k) => <i key={m.path} className={k === i ? 'on' : ''} />)}</div>}
+  </>
 }

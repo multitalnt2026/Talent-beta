@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Art, Svg, nis, useToast } from '../lib/ui.jsx'
+import { Art, Svg, cover, nis, useToast } from '../lib/ui.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { useAuth } from '../lib/auth.jsx'
 
@@ -24,7 +24,7 @@ export default function TalentCard({ t, kind = 'pin', r = 1.3, onNeedJoin }) {
     <article className={kind}>
       <div className="ph" style={kind === 'pin' ? { '--r': r } : undefined}>
         <button className="tile" aria-label={[title, t.display_name, price].filter(Boolean).join(', ')} onClick={open}>
-          <Art cat={t.category_id} />
+          {(() => { const c = cover(t); return <Art cat={t.category_id} src={c?.url} video={c?.type === 'video'} /> })()}
         </button>
         <button className="heart" aria-pressed={marks.likes.has(t.id)} aria-label={`אהבתי: ${title}`} onClick={mark('likes')}><Svg name="heart" /></button>
         <button className="heart bm" aria-pressed={marks.saves.has(t.id)} aria-label={`שמירה למועדפים: ${title}`} onClick={mark('saves')}><Svg name="book" /></button>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loadTalents } from '../lib/talents.js'
-import { Av, Svg, catEmoji, useToast } from '../lib/ui.jsx'
+import { Art, Av, Svg, catEmoji, mediaList, useToast } from '../lib/ui.jsx'
 
 export default function Admin() {
   const { me } = useAuth()
@@ -32,6 +32,8 @@ export default function Admin() {
                 <Av name={p.display_name} seed={p.id} />
                 <div><b>{p.display_name}</b><small style={{ display: 'block', color: 'var(--muted)' }}>{p.settlement}</small></div>
               </div>
+              {mediaList(p).length ? <div className="thumbs">{mediaList(p).map(m => <div key={m.path} className="thumb"><Art src={m.url} video={m.type === 'video'} /></div>)}</div>
+                : <p className="hint" style={{ color: 'var(--cta)' }}>📷 עוד לא העלה/תה תמונה. בלי תמונה הכישרון לא יופיע בגילוי גם אחרי אישור.</p>}
               <p>{p.category_id ? `${catEmoji(p.category_id)} ${catName(p.category_id)}` : 'בלי קטגוריה'} · {p.headline || 'עוד בלי תיאור'}</p>
               <div className="srow"><button className="btn" onClick={() => act(p, 'approved')}>אישור</button><button className="btn ghost" onClick={() => act(p, 'rejected')}>דחייה</button></div>
             </div>

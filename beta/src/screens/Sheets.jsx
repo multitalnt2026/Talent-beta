@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CATEGORIES, catName } from '../lib/api.js'
-import { Art, Sheet, Svg, catEmoji, nis } from '../lib/ui.jsx'
+import { Art, Sheet, Svg, catEmoji, cover, nis } from '../lib/ui.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { useTalents } from '../lib/talents.js'
 
@@ -9,7 +9,7 @@ import { useTalents } from '../lib/talents.js'
 function Res({ t, onOpen }) {
   return (
     <button className="res" onClick={() => onOpen(t)}>
-      <div className="th"><Art cat={t.category_id} /></div>
+      <div className="th">{(() => { const c = cover(t); return <Art cat={t.category_id} src={c?.url} video={c?.type === 'video'} /> })()}</div>
       <div className="tx">
         <b>{t.headline || t.display_name}</b>
         <small style={{ display: 'block' }}>{t.display_name} · {t.settlement}{t.rating ? ` · ★ ${Number(t.rating).toFixed(1)}` : ''}</small>
@@ -69,39 +69,6 @@ export function FavSheet({ onClose }) {
         {!mine.length && <p className="empty">לחצו על סימן השמירה בכרטיס של כישרון, והוא יופיע כאן.</p>}
         {mine.map(t => <Res key={t.id} t={t} onOpen={open} />)}
         <p className="note">אוספים (תיקיות למועדפים) יגיעו בהמשך.</p>
-      </div>
-    </Sheet>
-  )
-}
-
-// Beta map: talents grouped by settlement (no exact addresses)
-export function MapSheet({ onClose }) {
-  const { list } = useTalents()
-  const open = useOpen(onClose)
-  const [cat, setCat] = useState(null)
-  const groups = useMemo(() => {
-    const g = {}
-    ;(list || []).filter(t => !cat || t.category_id === cat).forEach(t => { (g[t.settlement || 'בלי יישוב'] ||= []).push(t) })
-    return Object.entries(g).sort((a, b) => b[1].length - a[1].length)
-  }, [list, cat])
-  return (
-    <Sheet cls="full" label="מפה לפי יישוב" onClose={onClose}>
-      <div className="mtop">
-        <div className="r"><h2>מה קורה סביבכם</h2><button className="icon-btn" aria-label="סגירה" style={{ background: 'var(--card)' }} onClick={onClose}><Svg name="x" /></button></div>
-        <div className="chips hide-sb" role="group" aria-label="סינון לפי קטגוריה">
-          <button className="chip" aria-pressed={!cat} onClick={() => setCat(null)}>הכל</button>
-          {CATEGORIES.map(c => <button key={c.id} className="chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{catEmoji(c.id)} {c.name}</button>)}
-        </div>
-      </div>
-      <div className="sbody">
-        <p className="hint" style={{ marginTop: 0 }}>בבטא הכישרונות מופיעים לפי יישוב בלבד, בלי כתובת מדויקת. המפה הגרפית מגיעה בשלב הבא.</p>
-        {!groups.length && <p className="empty">אין כאן כישרונות עדיין.</p>}
-        {groups.map(([s, ts]) => (
-          <div key={s} className="box flat">
-            <div className="hrow"><h3>📍 {s}</h3><span className="more2">{ts.length} {ts.length === 1 ? 'כישרון' : 'כישרונות'}</span></div>
-            {ts.map(t => <Res key={t.id} t={t} onOpen={open} />)}
-          </div>
-        ))}
       </div>
     </Sheet>
   )

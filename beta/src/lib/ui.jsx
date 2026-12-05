@@ -1,7 +1,7 @@
 // Small building blocks shared by the screens, copied from the prototype's look
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { IC } from './icons.js'
-import { catName } from './api.js'
+import { api, catName } from './api.js'
 
 // Prototype palette and category emojis
 export const G = [['#bfece7', '#4fb8b0'], ['#ffd3c4', '#ff8f73'], ['#fff0b8', '#f2c14e'], ['#d6e4ff', '#8fa8e8'], ['#e6d7f7', '#b69be0'], ['#c9f1d4', '#6cc48a']]
@@ -24,7 +24,13 @@ export function Svg({ name, size }) {
   return <svg className="i" viewBox="0 0 24 24" aria-hidden="true" width={size} height={size} dangerouslySetInnerHTML={{ __html: IC[name] }} />
 }
 
-export function Art({ cat, emoji }) {
+// Talent photos and videos, with ready-to-show URLs. The cover is the first photo.
+export const mediaList = t => (t?.media || []).map(m => ({ ...m, url: api.mediaUrl(m.path) }))
+export const cover = t => { const l = mediaList(t); return l.find(m => m.type === 'image') || l[0] || null }
+
+export function Art({ cat, emoji, src, video }) {
+  if (src && video) return <video className="art" src={src} muted loop autoPlay playsInline aria-hidden="true" />
+  if (src) return <img className="art" src={src} alt="" loading="lazy" />
   const g = G[CAT[cat]?.g ?? 0]
   return (
     <div className="art" aria-hidden="true"

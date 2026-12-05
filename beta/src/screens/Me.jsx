@@ -4,7 +4,9 @@ import { api, CATEGORIES, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { loadTalents } from '../lib/talents.js'
-import { Art, Av, SOON, Sheet, Svg, catEmoji, nis, useToast } from '../lib/ui.jsx'
+import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
+import MediaPicker from '../components/MediaPicker.jsx'
+import { findPlace } from '../lib/places.js'
 import { WORK } from './Det.jsx'
 
 const STATUS = {
@@ -116,6 +118,8 @@ function Mine({ children }) {
           </div>
 
           {st.t && <div className="box" role="status" style={{ marginTop: '.85rem' }}><h3>{st.t}</h3><p style={{ margin: 0 }}>{st.d}</p></div>}
+          {!(t.media || []).some(m => m.type === 'image') && <button className="box boxbtn" style={{ marginTop: '.85rem', outline: '2px solid var(--cta)' }} onClick={() => setEditing(true)}>
+            <h3>📷 חסרה תמונה</h3><p style={{ margin: 0 }}>בלי לפחות תמונה אחת החנות שלכם לא מופיעה בגילוי. לחצו כדי להוסיף.</p></button>}
 
           <div className="stats">
             <div className="stat"><b>{pub?.rating ? `★ ${Number(pub.rating).toFixed(1)}` : 'חדש'}</b><span>דירוג</span></div>
@@ -124,7 +128,7 @@ function Mine({ children }) {
           </div>
 
           <div className="plan hot">
-            <div className="ph"><Art cat={t.category_id} /></div>
+            <div className="ph">{(() => { const c = cover(t); return <Art cat={t.category_id} src={c?.url} video={c?.type === 'video'} /> })()}</div>
             <h2>{t.headline || 'עוד לא כתבתם מה אתם מציעים'}</h2>
             <p>{[min && `החל מ־${nis(min.price_nis)}${min.unit ? ' ' + min.unit : ''}`, me.settlement, t.work_mode && WORK[t.work_mode]].filter(Boolean).join(' · ')}</p>
             <div className="lock" role="note"><span aria-hidden="true">🎬</span><span><b>רילס וסטוריז</b><small>בשלב הבא של הבטא</small></span></div>
@@ -151,11 +155,12 @@ function Mine({ children }) {
 
 function Catalog({ me, items, reload, cat }) {
   const toast = useToast()
-  const [f, setF] = useState({ title: '', price: '', unit: '' })
+  const [f, setF] = useState({ title: '', price: '', unit: '', photos: [] })
   const [open, setOpen] = useState(false)
   const add = async e => {
     e.preventDefault()
-    try { await api.addItem(me.id, f); setF({ title: '', price: '', unit: '' }); setOpen(false); reload(); loadTalents(true) } catch (x) { toast(x.message) }
+    if (!f.photos.length) return toast('צריך תמונה לפריט')
+    try { await api.addItem(me.id, { ...f, photos: f.photos.map(m => m.path) }); setF({ title: '', price: '', unit: '', photos: [] }); setOpen(false); reload(); loadTalents(true) } catch (x) { toast(x.message) }
   }
   const remove = async i => { try { await api.removeItem(i.id); reload(); loadTalents(true) } catch (x) { toast(x.message) } }
   return (
@@ -164,12 +169,14 @@ function Catalog({ me, items, reload, cat }) {
       <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).</p>
       {items.map(i => (
         <div key={i.id} className="fs">
+          <div className="fth">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={cat} />}</div>
           <div className="tx"><b>{catEmoji(cat)} {i.title}</b><small style={{ display: 'block' }}>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}</small></div>
           <button className="btn soft mini" aria-label={`מחיקת ${i.title}`} onClick={() => remove(i)}>מחיקה</button>
         </div>
       ))}
       {open ? (
         <form onSubmit={add} style={{ marginTop: '.75rem' }}>
+          <MediaPicker id="ci-ph" value={f.photos} onChange={photos => setF(x => ({ ...x, photos }))} max={1} photosOnly label="תמונה של הפריט" hint="תמונה אחת, חובה" />
           <label className="field"><span>שם הפריט</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור פרטי" /></label>
           <div className="row2">
             <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
@@ -179,7 +186,7 @@ function Catalog({ me, items, reload, cat }) {
               </select>
             </label>
           </div>
-          <div className="srow"><button className="btn">הוספה לקטלוג</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
+          <div className="srow"><button className="btn" disabled={!f.photos.length}>הוספה לקטלוג</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
         </form>
       ) : <button className="btn soft" style={{ width: '100%', marginTop: '.6rem' }} onClick={() => setOpen(true)}>＋ הוספת פריט</button>}
     </div>
@@ -218,15 +225,23 @@ function TalentSheet({ onClose }) {
   const [f, setF] = useState({
     name: me.display_name || '', settlement: me.settlement || '', bio: me.bio || '', shabbat: !!me.shabbat_keeper,
     category: t.category_id || '', headline: t.headline || '', workMode: t.work_mode || 'home',
-    travelKm: t.travel_km || 10, availability: t.availability || ''
+    travelKm: t.travel_km || 10, availability: t.availability || '', media: t.media || []
   })
   const [busy, setBusy] = useState(false)
+  const hasPhoto = f.media.some(m => m.type === 'image')
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const save = async e => {
     e.preventDefault()
-    if (!f.category || !f.headline.trim()) return toast('צריך קטגוריה ומשפט על מה שאתם מציעים')
+    if (!f.headline.trim()) return toast('כתבו מה אתם מציעים')
+    if (!hasPhoto) return toast('צריך לפחות תמונה אחת. הכישרונות הם האומנות, והתמונה היא הבמה.')
+    if (!f.category) return toast('בחרו קטגוריה')
+    if (!findPlace(f.settlement)) return toast('בחרו יישוב מהרשימה, כדי שתופיעו במפה')
     setBusy(true)
-    try { await api.saveTalent(me.id, f); await refresh(); loadTalents(true); toast('הכישרון נשמר'); onClose() } catch (x) { toast(x.message) } finally { setBusy(false) }
+    try {
+      await api.saveTalent(me.id, f)
+      const gone = (t.media || []).map(m => m.path).filter(p => !f.media.some(m => m.path === p))
+      api.removeMedia(gone).catch(() => {})
+      await refresh(); loadTalents(true); toast('הכישרון נשמר'); onClose() } catch (x) { toast(x.message) } finally { setBusy(false) }
   }
   return (
     <Sheet onClose={onClose} labelledBy="pt">
@@ -235,6 +250,7 @@ function TalentSheet({ onClose }) {
         <h2 id="pt" style={{ margin: '.3rem 0 0', fontSize: '1.35rem' }}>{t.headline ? 'עריכת הכישרון' : 'העלו את הכישרון שלכם'}</h2>
         <p style={{ margin: '.2rem 0 1rem', color: 'var(--muted)' }}>זה מה שסקאוטים יראו בגילוי. אפשר לערוך בכל רגע.</p>
         <label className="field"><span>מה אתם מציעים?</span><input value={f.headline} onChange={set('headline')} maxLength={80} required placeholder="למשל: תכשיטים בעבודת יד" /></label>
+        <MediaPicker id="tm-ph" value={f.media} onChange={media => setF(x => ({ ...x, media }))} max={5} label="תמונות וסרטונים (1 עד 5)" hint="לפחות תמונה אחת. התמונה הראשית מופיעה בגילוי." />
         <label className="field"><span>קטגוריה</span>
           <select value={f.category} onChange={set('category')} required>
             <option value="" disabled>בחרו קטגוריה</option>
@@ -243,7 +259,7 @@ function TalentSheet({ onClose }) {
         </label>
         <div className="row2">
           <label className="field"><span>השם שלכם</span><input value={f.name} onChange={set('name')} required /></label>
-          <label className="field"><span>יישוב</span><input value={f.settlement} onChange={set('settlement')} required /></label>
+          <label className="field"><span>יישוב</span><input value={f.settlement} onChange={set('settlement')} required list="places" autoComplete="off" /></label>
         </div>
         <label className="field"><span>איפה אתם פועלים?</span>
           <select value={f.workMode} onChange={set('workMode')}>
@@ -262,8 +278,7 @@ function TalentSheet({ onClose }) {
           <small>אם כן, יופיע התג „שומר שבת ומועדים”, וסקאוטים יידעו שלא תענו בשבת ובחג.</small>
         </div>
         <label className="field"><span>ספרו בשתי שורות (לא חובה)</span><textarea rows={3} value={f.bio} onChange={set('bio')} /></label>
-        <div className="lock" role="note" style={{ marginBottom: '.85rem' }}><span aria-hidden="true">📷</span><span><b>תמונות וסרטונים</b><small>בשלב הבא של הבטא</small></span></div>
-        <div className="srow"><button className="btn" disabled={busy}>שמירה</button><button type="button" className="btn ghost" onClick={onClose}>ביטול</button></div>
+        <div className="srow"><button className="btn" disabled={busy || !hasPhoto}>{hasPhoto ? 'שמירה' : 'צריך תמונה'}</button><button type="button" className="btn ghost" onClick={onClose}>ביטול</button></div>
       </form>
     </Sheet>
   )
@@ -275,6 +290,7 @@ function DetailsSheet({ onClose }) {
   const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '' })
   const save = async e => {
     e.preventDefault()
+    if (!findPlace(f.settlement)) return toast('בחרו יישוב מהרשימה')
     try { await api.saveProfile(me.id, f); await refresh(); toast('נשמר'); onClose() } catch (x) { toast(x.message) }
   }
   return (
@@ -283,7 +299,7 @@ function DetailsSheet({ onClose }) {
       <div className="shead"><div className="tx"><b id="dt-t">הפרטים שלי</b></div><button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
       <form className="sbody" onSubmit={save}>
         <label className="field"><span>שם</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></label>
-        <label className="field"><span>יישוב</span><input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} required /></label>
+        <label className="field"><span>יישוב</span><input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} required list="places" autoComplete="off" /></label>
         <button className="btn big">שמירה</button>
       </form>
     </Sheet>

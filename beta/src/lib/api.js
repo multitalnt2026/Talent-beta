@@ -53,9 +53,20 @@ function supabaseApi() {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
     },
     async saveProfile(id, f) { ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement }).eq('id', id)) },
+    // ── photos and videos (storage bucket "media", folder = user id)
+    mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
+    async uploadMedia(uid, file) {
+      const type = file.type.startsWith('video/') ? 'video' : 'image'
+      const blob = type === 'image' ? await shrink(file) : file
+      const ext = type === 'image' ? 'jpg' : (file.name.split('.').pop() || 'mp4').toLowerCase()
+      const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+      ok(await sb.storage.from('media').upload(path, blob, { contentType: type === 'image' ? 'image/jpeg' : file.type, upsert: false }))
+      return { path, type }
+    },
+    async removeMedia(paths) { if (paths.length) await sb.storage.from('media').remove(paths) },
     async saveTalent(id, f) {
       ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: !!f.shabbat }).eq('id', id))
-      ok(await sb.from('talents').update({ category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm || null, availability: f.availability }).eq('id', id))
+      ok(await sb.from('talents').update({ category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm || null, availability: f.availability, media: f.media || [] }).eq('id', id))
     },
     async talents(cat) {
       let q = sb.from('talent_cards').select('*').order('display_name')
@@ -84,7 +95,7 @@ function supabaseApi() {
       else ok(await sb.from(kind).delete().eq('scout_id', uid).eq('talent_id', talentId))
     },
     async pending() {
-      return ok(await sb.from('talents').select('id, category_id, headline, created_at, profiles(display_name, settlement)').eq('status', 'pending').order('created_at'))
+      return ok(await sb.from('talents').select('id, category_id, headline, media, created_at, profiles(display_name, settlement)').eq('status', 'pending').order('created_at'))
         .map(t => ({ ...t, display_name: t.profiles?.display_name, settlement: t.profiles?.settlement }))
     },
     async setStatus(id, status, adminId) {
@@ -98,7 +109,7 @@ function supabaseApi() {
 
     // ── catalog (talent's own)
     async myItems(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
-    async addItem(id, i) { ok(await sb.from('catalog_items').insert({ talent_id: id, title: i.title, price_nis: +i.price, unit: i.unit || null, kind: i.kind || 'service' })) },
+    async addItem(id, i) { ok(await sb.from('catalog_items').insert({ talent_id: id, title: i.title, price_nis: +i.price, unit: i.unit || null, kind: i.kind || 'service', photos: i.photos || [] })) },
     async removeItem(itemId) { ok(await sb.from('catalog_items').delete().eq('id', itemId)) },
     async payment(id) { return ok(await sb.from('talent_payment').select('*').eq('talent_id', id).maybeSingle()) },
     async savePayment(id, p) { ok(await sb.from('talent_payment').upsert({ talent_id: id, pay_link: p.pay_link || null, bit_phone: p.bit_phone || null, updated_at: new Date().toISOString() })) },
@@ -137,6 +148,16 @@ function supabaseApi() {
     async confirmDeal(dealId) { ok(await sb.rpc('confirm_deal', { p_deal: dealId })) },
     async review(d, rating, body) { ok(await sb.from('reviews').insert({ deal_id: d.id, talent_id: d.talent_id, scout_id: d.scout_id, rating, body: body || null })) }
   }
+}
+// Photos are resized on the phone before upload (max 1600px, JPEG), so they load fast
+async function shrink(file, max = 1600) {
+  try {
+    const bmp = await createImageBitmap(file)
+    const r = Math.min(1, max / Math.max(bmp.width, bmp.height))
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r)
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
+    return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.85))
+  } catch { return file }
 }
 const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
 // "החל מ־₪X": the cheapest active catalog item
@@ -187,7 +208,10 @@ function demoApi() {
       persist(); return wait(role)
     },
     async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); persist(); return wait() },
-    async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability }); persist(); return wait() },
+    mediaUrl(path) { return path },
+    async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
+    async removeMedia() { return wait() },
+    async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability, media: f.media || [] }); persist(); return wait() },
     async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPrice(t, t.items))) },
     async talent(id) { const t = db.talents.find(t => t.id === id); return wait(t ? withPrice(t, t.items) : null) },
     async marks() { return wait({ likes: new Set(db.likes), saves: new Set(db.saves) }, 50) },
@@ -200,7 +224,7 @@ function demoApi() {
 
     // ── catalog + payment (talent's own)
     async myItems() { return wait(db.myItems) },
-    async addItem(id, i) { db.myItems.push({ id: 'my' + Date.now(), title: i.title, price_nis: +i.price, unit: i.unit, kind: i.kind || 'service' }); return wait() },
+    async addItem(id, i) { db.myItems.push({ id: 'my' + Date.now(), title: i.title, price_nis: +i.price, unit: i.unit, kind: i.kind || 'service', photos: i.photos || [] }); return wait() },
     async removeItem(itemId) { db.myItems = db.myItems.filter(i => i.id !== itemId); return wait() },
     async payment() { return wait(db.myPay) },
     async savePayment(id, p) { db.myPay = { ...p }; return wait() },

@@ -28,3 +28,27 @@ form.send button[disabled]{opacity:.45}
 
 /* chat thread needs the full height (no bottom bar there) */
 #chat{min-height:0}
+
+/* photo / video picker */
+.mpick .thumbs{margin:0 0 .2rem}
+.thumb{position:relative;width:5.2rem;height:5.2rem;border-radius:.9rem;overflow:hidden;background:var(--tint);flex:none}
+.thumb .art{width:100%;height:100%;border-radius:0;object-fit:cover}
+.thumb .tx{position:absolute;top:4px;left:4px;width:28px;height:28px;min-height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:.8rem;display:grid;place-items:center;padding:0}
+.thumb .cov,.thumb .mk{position:absolute;bottom:4px;right:4px;font-size:.66rem;font-weight:700;border-radius:.4rem;padding:0 .35rem;background:var(--card);color:var(--brand);border:0;min-height:20px}
+.thumb.up{display:grid;place-items:center;font-size:.78rem;color:var(--brand);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.mpick .drop{margin-top:.2rem!important}
+
+/* gallery in the talent sheet */
+.dgal{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory}
+.dg{flex:none;width:100%;height:100%;scroll-snap-align:start}
+.dg .art{width:100%;height:100%;object-fit:cover}
+.d-hero .dots{position:absolute;bottom:.7rem;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+.d-hero .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+.d-hero .dots i.on{background:#fff}
+
+/* photos in cards, lists and the catalog */
+img.art,video.art{display:block;object-fit:cover}
+.fth{width:48px;height:48px;border-radius:.7rem;overflow:hidden;flex:none}
+.fth .art{width:100%;height:100%;font-size:1.4rem}
+.box .thumbs{margin:.6rem 0 .2rem}

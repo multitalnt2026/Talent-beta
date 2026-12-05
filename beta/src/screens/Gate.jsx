@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { api, toE164, DEMO } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { Art, Svg } from '../lib/ui.jsx'
+import { findPlace } from '../lib/places.js'
 
 // Landing + sign-up, in the prototype's gate screens.
 // Sign-up:  code → phone → SMS code → terms → details
@@ -77,6 +78,7 @@ export default function Gate({ onPeek }) {
   const submitProfile = run(async () => {
     if (!f.name.trim()) throw new Error('איך קוראים לכם?')
     if (!f.settlement.trim()) throw new Error('באיזה יישוב אתם גרים?')
+    if (!findPlace(f.settlement)) throw new Error('בחרו את היישוב מהרשימה שנפתחת כשמקלידים')
     const r = await api.redeem(code || recall(), { ...f, marketing: agree.marketing })
     await refresh()
     nav(r === 'talent' ? '/me' : '/', r === 'talent' ? { state: { edit: Date.now() } } : undefined)
@@ -182,7 +184,7 @@ export default function Gate({ onPeek }) {
               <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete={role === 'talent' ? 'name' : 'given-name'} placeholder={role === 'talent' ? 'למשל: נועה כהן' : 'למשל: נועם'} />
             </label>
             <label className="field"><span>איפה אתם גרים?</span>
-              <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: מושב נהלל" />
+              <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: נהלל" list="places" autoComplete="off" />
               <small>מופיע לפי יישוב בלבד, בלי כתובת.</small>
             </label>
             <Err />
