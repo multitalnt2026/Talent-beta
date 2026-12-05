@@ -1,3 +1,4 @@
+import { StoryRow } from '../components/Stories.jsx'
 import { useMemo, useState } from 'react'
 import { CATEGORIES } from '../lib/api.js'
 import { catEmoji } from '../lib/ui.jsx'
@@ -13,7 +14,7 @@ function greeting() {
   return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'
 }
 
-export default function Home({ onNeedJoin }) {
+export default function Home({ onNeedJoin, onCreate }) {
   const { me } = useAuth()
   const marks = useMarks()
   const { list, err } = useTalents()
@@ -39,6 +40,8 @@ export default function Home({ onNeedJoin }) {
           <p className="tagline">בטאלנט לא מחפשים עסקים, מחפשים אנשים מוכשרים.</p>
           <div className="r2"><p className="hello" id="hello">{greeting()}{first ? `, ${first}` : ''} 👋</p><p className="h1">מה בא לכם לגלות היום?</p></div>
         </header>
+
+        <StoryRow onCreate={onCreate} />
 
         <div className="chips hide-sb" id="chips" role="group" aria-label="סינון לפי קטגוריה">
           {me?.settlement && <button className="chip" aria-pressed={cat === 'near'} onClick={() => setCat('near')}>📍 ב{me.settlement}</button>}

@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { api } from '../lib/api.js'
+import { useAuth } from '../lib/auth.jsx'
+import { loadPosts } from '../lib/posts.js'
+import { Sheet, useToast } from '../lib/ui.jsx'
+
+const HINT = {
+  reel: 'רילס מופיע בלשונית הרילס ונשאר 7 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
+  story: 'סטורי מופיע בראש מסך הגילוי ונעלם אחרי 24 שעות. מושלם לעדכונים: מקום שהתפנה, מבצע, מאחורי הקלעים.'
+}
+const MAX_VIDEO = 25 * 1024 * 1024
+
+// The orange +: create a reel, a story, or a catalog item (talents only, like the prototype)
+export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
+  const { me } = useAuth()
+  const nav = useNavigate()
+  const toast = useToast()
+  const [kind, setKind] = useState(k0)
+  const [file, setFile] = useState(null)
+  const [url, setUrl] = useState(null)
+  const [cap, setCap] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+
+  const pick = e => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (!/^(image|video)\//.test(f.type)) return toast('רק תמונה או סרטון')
+    if (f.type.startsWith('video/') && f.size > MAX_VIDEO) return toast('הסרטון גדול מ־25MB. נסו סרטון קצר יותר')
+    setFile(f); setUrl(URL.createObjectURL(f))
+  }
+  const tab = k => () => {
+    if (k === 'cat') { onClose(); nav('/me', { state: { catalog: Date.now() } }); return }
+    setKind(k)
+  }
+  const publish = async e => {
+    e.preventDefault()
+    if (!file || busy) return
+    setBusy(true)
+    try {
+      await api.addPost(me.id, { kind, file, caption: cap.trim() })
+      await loadPosts(true)
+      dispatchEvent(new Event('talent-posts'))
+      onClose()
+      const live = me.talent?.status === 'approved'
+      if (kind === 'reel') { nav('/reels'); toast(live ? 'הרילס שלכם באוויר 🎬' : 'הרילס נשמר. הוא יופיע אחרי שהכישרון יאושר') }
+      else { nav('/'); toast(live ? 'הסטורי שלכם באוויר ל־24 שעות' : 'הסטורי נשמר. הוא יופיע אחרי שהכישרון יאושר') }
+    } catch (x) { toast(x.message) } finally { setBusy(false) }
+  }
+  const video = file?.type.startsWith('video/')
+  return (
+    <Sheet onClose={onClose} labelledBy="cr-t">
+      <div className="grab" aria-hidden="true" />
+      <form id="crf" className="sbody form" noValidate onSubmit={publish}>
+        <h2 id="cr-t" style={{ margin: '.3rem 0 0', fontSize: '1.35rem' }}>יצירת תוכן</h2>
+        <p style={{ margin: '.15rem 0 0', color: 'var(--muted)' }}>תמונות בקטלוג, רילס וסטוריז מביאים לכישרון שלכם עוד סקאוטים.</p>
+        <div className="seg2" role="group" aria-label="סוג תוכן" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+          <button type="button" aria-pressed={kind === 'reel'} onClick={tab('reel')}>🎬 רילס</button>
+          <button type="button" aria-pressed={kind === 'story'} onClick={tab('story')}>⏱️ סטורי</button>
+          <button type="button" aria-pressed={false} onClick={tab('cat')}>🛍️ קטלוג</button>
+        </div>
+        <p className="hint" id="cr-h" style={{ marginTop: 0 }}>{HINT[kind]}</p>
+        {!file && <label className="drop" htmlFor="cr-m">
+          <span style={{ fontSize: '2rem' }} aria-hidden="true">＋</span><span>הוסיפו סרטון או תמונה</span>
+          <span style={{ fontWeight: 400, fontSize: '.88rem' }}>אנכי 9:16 נראה הכי טוב · סרטון עד 25MB</span>
+        </label>}
+        <input className="sr" id="cr-m" type="file" accept="video/*,image/*" onChange={pick} />
+        {file && <div className="cprev" id="cr-prev">
+          {video ? <video src={url} muted autoPlay loop playsInline /> : <img src={url} alt="תצוגה מקדימה" />}
+          <span>{cap}</span>
+        </div>}
+        {file && <button type="button" className="linkb" style={{ justifySelf: 'center' }} onClick={() => { setFile(null); setUrl(null) }}>החלפת קובץ</button>}
+        <label htmlFor="cr-c">כיתוב</label>
+        <textarea id="cr-c" rows="2" maxLength={300} value={cap} onChange={e => setCap(e.target.value)}
+          placeholder={kind === 'reel' ? 'מה רואים כאן? למשל: ככה נראה שיעור ראשון 🎸' : 'טקסט קצר על המסך, למשל: נשאר מקום אחד לשישי!'} />
+        <div className="row">
+          <button className="btn" type="submit" id="cr-go" disabled={!file || busy}>{busy ? 'מעלה…' : kind === 'reel' ? 'פרסום רילס' : 'פרסום סטורי'}</button>
+          <button className="btn ghost" type="button" id="cr-x" onClick={onClose}>ביטול</button>
+        </div>
+      </form>
+    </Sheet>
+  )
+}

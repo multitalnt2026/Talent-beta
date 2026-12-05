@@ -100,9 +100,16 @@ function supabaseApi() {
       return ok(await sb.from('talents').select('id, category_id, headline, media, created_at, profiles(display_name, settlement)').eq('status', 'pending').order('created_at'))
         .map(t => ({ ...t, display_name: t.profiles?.display_name, settlement: t.profiles?.settlement }))
     },
-    async setStatus(id, status, adminId) {
-      ok(await sb.from('talents').update({ status, approved_at: status === 'approved' ? new Date().toISOString() : null, approved_by: adminId }).eq('id', id))
+    async setStatus(id, status) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status })) },
+    // ── reels (7 days) and stories (24 hours). The server sets how long they stay.
+    async posts() { return ok(await sb.from('post_cards').select('*').order('created_at', { ascending: false })) },
+    async myPosts(uid) { return ok(await sb.from('media_posts').select('*').eq('talent_id', uid).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })) },
+    async addPost(uid, { kind, file, caption }) {
+      const m = await this.uploadMedia(uid, file)
+      try { ok(await sb.from('media_posts').insert({ talent_id: uid, kind, storage_path: m.path, media_type: m.type, caption: caption || null })) }
+      catch (x) { await this.removeMedia([m.path]); throw x }
     },
+    async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)); await this.removeMedia([p.storage_path]) },
     async report(reporterId, targetType, targetId, reason, details) {
       ok(await sb.from('reports').insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason, details }))
     },
@@ -185,6 +192,14 @@ function demoApi() {
     ],
     pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
     me: null, phone: null, likes: new Set(), saves: new Set(),
+    // sample reels and stories (no file: the app draws the category art instead)
+    posts: [
+      ['r1', 't4', 'reel', 'ככה נראה אימון בוקר בעמק 🌄', 'עומר דהן', 'אימון כושר אישי בטבע', 'sport', 'מושב כפר יהושע'],
+      ['r2', 't1', 'reel', 'לפני ואחרי: איפור כלה טבעי', 'נועה כהן', 'איפור לאירועים ולכלות', 'beauty', 'מושב בית שערים'],
+      ['r3', 't3', 'reel', 'מהאובניים לתנור 🏺', 'מיכל אברהם', 'קרמיקה בעבודת יד', 'crafts', 'מושב בלפוריה'],
+      ['s1', 't2', 'story', 'נשאר מקום אחד לחמישי!', 'יואב לוי', 'מתמטיקה לבגרות, 4–5 יח"ל', 'lessons', 'מושב נהלל'],
+      ['s2', 't5', 'story', 'מבצע ימי הולדת לחנוכה 🎉', 'שירה פרץ', 'הפעלות ימי הולדת לילדים', 'activity', 'מושב נהלל']
+    ].map(([id, talent_id, kind, caption, display_name, headline, category_id, settlement], k) => ({ id, talent_id, kind, caption, display_name, headline, category_id, settlement, storage_path: '', media_type: 'image', created_at: new Date(Date.now() - (k + 1) * 36e5).toISOString(), expires_at: new Date(Date.now() + 20 * 36e5).toISOString() })),
     convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
   const subs = {}
@@ -205,14 +220,14 @@ function demoApi() {
       if (!i) throw new Error('קוד הזמנה לא תקף')
       const role = i.role
       db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing, is_admin: !!i.admin, is_demo: !!i.demo }
-      if (role === 'talent' || i.admin) db.me.talent = { status: i.admin ? 'approved' : 'pending' }
+      if (role === 'talent' || i.admin) db.me.talent = { status: 'pending' }
       if (role === 'talent') {
         const c = newConv('me', 's1', f.name, 'רון לוי')
         c.messages.push({ id: 'm0', sender_id: 's1', kind: 'text', body: 'היי, אפשר לקבוע לשבוע הבא?', created_at: new Date().toISOString() })
       }
       persist(); return wait(role)
     },
-    async switchView(role) { if (!db.me?.is_admin) throw new Error('admins only'); db.me.role = role; db.me.talent ||= { status: 'approved' }; persist(); fire(); return wait(role) },
+    async switchView(role) { if (!db.me?.is_admin) throw new Error('admins only'); db.me.role = role; db.me.talent ||= { status: 'pending' }; persist(); fire(); return wait(role) },
     async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); persist(); return wait() },
     mediaUrl(path) { return path },
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
@@ -224,6 +239,10 @@ function demoApi() {
     async setMark(kind, talentId, on) { const s = db[kind]; on ? s.add(talentId) : s.delete(talentId); return wait(null, 50) },
     async pending() { return wait(db.pending) },
     async setStatus(id) { db.pending = db.pending.filter(p => p.id !== id); return wait() },
+    async posts() { const mine = db.me?.talent?.headline ? db.posts.filter(p => p.talent_id === 'me').map(p => ({ ...p, display_name: db.me.display_name, headline: db.me.talent.headline, category_id: db.me.talent.category_id, settlement: db.me.settlement })) : []; return wait([...mine, ...db.posts.filter(p => p.talent_id !== 'me')]) },
+    async myPosts() { return wait(db.posts.filter(p => p.talent_id === 'me')) },
+    async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },
+    async removePost(p) { db.posts = db.posts.filter(x => x.id !== p.id); return wait() },
     async report() { return wait() },
     async deleteAccount() { db.me = null; persist(); fire() },
     async signOut() { db.me = null; persist(); fire() },

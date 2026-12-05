@@ -14,6 +14,7 @@ import ChatList from './screens/ChatList.jsx'
 import ChatThread from './screens/ChatThread.jsx'
 import { SearchSheet, FavSheet } from './screens/Sheets.jsx'
 import MapSheet from './screens/MapSheet.jsx'
+import CreateSheet from './screens/Create.jsx'
 import { PLACE_NAMES } from './lib/places.js'
 
 const PEEK = 'talent-peek'
@@ -36,6 +37,7 @@ export default function App() {
   const marks = useMarks()
   const [peek, setPeek] = useState(peeking)
   const [sheet, setSheet] = useState(null) // search | fav | map
+  const [create, setCreate] = useState(null) // reel | story: the orange + (talents)
 
   useEffect(() => { if (me?.role) { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } } }, [me?.role])
 
@@ -70,21 +72,21 @@ export default function App() {
       </>}
 
       <Routes>
-        <Route path="/" element={<Home onNeedJoin={needJoin} />} />
-        <Route path="/t/:id" element={<><Home onNeedJoin={needJoin} /><Det onNeedJoin={needJoin} /></>} />
+        <Route path="/" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
+        <Route path="/t/:id" element={<><Home onNeedJoin={needJoin} onCreate={setCreate} /><Det onNeedJoin={needJoin} /></>} />
         <Route path="/chat" element={<ChatList />} />
-        <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Home onNeedJoin={needJoin} />} />
-        <Route path="/reels" element={<Reels />} />
-        <Route path="/me" element={<Me onNeedJoin={needJoin} />} />
+        <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Home onNeedJoin={needJoin} onCreate={setCreate} />} />
+        <Route path="/reels" element={<Reels onNeedJoin={needJoin} />} />
+        <Route path="/me" element={<Me onNeedJoin={needJoin} onCreate={setCreate} />} />
         <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<Home onNeedJoin={needJoin} />} />
+        <Route path="*" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
       </Routes>
 
       {!showGate && (
         <nav className="nav" id="nav" aria-label="ניווט ראשי">
           <button id="n-home" aria-current={view === 'home' ? 'page' : undefined} onClick={go('/')}><Svg name="compass" />גילוי</button>
           <button id="n-chats" aria-current={view === 'chats' ? 'page' : undefined} onClick={go('/chat', 'chats')}><Svg name="chat" />צ׳אטים</button>
-          <button className="plus" id="n-post" aria-label="עריכת הכישרון שלי" onClick={() => nav('/me', { state: { edit: Date.now() } })}><Svg name="plus" /></button>
+          <button className="plus" id="n-post" aria-label="יצירת תוכן: רילס, סטורי או קטלוג" onClick={() => setCreate('reel')}><Svg name="plus" /></button>
           <button id="n-reels" aria-current={view === 'reels' ? 'page' : undefined} onClick={go('/reels')}><Svg name="play" />רילס</button>
           <button id="n-mine" aria-current={view === 'mine' ? 'page' : undefined} onClick={go('/me')}><Svg name="user" />הפרופיל שלי</button>
         </nav>
@@ -93,6 +95,7 @@ export default function App() {
       {sheet === 'search' && <SearchSheet onClose={() => setSheet(null)} />}
       {sheet === 'fav' && <FavSheet onClose={() => setSheet(null)} />}
       {sheet === 'map' && <MapSheet onClose={() => setSheet(null)} />}
+      {create && me?.role === 'talent' && <CreateSheet kind={create} onClose={() => setCreate(null)} />}
 
       {showGate && <Gate onPeek={startPeek} />}
       {/* every settlement in Israel, for the settlement fields */}

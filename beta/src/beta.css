@@ -13,8 +13,6 @@
 div.lock{cursor:default}
 div.lock>span:first-child{font-size:1.2rem}
 
-/* reels placeholder sits on the dark reels background */
-#reels{background:linear-gradient(160deg,#16303a,#0b1418)}
 
 /* offer card extras */
 .offer .oopt .btn{width:100%;min-height:46px;text-decoration:none}

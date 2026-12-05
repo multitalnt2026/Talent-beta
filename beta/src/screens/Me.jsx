@@ -6,6 +6,7 @@ import { useMarks } from '../lib/marks.jsx'
 import { loadTalents } from '../lib/talents.js'
 import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
 import MediaPicker from '../components/MediaPicker.jsx'
+import { loadPosts, timeLeft } from '../lib/posts.js'
 import { findPlace } from '../lib/places.js'
 import { WORK } from './Det.jsx'
 
@@ -16,7 +17,7 @@ const STATUS = {
   suspended: { tag: 'מושהה', t: 'הכישרון מושהה', d: 'כתבו לנו בקבוצת הבטא.' }
 }
 
-export default function Me({ onNeedJoin }) {
+export default function Me({ onNeedJoin, onCreate }) {
   const { me } = useAuth()
   const nav = useNavigate()
   const [sheet, setSheet] = useState(null) // terms | delete | details
@@ -53,7 +54,7 @@ export default function Me({ onNeedJoin }) {
   </>
 
   const top = me.is_admin ? <ViewSwitch /> : null
-  return me.role === 'talent' ? <Mine top={top}>{common}</Mine> : <Scout top={top}>{common}</Scout>
+  return me.role === 'talent' ? <Mine top={top} onCreate={onCreate}>{common}</Mine> : <Scout top={top}>{common}</Scout>
 }
 
 // Admins (and the shadow account) switch between the scout view and the talent view
@@ -76,7 +77,7 @@ function ViewSwitch() {
       </div>
       <p className="hint" style={{ marginTop: '.2rem' }}>{me.is_demo
         ? 'הכישרון של חשבון הצל מופיע בגילוי עם תווית „דוגמה”, כדי שאפשר יהיה להדגים את כל הדרך.'
-        : 'הכישרון של חשבון מנהל לא מופיע בגילוי. הוא רק כדי לראות את המסכים של כישרון.'}</p>
+        : 'הכישרון שלך עובר אישור כמו כל כישרון, ואחרי האישור מופיע בגילוי. אישורים נעשים בממשק המנהלים.'}</p>
     </div>
   )
 }
@@ -118,7 +119,7 @@ function Scout({ top, children }) {
   )
 }
 
-function Mine({ top, children }) {
+function Mine({ top, onCreate, children }) {
   const { me } = useAuth()
   const loc = useLocation()
   const nav = useNavigate()
@@ -142,7 +143,7 @@ function Mine({ top, children }) {
         <div id="mine-body">
           <div className="prof">
             <Av name={me.display_name} url={me.avatar_url} cls="lg" seed={me.id} />
-            <div><h2>{me.display_name}</h2><p style={{ margin: 0 }}>{t.category_id ? catName(t.category_id) + ' · ' : ''}{me.settlement}</p><span className="tag">{me.is_admin && !me.is_demo && t.status === 'approved' ? '🛡️ חשבון מנהל · לא מופיע בגילוי' : st.tag}</span></div>
+            <div><h2>{me.display_name}</h2><p style={{ margin: 0 }}>{t.category_id ? catName(t.category_id) + ' · ' : ''}{me.settlement}</p><span className="tag">{st.tag}</span></div>
           </div>
 
           {st.t && <div className="box" role="status" style={{ marginTop: '.85rem' }}><h3>{st.t}</h3><p style={{ margin: 0 }}>{st.d}</p></div>}
@@ -159,12 +160,12 @@ function Mine({ top, children }) {
             <div className="ph">{(() => { const c = cover(t); return <Art cat={t.category_id} src={c?.url} video={c?.type === 'video'} /> })()}</div>
             <h2>{t.headline || 'עוד לא כתבתם מה אתם מציעים'}</h2>
             <p>{[min && `החל מ־${nis(min.price_nis)}${min.unit ? ' ' + min.unit : ''}`, me.settlement, t.work_mode && WORK[t.work_mode]].filter(Boolean).join(' · ')}</p>
-            <div className="lock" role="note"><span aria-hidden="true">🎬</span><span><b>רילס וסטוריז</b><small>בשלב הבא של הבטא</small></span></div>
             <button className="btn" onClick={() => setEditing(true)}>עריכת הכישרון</button>
             <button className="btn ghost" onClick={() => t.status === 'approved' ? nav(`/t/${me.id}`) : toast('אחרי האישור תוכלו לראות איך סקאוטים רואים אתכם')}>איך סקאוטים רואים אותי</button>
           </div>
 
-          <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} />
+          <MyPosts me={me} onCreate={onCreate} />
+          <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} />
           <Payment me={me} />
 
           <div className="box">
@@ -181,10 +182,41 @@ function Mine({ top, children }) {
   )
 }
 
-function Catalog({ me, items, reload, cat }) {
+// The talent's live reels and stories, with how long each one stays
+function MyPosts({ me, onCreate }) {
+  const toast = useToast()
+  const [list, setList] = useState(null)
+  const load = () => api.myPosts(me.id).then(l => setList(l.map(p => ({ ...p, url: p.storage_path ? api.mediaUrl(p.storage_path) : null })))).catch(() => setList([]))
+  useEffect(() => { load() }, [])
+  useEffect(() => { const h = () => load(); addEventListener('talent-posts', h); return () => removeEventListener('talent-posts', h) }, [])
+  const remove = async p => {
+    if (!confirm(p.kind === 'reel' ? 'למחוק את הרילס?' : 'למחוק את הסטורי?')) return
+    try { await api.removePost(p); load(); loadPosts(true); toast('נמחק') } catch (x) { toast(x.message) }
+  }
+  return (
+    <div className="box" id="my-posts">
+      <div className="hrow"><h3>🎬 רילס וסטוריז</h3><span className="more2">{list ? `${list.length} באוויר` : ''}</span></div>
+      <p>רילס נשאר 7 ימים, סטורי 24 שעות.{me.talent?.status !== 'approved' ? ' הם יופיעו לסקאוטים אחרי שהכישרון יאושר.' : ''}</p>
+      {list?.map(p => (
+        <div key={p.id} className="fs">
+          <div className="fth">{p.url ? <Art src={p.url} video={p.media_type === 'video'} /> : <Art cat={me.talent?.category_id} />}</div>
+          <div style={{ flex: 1, minWidth: 0 }}><b>{p.kind === 'reel' ? '🎬 רילס' : '⏱️ סטורי'}</b><small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.caption || 'בלי כיתוב'} · {timeLeft(p.expires_at)}</small></div>
+          <button className="linkb" onClick={() => remove(p)}>מחיקה</button>
+        </div>
+      ))}
+      <div className="srow" style={{ marginTop: '.6rem' }}>
+        <button className="btn" onClick={() => onCreate('reel')}>＋ רילס</button>
+        <button className="btn ghost" onClick={() => onCreate('story')}>＋ סטורי</button>
+      </div>
+    </div>
+  )
+}
+
+function Catalog({ me, items, reload, cat, openNow }) {
   const toast = useToast()
   const [f, setF] = useState({ title: '', price: '', unit: '', photos: [] })
   const [open, setOpen] = useState(false)
+  useEffect(() => { if (openNow) { setOpen(true); setTimeout(() => document.getElementById('my-cat')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100) } }, [openNow])
   const add = async e => {
     e.preventDefault()
     if (!f.photos.length) return toast('צריך תמונה לפריט')
@@ -192,7 +224,7 @@ function Catalog({ me, items, reload, cat }) {
   }
   const remove = async i => { try { await api.removeItem(i.id); reload(); loadTalents(true) } catch (x) { toast(x.message) } }
   return (
-    <div className="box">
+    <div className="box" id="my-cat">
       <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2">{items.length} פריטים</span></div>
       <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).</p>
       {items.map(i => (
