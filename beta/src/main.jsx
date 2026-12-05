@@ -9,6 +9,19 @@ import { CONFIG_ERROR } from './lib/api.js'
 import { ErrorBoundary, ConfigProblem } from './components/Problems.jsx'
 import './proto.css'
 import './beta.css'
+import { registerSW } from 'virtual:pwa-register'
+
+// New versions install in the background and the app reloads itself once they are ready.
+// It also checks for a new version whenever it comes back to the screen.
+registerSW({
+  immediate: true,
+  onRegisteredSW(url, reg) {
+    if (!reg) return
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}) }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+    setInterval(check, 30 * 60 * 1000)
+  }
+})
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

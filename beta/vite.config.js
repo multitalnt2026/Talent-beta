@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['talent-apple-180.png', 'talent-favicon-64.png'],
       manifest: {
         name: 'טאלנט',
         short_name: 'טאלנט',
@@ -18,12 +18,12 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0F2E3D',
+        background_color: '#FFFFFF',
         theme_color: '#0B7F86',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: 'talent-icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'talent-icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'talent-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       }
     })
