@@ -165,3 +165,4 @@ input, select, textarea { width: 100%; min-width: 0; }
 label.check input { width: 22px; }
 .two > * { min-width: 0; }
 html, body { overflow-x: hidden; }
+.problem pre { white-space: pre-wrap; text-align: left; background: var(--soft); padding: 8px; border-radius: 8px; font-size: .8rem; }

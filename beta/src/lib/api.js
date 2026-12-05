@@ -3,9 +3,18 @@
 //  - Demo (in-memory, fake data) otherwise, so the app can be clicked through before accounts exist
 import { createClient } from '@supabase/supabase-js'
 
-const URL = import.meta.env.VITE_SUPABASE_URL
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
+const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 export const DEMO = !URL || !KEY
+
+// A wrong key or URL would otherwise crash the app into a blank page.
+// Instead we explain what to fix (values are never shown).
+export const CONFIG_ERROR = DEMO ? null
+  : !/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(URL)
+    ? (/^(eyJ|sb_)/.test(URL) ? 'נראה שבמשתנה VITE_SUPABASE_URL הודבק מפתח במקום כתובת.' : 'הערך של VITE_SUPABASE_URL צריך להיות כתובת בצורה https://xxxx.supabase.co')
+  : /^sb_secret_/.test(KEY) ? 'במשתנה VITE_SUPABASE_ANON_KEY הודבק מפתח סודי (secret). צריך את המפתח הציבורי (publishable / anon).'
+  : !/^(eyJ|sb_publishable_)/.test(KEY) ? (/^https?:/.test(KEY) ? 'נראה שבמשתנה VITE_SUPABASE_ANON_KEY הודבקה כתובת במקום מפתח.' : 'הערך של VITE_SUPABASE_ANON_KEY לא נראה כמו מפתח anon / publishable של Supabase.')
+  : null
 
 export const CATEGORIES = [
   { id: 'crafts', name: 'עבודות יד ויצירה' },
@@ -239,4 +248,4 @@ function demoApi() {
   function later(fn, ms = 1200) { setTimeout(fn, ms) }
 }
 
-export const api = DEMO ? demoApi() : supabaseApi()
+export const api = DEMO ? demoApi() : CONFIG_ERROR ? null : supabaseApi()
