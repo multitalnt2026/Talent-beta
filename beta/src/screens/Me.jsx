@@ -40,7 +40,7 @@ export default function Me({ onNeedJoin }) {
       </div>
     </div>
     <div className="set">
-      {me.role === 'admin' && <button onClick={() => nav('/admin')}><span>🛡️ אישור כישרונות</span><span className="v">›</span></button>}
+      {me.is_admin && <button onClick={() => nav('/admin')}><span>🛡️ אישור כישרונות</span><span className="v">›</span></button>}
       {me.role !== 'talent' && <button onClick={() => setSheet('details')}><span>הפרטים שלי</span><span className="v">{me.settlement} ›</span></button>}
       <button onClick={() => setSheet('terms')}><span>תנאי הבטא ופרטיות</span><span className="v">›</span></button>
       <button className="danger" onClick={() => api.signOut().then(() => nav('/'))}><span>התנתקות</span><span className="v">›</span></button>
@@ -52,10 +52,36 @@ export default function Me({ onNeedJoin }) {
     {sheet === 'details' && <DetailsSheet onClose={() => setSheet(null)} />}
   </>
 
-  return me.role === 'talent' ? <Mine>{common}</Mine> : <Scout>{common}</Scout>
+  const top = me.is_admin ? <ViewSwitch /> : null
+  return me.role === 'talent' ? <Mine top={top}>{common}</Mine> : <Scout top={top}>{common}</Scout>
 }
 
-function Scout({ children }) {
+// Admins (and the shadow account) switch between the scout view and the talent view
+function ViewSwitch() {
+  const { me, refresh } = useAuth()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const go = role => async () => {
+    if (busy || role === me.role) return
+    setBusy(true)
+    try { await api.switchView(role); await refresh(); loadTalents(true); toast(role === 'talent' ? 'עברת לתצוגת כישרון' : 'עברת לתצוגת סקאוט') }
+    catch (x) { toast(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="box" id="view-sw">
+      <h3 id="vs-h">{me.is_demo ? '🎭 חשבון הצל · תצוגה' : '🛡️ חשבון מנהל · תצוגה'}</h3>
+      <div className="seg2" role="group" aria-labelledby="vs-h">
+        <button aria-pressed={me.role === 'scout'} disabled={busy} onClick={go('scout')}>🔎 סקאוט</button>
+        <button aria-pressed={me.role === 'talent'} disabled={busy} onClick={go('talent')}>✨ כישרון</button>
+      </div>
+      <p className="hint" style={{ marginTop: '.2rem' }}>{me.is_demo
+        ? 'הכישרון של חשבון הצל מופיע בגילוי עם תווית „דוגמה”, כדי שאפשר יהיה להדגים את כל הדרך.'
+        : 'הכישרון של חשבון מנהל לא מופיע בגילוי. הוא רק כדי לראות את המסכים של כישרון.'}</p>
+    </div>
+  )
+}
+
+function Scout({ top, children }) {
   const { me } = useAuth()
   const marks = useMarks()
   const [chats, setChats] = useState(null)
@@ -63,12 +89,13 @@ function Scout({ children }) {
   return (
     <section id="me" className="view on" aria-label="הפרופיל שלי">
       <div className="scroll hide-sb">
-        <header className="page-h"><h1>הפרופיל שלי</h1><p>{me.role === 'admin' ? 'מנהל/ת בבטא של טאלנט.' : 'סקאוט בטאלנט.'}</p></header>
+        <header className="page-h"><h1>הפרופיל שלי</h1><p>{me.is_admin ? 'מנהל/ת בבטא של טאלנט.' : 'סקאוט בטאלנט.'}</p></header>
+        {top}
         <div id="me-body">
           <div className="pf-hero">
             <Av name={me.display_name} url={me.avatar_url} cls="xl" seed={me.id} />
             <h2>{me.display_name}</h2>
-            <p>{me.role === 'admin' ? 'מנהל/ת' : 'סקאוט'} · {me.settlement}</p>
+            <p>{me.is_admin ? 'מנהל/ת · סקאוט' : 'סקאוט'} · {me.settlement}</p>
             <span className="ptag"><i>✓</i>חבר/ה בבטא</span>
           </div>
           <div className="box">
@@ -91,7 +118,7 @@ function Scout({ children }) {
   )
 }
 
-function Mine({ children }) {
+function Mine({ top, children }) {
   const { me } = useAuth()
   const loc = useLocation()
   const nav = useNavigate()
@@ -111,10 +138,11 @@ function Mine({ children }) {
     <section id="mine" className="view on" aria-label="הכישרון שלי">
       <div className="scroll hide-sb">
         <header className="page-h"><h1>הכישרון שלי</h1><p>החנות שלכם בטאלנט.</p></header>
+        {top}
         <div id="mine-body">
           <div className="prof">
             <Av name={me.display_name} url={me.avatar_url} cls="lg" seed={me.id} />
-            <div><h2>{me.display_name}</h2><p style={{ margin: 0 }}>{t.category_id ? catName(t.category_id) + ' · ' : ''}{me.settlement}</p><span className="tag">{st.tag}</span></div>
+            <div><h2>{me.display_name}</h2><p style={{ margin: 0 }}>{t.category_id ? catName(t.category_id) + ' · ' : ''}{me.settlement}</p><span className="tag">{me.is_admin && !me.is_demo && t.status === 'approved' ? '🛡️ חשבון מנהל · לא מופיע בגילוי' : st.tag}</span></div>
           </div>
 
           {st.t && <div className="box" role="status" style={{ marginTop: '.85rem' }}><h3>{st.t}</h3><p style={{ margin: 0 }}>{st.d}</p></div>}

@@ -11,7 +11,7 @@ export default function Admin() {
   const toast = useToast()
   const [list, setList] = useState(null)
   const load = () => api.pending().then(setList).catch(e => { toast(e.message); setList([]) })
-  useEffect(() => { if (me?.role === 'admin') load() }, [me])
+  useEffect(() => { if (me?.is_admin) load() }, [me])
 
   const act = async (p, status) => {
     try { await api.setStatus(p.id, status, me.id); toast(status === 'approved' ? `${p.display_name} אושר/ה ומופיע/ה בגילוי` : `${p.display_name} נדחה/תה`); load(); loadTalents(true) } catch (x) { toast(x.message) }
@@ -23,7 +23,7 @@ export default function Admin() {
           <button className="icon-btn" aria-label="חזרה" onClick={() => nav('/me')}><Svg name="back" /></button>
         </div>
         <header className="page-h" style={{ paddingTop: '.25rem' }}><h1>אישור כישרונות</h1><p>כישרון חדש מופיע בגילוי רק אחרי אישור.</p></header>
-        {me?.role !== 'admin' ? <p className="empty">המסך הזה למנהלים בלבד.</p> : <>
+        {!me?.is_admin ? <p className="empty">המסך הזה למנהלים בלבד.</p> : <>
           {!list && <p className="empty" aria-busy="true">טוען…</p>}
           {list?.length === 0 && <p className="empty">אין כרגע כישרונות שממתינים. 🎉</p>}
           {list?.map(p => (

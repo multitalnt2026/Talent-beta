@@ -38,6 +38,7 @@ export default function TalentCard({ t, kind = 'pin', r = 1.3, onNeedJoin }) {
           {t.settlement && <span>· {t.settlement}</span>}
         </div>
         {t.shabbat_keeper && <span className="tag shb">🕯️ שומר שבת ומועדים</span>}
+        {t.is_demo && <span className="tag demo-tag">🎭 כישרון לדוגמה</span>}
       </div>
     </article>
   )

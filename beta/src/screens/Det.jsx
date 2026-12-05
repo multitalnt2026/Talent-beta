@@ -64,6 +64,7 @@ export default function Det({ onNeedJoin }) {
             {t.work_mode && <span className="tag">{WORK[t.work_mode]}{t.work_mode !== 'home' && t.travel_km ? ` · עד ${t.travel_km} ק״מ` : ''}</span>}
             {t.availability && <span className="tag">🗓️ {t.availability}</span>}
             {t.shabbat_keeper && <span className="tag shb">🕯️ טאלנט שומר שבת ומועדים</span>}
+            {t.is_demo && <span className="tag demo-tag">🎭 כישרון לדוגמה, להדגמה בלבד</span>}
           </div>
           <h2 id="d-t">{t.headline || t.display_name}</h2>
           <div className="who-row">

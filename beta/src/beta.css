@@ -52,3 +52,6 @@ img.art,video.art{display:block;object-fit:cover}
 .fth{width:48px;height:48px;border-radius:.7rem;overflow:hidden;flex:none}
 .fth .art{width:100%;height:100%;font-size:1.4rem}
 .box .thumbs{margin:.6rem 0 .2rem}
+
+/* the shadow (demo) account's talent */
+.tag.demo-tag{background:color-mix(in srgb,var(--cta) 14%,transparent);color:var(--cta)}

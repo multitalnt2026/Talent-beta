@@ -52,6 +52,8 @@ function supabaseApi() {
     async redeem(code, f) {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
     },
+    // admins switch between the scout view and the talent view
+    async switchView(role) { return ok(await sb.rpc('switch_view', { p_role: role })) },
     async saveProfile(id, f) { ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement }).eq('id', id)) },
     // ── photos and videos (storage bucket "media", folder = user id)
     mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
@@ -168,7 +170,9 @@ function withPrice(t, items) {
 
 // ───────────── Demo backend ─────────────
 function demoApi() {
-  const invites = { DEMO: 'scout', TALENT: 'talent', ADMIN: 'admin' }
+  // ADMIN = an admin who starts as a scout; SHADOW = the admin demo account, starts as a talent
+  const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
+  const inv = code => invites[String(code).trim().toUpperCase()]
   const T = (id, name, settlement, category, headline, items, rating) =>
     ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20' }] : [], rating, review_count: rating ? 1 : 0 })
   const db = {
@@ -190,23 +194,25 @@ function demoApi() {
   try { db.me = JSON.parse(sessionStorage.getItem('demo-me')) } catch { /* ignore */ }
   const persist = () => { try { sessionStorage.setItem('demo-me', JSON.stringify(db.me)) } catch { /* ignore */ } }
   return {
-    async checkInvite(code) { return wait(invites[String(code).trim().toUpperCase()] || null) },
+    async checkInvite(code) { const i = inv(code); return wait(i ? (i.admin ? 'admin' : i.role) : null) },
     async sendOtp(phone) { db.phone = phone; return wait() },
     async verifyOtp(phone, token) { if (token !== '123456') throw new Error('קוד שגוי. בדמו הקוד הוא 123456'); db.me = { id: 'me', role: null }; persist(); fire(); return wait() },
     async session() { return db.me ? { user: { id: db.me.id } } : null },
     onAuth(cb) { listeners.push(cb); return { unsubscribe: () => { listeners = listeners.filter(f => f !== cb) } } },
-    async me() { return wait(db.me, 50) },
+    async me() { return wait(db.me && { ...db.me }, 50) },
     async redeem(code, f) {
-      const role = invites[String(code).trim().toUpperCase()]
-      if (!role) throw new Error('קוד הזמנה לא תקף')
-      db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing }
+      const i = inv(code)
+      if (!i) throw new Error('קוד הזמנה לא תקף')
+      const role = i.role
+      db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing, is_admin: !!i.admin, is_demo: !!i.demo }
+      if (role === 'talent' || i.admin) db.me.talent = { status: i.admin ? 'approved' : 'pending' }
       if (role === 'talent') {
-        db.me.talent = { status: 'pending' }
         const c = newConv('me', 's1', f.name, 'רון לוי')
         c.messages.push({ id: 'm0', sender_id: 's1', kind: 'text', body: 'היי, אפשר לקבוע לשבוע הבא?', created_at: new Date().toISOString() })
       }
       persist(); return wait(role)
     },
+    async switchView(role) { if (!db.me?.is_admin) throw new Error('admins only'); db.me.role = role; db.me.talent ||= { status: 'approved' }; persist(); fire(); return wait(role) },
     async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); persist(); return wait() },
     mediaUrl(path) { return path },
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
