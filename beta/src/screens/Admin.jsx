@@ -1,32 +1,43 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
+import { loadTalents } from '../lib/talents.js'
+import { Av, Svg, catEmoji, useToast } from '../lib/ui.jsx'
 
 export default function Admin() {
   const { me } = useAuth()
+  const nav = useNavigate()
+  const toast = useToast()
   const [list, setList] = useState(null)
-  const load = () => api.pending().then(setList)
+  const load = () => api.pending().then(setList).catch(e => { toast(e.message); setList([]) })
   useEffect(() => { if (me?.role === 'admin') load() }, [me])
-  if (me?.role !== 'admin') return <div className="page center"><p className="muted">המסך הזה למנהלים בלבד.</p></div>
 
-  const act = async (id, status) => { await api.setStatus(id, status, me.id); load() }
+  const act = async (p, status) => {
+    try { await api.setStatus(p.id, status, me.id); toast(status === 'approved' ? `${p.display_name} אושר/ה ומופיע/ה בגילוי` : `${p.display_name} נדחה/תה`); load(); loadTalents(true) } catch (x) { toast(x.message) }
+  }
   return (
-    <div className="page">
-      <h1>כישרונות שממתינים לאישור</h1>
-      {!list && <p className="muted" aria-busy="true">טוען…</p>}
-      {list?.length === 0 && <p className="muted">אין כרגע בקשות.</p>}
-      <ul className="list">
-        {list?.map(p => (
-          <li key={p.id} className="card">
-            <strong>{p.display_name}</strong> · {p.settlement}
-            <p className="muted">{catName(p.category_id) || 'בלי קטגוריה'} · {p.headline || 'בלי תיאור'}</p>
-            <div className="actions">
-              <button className="cta small" onClick={() => act(p.id, 'approved')}>אישור</button>
-              <button className="ghost" onClick={() => act(p.id, 'rejected')}>דחייה</button>
+    <section id="admin" className="view on" aria-label="ניהול הבטא">
+      <div className="scroll hide-sb">
+        <div className="chat-h" style={{ borderBottom: 0, background: 'none' }}>
+          <button className="icon-btn" aria-label="חזרה" onClick={() => nav('/me')}><Svg name="back" /></button>
+        </div>
+        <header className="page-h" style={{ paddingTop: '.25rem' }}><h1>אישור כישרונות</h1><p>כישרון חדש מופיע בגילוי רק אחרי אישור.</p></header>
+        {me?.role !== 'admin' ? <p className="empty">המסך הזה למנהלים בלבד.</p> : <>
+          {!list && <p className="empty" aria-busy="true">טוען…</p>}
+          {list?.length === 0 && <p className="empty">אין כרגע כישרונות שממתינים. 🎉</p>}
+          {list?.map(p => (
+            <div key={p.id} className="box">
+              <div className="hrow" style={{ justifyContent: 'flex-start', gap: '.7rem' }}>
+                <Av name={p.display_name} seed={p.id} />
+                <div><b>{p.display_name}</b><small style={{ display: 'block', color: 'var(--muted)' }}>{p.settlement}</small></div>
+              </div>
+              <p>{p.category_id ? `${catEmoji(p.category_id)} ${catName(p.category_id)}` : 'בלי קטגוריה'} · {p.headline || 'עוד בלי תיאור'}</p>
+              <div className="srow"><button className="btn" onClick={() => act(p, 'approved')}>אישור</button><button className="btn ghost" onClick={() => act(p, 'rejected')}>דחייה</button></div>
             </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+          ))}
+        </>}
+      </div>
+    </section>
   )
 }

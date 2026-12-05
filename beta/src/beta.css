@@ -1,0 +1,30 @@
+/* Beta-only additions on top of proto.css (the prototype's styles, untouched) */
+
+/* small art inside lists and the catalog */
+.shop .si .e .art{font-size:2rem;border-radius:inherit}
+.res .th .art{font-size:1.8rem}
+.fc .art span,.res .th .art span{line-height:1}
+
+/* demo banner */
+.demo-bar{position:relative;z-index:5;background:var(--ink);color:var(--paper);text-align:center;font-size:.75rem;padding:calc(2px + env(safe-area-inset-top,0px)) 8px 2px;flex:none}
+#app:has(.demo-bar) .fab{margin-top:22px}
+
+/* locked "coming soon" rows are notes, not buttons */
+div.lock{cursor:default}
+div.lock>span:first-child{font-size:1.2rem}
+
+/* reels placeholder sits on the dark reels background */
+#reels{background:linear-gradient(160deg,#16303a,#0b1418)}
+
+/* offer card extras */
+.offer .oopt .btn{width:100%;min-height:46px;text-decoration:none}
+.offer .osum+.osum{margin-top:.5rem}
+.offer .osum .kv:last-child{border-bottom:0}
+.srow .btn{min-height:48px}
+form.send button[disabled]{opacity:.45}
+
+/* error screen */
+.problem pre{white-space:pre-wrap;text-align:left;background:var(--card);padding:.6rem;border-radius:.8rem;font-size:.8rem}
+
+/* chat thread needs the full height (no bottom bar there) */
+#chat{min-height:0}

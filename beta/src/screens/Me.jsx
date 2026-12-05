@@ -1,160 +1,320 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { api, CATEGORIES } from '../lib/api.js'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { api, CATEGORIES, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
+import { useMarks } from '../lib/marks.jsx'
+import { loadTalents } from '../lib/talents.js'
+import { Art, Av, SOON, Sheet, Svg, catEmoji, nis, useToast } from '../lib/ui.jsx'
+import { WORK } from './Det.jsx'
 
 const STATUS = {
-  pending: { t: 'הפרופיל ממתין לאישור', d: 'נבדוק ונאשר בקרוב. עד אז הפרופיל לא מופיע לסקאוטים.' },
-  approved: { t: 'הפרופיל מאושר ומופיע בגילוי', d: '' },
-  rejected: { t: 'הפרופיל לא אושר', d: 'נשמח לדבר. כתבו לנו בקבוצת הבטא.' },
-  suspended: { t: 'הפרופיל מושהה', d: '' }
+  pending: { tag: '⏳ ממתין לאישור', t: 'הכישרון ממתין לאישור', d: 'צוות הבטא בודק כל כישרון חדש. עד האישור הכישרון לא מופיע בגילוי, אבל אפשר כבר למלא הכל.' },
+  approved: { tag: '✓ מאושר ומופיע בגילוי' },
+  rejected: { tag: 'לא אושר', t: 'הכישרון לא אושר', d: 'נשמח לדבר. כתבו לנו בקבוצת הבטא.' },
+  suspended: { tag: 'מושהה', t: 'הכישרון מושהה', d: 'כתבו לנו בקבוצת הבטא.' }
 }
-const SOON = ['תוכניות בתשלום', 'בוט AI', 'ניהול מסים', 'תשלום באפליקציה']
 
-export default function Me() {
-  const { me, refresh } = useAuth()
+export default function Me({ onNeedJoin }) {
+  const { me } = useAuth()
   const nav = useNavigate()
-  const [confirmDel, setConfirmDel] = useState(false)
-  if (!me) return (
-    <div className="page center">
-      <h1>אני</h1>
-      <p className="muted">צריך להצטרף כדי לראות פרופיל.</p>
-      <Link className="cta" to="/join">הצטרפות</Link>
-    </div>
+  const [sheet, setSheet] = useState(null) // terms | delete | details
+
+  if (!me?.role) return (
+    <section id="me" className="view on" aria-label="הפרופיל שלי">
+      <div className="scroll hide-sb">
+        <header className="page-h"><h1>הפרופיל שלי</h1><p>אתם מציצים בלי הרשמה.</p></header>
+        <div className="empty"><p>כדי לשמור כישרונות, לדבר איתם ולסגור עסקאות, נרשמים עם קוד הזמנה.</p>
+          <button className="btn" onClick={() => nav('/join')}>הרשמה</button></div>
+      </div>
+    </section>
   )
-  const st = me.talent && STATUS[me.talent.status]
+
+  const common = <>
+    <div className="box">
+      <h3>בקרוב בטאלנט</h3>
+      <p className="hint" style={{ marginTop: 0 }}>דברים שכבר מחכים בצד, ויגיעו אחרי הבטא:</p>
+      <div style={{ display: 'grid', gap: '.5rem', marginTop: '.6rem' }}>
+        {SOON.map(s => <div key={s.t} className="lock" role="note"><span aria-hidden="true">{s.e}</span><span><b>{s.t}</b><small>בקרוב · {s.d}</small></span></div>)}
+      </div>
+    </div>
+    <div className="set">
+      {me.role === 'admin' && <button onClick={() => nav('/admin')}><span>🛡️ אישור כישרונות</span><span className="v">›</span></button>}
+      {me.role !== 'talent' && <button onClick={() => setSheet('details')}><span>הפרטים שלי</span><span className="v">{me.settlement} ›</span></button>}
+      <button onClick={() => setSheet('terms')}><span>תנאי הבטא ופרטיות</span><span className="v">›</span></button>
+      <button className="danger" onClick={() => api.signOut().then(() => nav('/'))}><span>התנתקות</span><span className="v">›</span></button>
+      <button className="danger" onClick={() => setSheet('delete')}><span>מחיקת חשבון</span><span className="v">›</span></button>
+    </div>
+    <p className="note">בבטא התשלום עובר ישירות לכישרון, מחוץ לאפליקציה.</p>
+    {sheet === 'terms' && <TermsSheet onClose={() => setSheet(null)} />}
+    {sheet === 'delete' && <DeleteSheet onClose={() => setSheet(null)} />}
+    {sheet === 'details' && <DetailsSheet onClose={() => setSheet(null)} />}
+  </>
+
+  return me.role === 'talent' ? <Mine>{common}</Mine> : <Scout>{common}</Scout>
+}
+
+function Scout({ children }) {
+  const { me } = useAuth()
+  const marks = useMarks()
+  const [chats, setChats] = useState(null)
+  useEffect(() => { api.conversations().then(l => setChats(l.length)).catch(() => {}) }, [])
+  return (
+    <section id="me" className="view on" aria-label="הפרופיל שלי">
+      <div className="scroll hide-sb">
+        <header className="page-h"><h1>הפרופיל שלי</h1><p>{me.role === 'admin' ? 'מנהל/ת בבטא של טאלנט.' : 'סקאוט בטאלנט.'}</p></header>
+        <div id="me-body">
+          <div className="pf-hero">
+            <Av name={me.display_name} url={me.avatar_url} cls="xl" seed={me.id} />
+            <h2>{me.display_name}</h2>
+            <p>{me.role === 'admin' ? 'מנהל/ת' : 'סקאוט'} · {me.settlement}</p>
+            <span className="ptag"><i>✓</i>חבר/ה בבטא</span>
+          </div>
+          <div className="box">
+            <h3>מה כישרונות רואים עליכם</h3>
+            <p>כשאתם פונים לכישרון, זה כל מה שהוא רואה:</p>
+            <div className="seen-list"><span>✓ שם</span><span>✓ ההודעות שלכם</span><span className="off">טלפון</span><span className="off">מיקום מדויק</span></div>
+          </div>
+          <div className="box">
+            <h3>הפעילות שלכם</h3>
+            <div className="mini-stats" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+              <div><b>{marks.likes.size}</b><span>לייקים</span></div>
+              <div><b>{marks.saves.size}</b><span>מועדפים</span></div>
+              <div><b>{chats ?? '–'}</b><span>שיחות</span></div>
+            </div>
+          </div>
+          {children}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Mine({ children }) {
+  const { me } = useAuth()
+  const loc = useLocation()
+  const nav = useNavigate()
+  const toast = useToast()
+  const t = me.talent || {}
+  const st = STATUS[t.status] || STATUS.pending
+  const [items, setItems] = useState([])
+  const [pub, setPub] = useState(null) // public card: rating, reviews
+  const [editing, setEditing] = useState(false)
+  const loadItems = () => api.myItems(me.id).then(setItems).catch(() => {})
+  useEffect(() => { loadItems(); if (t.status === 'approved') api.talent(me.id).then(setPub).catch(() => {}) }, [])
+  // The + button, or a fresh sign-up, opens the talent form
+  useEffect(() => { if (loc.state?.edit || !t.headline) setEditing(true) }, [loc.state?.edit])
+  const min = items.filter(i => i.active !== false).sort((a, b) => a.price_nis - b.price_nis)[0]
 
   return (
-    <div className="page">
-      <h1>שלום {me.display_name}</h1>
-      <p className="muted">{me.role === 'talent' ? 'כישרון' : me.role === 'admin' ? 'מנהל/ת' : 'סקאוט'} · {me.settlement}</p>
+    <section id="mine" className="view on" aria-label="הכישרון שלי">
+      <div className="scroll hide-sb">
+        <header className="page-h"><h1>הכישרון שלי</h1><p>החנות שלכם בטאלנט.</p></header>
+        <div id="mine-body">
+          <div className="prof">
+            <Av name={me.display_name} url={me.avatar_url} cls="lg" seed={me.id} />
+            <div><h2>{me.display_name}</h2><p style={{ margin: 0 }}>{t.category_id ? catName(t.category_id) + ' · ' : ''}{me.settlement}</p><span className="tag">{st.tag}</span></div>
+          </div>
 
-      {st && <div className={`card status ${me.talent.status}`} role="status"><strong>{st.t}</strong>{st.d && <p>{st.d}</p>}</div>}
-      {me.role === 'talent' && <>
-        <TalentForm me={me} onSaved={refresh} />
-        <Catalog me={me} />
-        <Payment me={me} />
-      </>}
-      {me.role === 'admin' && <Link className="cta" to="/admin">אישור כישרונות ודיווחים</Link>}
+          {st.t && <div className="box" role="status" style={{ marginTop: '.85rem' }}><h3>{st.t}</h3><p style={{ margin: 0 }}>{st.d}</p></div>}
 
-      <h2>בקרוב</h2>
-      <ul className="list">
-        {SOON.map(s => <li key={s} className="row"><span>{s}</span><span className="badge soft">בקרוב</span></li>)}
-      </ul>
+          <div className="stats">
+            <div className="stat"><b>{pub?.rating ? `★ ${Number(pub.rating).toFixed(1)}` : 'חדש'}</b><span>דירוג</span></div>
+            <div className="stat"><b>{pub?.review_count ?? 0}</b><span>ביקורות</span></div>
+            <div className="stat"><b>{items.length}</b><span>בקטלוג</span></div>
+          </div>
 
-      <h2>חשבון</h2>
-      <button className="ghost" onClick={() => api.signOut().then(() => nav('/'))}>יציאה</button>
-      {confirmDel ? (
-        <div className="card">
-          <p>למחוק את החשבון? הפרופיל יוסתר ולא ניתן יהיה לשחזר.</p>
-          <button className="danger" onClick={() => api.deleteAccount().then(() => nav('/'))}>כן, למחוק</button>
-          <button className="link" onClick={() => setConfirmDel(false)}>ביטול</button>
+          <div className="plan hot">
+            <div className="ph"><Art cat={t.category_id} /></div>
+            <h2>{t.headline || 'עוד לא כתבתם מה אתם מציעים'}</h2>
+            <p>{[min && `החל מ־${nis(min.price_nis)}${min.unit ? ' ' + min.unit : ''}`, me.settlement, t.work_mode && WORK[t.work_mode]].filter(Boolean).join(' · ')}</p>
+            <div className="lock" role="note"><span aria-hidden="true">🎬</span><span><b>רילס וסטוריז</b><small>בשלב הבא של הבטא</small></span></div>
+            <button className="btn" onClick={() => setEditing(true)}>עריכת הכישרון</button>
+            <button className="btn ghost" onClick={() => t.status === 'approved' ? nav(`/t/${me.id}`) : toast('אחרי האישור תוכלו לראות איך סקאוטים רואים אתכם')}>איך סקאוטים רואים אותי</button>
+          </div>
+
+          <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} />
+          <Payment me={me} />
+
+          <div className="box">
+            <div className="hrow"><h3>🪙 טוקנים וחנות פיצ׳רים</h3></div>
+            <p>טוקנים על כל עסקה, ובוסטים בחנות הפיצ׳רים.</p>
+            <div className="lock" role="note"><span aria-hidden="true">🔒</span><span><b>נפתח בשלב הבא של הבטא</b><small>בינתיים כל עסקה נספרת</small></span></div>
+          </div>
+
+          {children}
         </div>
-      ) : <button className="link danger-text" onClick={() => setConfirmDel(true)}>מחיקת חשבון</button>}
+      </div>
+      {editing && <TalentSheet onClose={() => setEditing(false)} />}
+    </section>
+  )
+}
+
+function Catalog({ me, items, reload, cat }) {
+  const toast = useToast()
+  const [f, setF] = useState({ title: '', price: '', unit: '' })
+  const [open, setOpen] = useState(false)
+  const add = async e => {
+    e.preventDefault()
+    try { await api.addItem(me.id, f); setF({ title: '', price: '', unit: '' }); setOpen(false); reload(); loadTalents(true) } catch (x) { toast(x.message) }
+  }
+  const remove = async i => { try { await api.removeItem(i.id); reload(); loadTalents(true) } catch (x) { toast(x.message) } }
+  return (
+    <div className="box">
+      <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2">{items.length} פריטים</span></div>
+      <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).</p>
+      {items.map(i => (
+        <div key={i.id} className="fs">
+          <div className="tx"><b>{catEmoji(cat)} {i.title}</b><small style={{ display: 'block' }}>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}</small></div>
+          <button className="btn soft mini" aria-label={`מחיקת ${i.title}`} onClick={() => remove(i)}>מחיקה</button>
+        </div>
+      ))}
+      {open ? (
+        <form onSubmit={add} style={{ marginTop: '.75rem' }}>
+          <label className="field"><span>שם הפריט</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור פרטי" /></label>
+          <div className="row2">
+            <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
+            <label className="field"><span>על מה המחיר?</span>
+              <select value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })}>
+                <option value="">בלי</option>{['לשיעור', 'לשעה', 'לאדם', 'למוצר', 'לסדנה', 'לאירוע', 'לביקור'].map(u => <option key={u}>{u}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="srow"><button className="btn">הוספה לקטלוג</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
+        </form>
+      ) : <button className="btn soft" style={{ width: '100%', marginTop: '.6rem' }} onClick={() => setOpen(true)}>＋ הוספת פריט</button>}
     </div>
   )
 }
 
-function TalentForm({ me, onSaved }) {
+function Payment({ me }) {
+  const toast = useToast()
+  const [p, setP] = useState({ pay_link: '', bit_phone: '' })
+  useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '' })).catch(() => {}) }, [])
+  const save = async e => {
+    e.preventDefault()
+    if (p.pay_link && !/^https:\/\//i.test(p.pay_link)) return toast('הקישור צריך להתחיל ב־https://')
+    try { await api.savePayment(me.id, p); toast('פרטי התשלום נשמרו') } catch (x) { toast(x.message) }
+  }
+  return (
+    <form className="box" onSubmit={save}>
+      <h3>💳 איך משלמים לי</h3>
+      <p>בבטא התשלום עובר ישירות אליכם. הפרטים מופיעים רק לסקאוט שאישר/ה הצעה שלכם, בכרטיס ההצעה בצ׳אט.</p>
+      <label className="field"><span>קישור תשלום (ביט, PayBox או PayPal)</span>
+        <input value={p.pay_link} onChange={e => setP({ ...p, pay_link: e.target.value })} dir="ltr" inputMode="url" placeholder="https://" />
+      </label>
+      <label className="field"><span>או מספר נייד לביט</span>
+        <input value={p.bit_phone} onChange={e => setP({ ...p, bit_phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="050-1234567" />
+      </label>
+      <button className="btn" style={{ width: '100%' }}>שמירת פרטי התשלום</button>
+    </form>
+  )
+}
+
+// The prototype's "upload your talent" sheet, with the beta's fields
+function TalentSheet({ onClose }) {
+  const { me, refresh } = useAuth()
+  const toast = useToast()
   const t = me.talent || {}
   const [f, setF] = useState({
     name: me.display_name || '', settlement: me.settlement || '', bio: me.bio || '', shabbat: !!me.shabbat_keeper,
     category: t.category_id || '', headline: t.headline || '', workMode: t.work_mode || 'home',
     travelKm: t.travel_km || 10, availability: t.availability || ''
   })
-  const [msg, setMsg] = useState('')
-  const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.value })
   const save = async e => {
-    e.preventDefault(); setMsg('')
-    try { await api.saveTalent(me.id, f); await onSaved(); setMsg('נשמר') } catch (x) { setMsg(x.message) }
+    e.preventDefault()
+    if (!f.category || !f.headline.trim()) return toast('צריך קטגוריה ומשפט על מה שאתם מציעים')
+    setBusy(true)
+    try { await api.saveTalent(me.id, f); await refresh(); loadTalents(true); toast('הכישרון נשמר'); onClose() } catch (x) { toast(x.message) } finally { setBusy(false) }
   }
   return (
-    <form className="card form" onSubmit={save}>
-      <h2>הפרופיל שלי</h2>
-      <label>קטגוריה
-        <select value={f.category} onChange={set('category')} required>
-          <option value="" disabled>בחרו</option>
-          {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      <label>במשפט אחד, מה אתם עושים?
-        <input value={f.headline} onChange={set('headline')} maxLength={80} required />
-      </label>
-      <label>קצת עליכם
-        <textarea value={f.bio} onChange={set('bio')} rows={3} />
-      </label>
-      <fieldset>
-        <legend>איפה אתם פועלים?</legend>
-        {[['home', 'בבית שלי'], ['travel', 'מגיע/ה לסקאוט'], ['both', 'גם וגם']].map(([v, l]) => (
-          <label key={v} className="check"><input type="radio" name="wm" value={v} checked={f.workMode === v} onChange={set('workMode')} /><span>{l}</span></label>
-        ))}
-        {f.workMode !== 'home' && (
-          <label>עד כמה ק״מ?
-            <input type="number" min={1} max={100} value={f.travelKm} onChange={set('travelKm')} inputMode="numeric" />
-          </label>
-        )}
-      </fieldset>
-      <label>זמינות
-        <input value={f.availability} onChange={set('availability')} placeholder="למשל: ערבים וימי שישי" />
-      </label>
-      <label className="check"><input type="checkbox" checked={f.shabbat} onChange={set('shabbat')} /><span>שומר/ת שבת</span></label>
-      {msg && <p className="muted" role="status">{msg}</p>}
-      <button className="cta">שמירה</button>
-    </form>
-  )
-}
-
-function Catalog({ me }) {
-  const [items, setItems] = useState([])
-  const [f, setF] = useState({ title: '', price: '', unit: '' })
-  const load = () => api.myItems(me.id).then(setItems)
-  useEffect(() => { load() }, [])
-  const add = async e => { e.preventDefault(); await api.addItem(me.id, f); setF({ title: '', price: '', unit: '' }); load() }
-  return (
-    <div className="card form">
-      <h2>הקטלוג שלי</h2>
-      {items.length === 0 && <p className="muted">עוד אין פריטים.</p>}
-      <ul className="list">
-        {items.map(i => (
-          <li key={i.id} className="row">
-            <span>{i.title} · ₪{i.price_nis}{i.unit ? ` ${i.unit}` : ''}</span>
-            <button className="link danger-text" onClick={() => api.removeItem(i.id).then(load)} aria-label={`מחיקת ${i.title}`}>מחיקה</button>
-          </li>
-        ))}
-      </ul>
-      <form className="form" onSubmit={add}>
-        <label>שם הפריט<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required /></label>
-        <div className="two">
-          <label>מחיר (₪)<input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
-          <label>יחידה<input value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })} placeholder="לשעה, למוצר…" /></label>
+    <Sheet onClose={onClose} labelledBy="pt">
+      <div className="grab" aria-hidden="true" />
+      <form className="sbody" onSubmit={save}>
+        <h2 id="pt" style={{ margin: '.3rem 0 0', fontSize: '1.35rem' }}>{t.headline ? 'עריכת הכישרון' : 'העלו את הכישרון שלכם'}</h2>
+        <p style={{ margin: '.2rem 0 1rem', color: 'var(--muted)' }}>זה מה שסקאוטים יראו בגילוי. אפשר לערוך בכל רגע.</p>
+        <label className="field"><span>מה אתם מציעים?</span><input value={f.headline} onChange={set('headline')} maxLength={80} required placeholder="למשל: תכשיטים בעבודת יד" /></label>
+        <label className="field"><span>קטגוריה</span>
+          <select value={f.category} onChange={set('category')} required>
+            <option value="" disabled>בחרו קטגוריה</option>
+            {CATEGORIES.map(c => <option key={c.id} value={c.id}>{catEmoji(c.id)} {c.name}</option>)}
+          </select>
+        </label>
+        <div className="row2">
+          <label className="field"><span>השם שלכם</span><input value={f.name} onChange={set('name')} required /></label>
+          <label className="field"><span>יישוב</span><input value={f.settlement} onChange={set('settlement')} required /></label>
         </div>
-        <button className="ghost">הוספה לקטלוג</button>
+        <label className="field"><span>איפה אתם פועלים?</span>
+          <select value={f.workMode} onChange={set('workMode')}>
+            <option value="home">רק אצלי (ביישוב שלי)</option><option value="travel">מגיע/ה לסקאוט</option><option value="both">גם וגם</option>
+          </select>
+        </label>
+        {f.workMode !== 'home' && <label className="field"><span>עד כמה רחוק אתם מגיעים?</span>
+          <select value={f.travelKm} onChange={set('travelKm')}>{[5, 10, 20, 30, 50].map(k => <option key={k} value={k}>עד {k} ק״מ</option>)}</select>
+        </label>}
+        <label className="field"><span>זמינות</span><input value={f.availability} onChange={set('availability')} placeholder="למשל: ערבים וימי שישי" /></label>
+        <div className="field"><span id="f-shh">להציג אתכם כשומרי שבת ומועדים?</span>
+          <div className="seg2" role="group" aria-labelledby="f-shh">
+            <button type="button" aria-pressed={f.shabbat} onClick={() => setF({ ...f, shabbat: true })}>כן</button>
+            <button type="button" aria-pressed={!f.shabbat} onClick={() => setF({ ...f, shabbat: false })}>לא</button>
+          </div>
+          <small>אם כן, יופיע התג „שומר שבת ומועדים”, וסקאוטים יידעו שלא תענו בשבת ובחג.</small>
+        </div>
+        <label className="field"><span>ספרו בשתי שורות (לא חובה)</span><textarea rows={3} value={f.bio} onChange={set('bio')} /></label>
+        <div className="lock" role="note" style={{ marginBottom: '.85rem' }}><span aria-hidden="true">📷</span><span><b>תמונות וסרטונים</b><small>בשלב הבא של הבטא</small></span></div>
+        <div className="srow"><button className="btn" disabled={busy}>שמירה</button><button type="button" className="btn ghost" onClick={onClose}>ביטול</button></div>
       </form>
-    </div>
+    </Sheet>
   )
 }
 
-function Payment({ me }) {
-  const [p, setP] = useState({ pay_link: '', bit_phone: '' })
-  const [msg, setMsg] = useState('')
-  useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '' })) }, [])
+function DetailsSheet({ onClose }) {
+  const { me, refresh } = useAuth()
+  const toast = useToast()
+  const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '' })
   const save = async e => {
-    e.preventDefault(); setMsg('')
-    if (p.pay_link && !/^https:\/\//i.test(p.pay_link)) return setMsg('הקישור צריך להתחיל ב־https://')
-    try { await api.savePayment(me.id, p); setMsg('נשמר') } catch (x) { setMsg(x.message) }
+    e.preventDefault()
+    try { await api.saveProfile(me.id, f); await refresh(); toast('נשמר'); onClose() } catch (x) { toast(x.message) }
   }
   return (
-    <form className="card form" onSubmit={save}>
-      <h2>איך משלמים לי</h2>
-      <p className="muted">בבטא התשלום עובר ישירות אליכם. הפרטים מופיעים רק לסקאוטים שכבר בשיחה איתכם, בכרטיס ההצעה.</p>
-      <label>קישור תשלום (ביט, PayBox או PayPal)
-        <input value={p.pay_link} onChange={e => setP({ ...p, pay_link: e.target.value })} dir="ltr" inputMode="url" placeholder="https://" />
-      </label>
-      <label>או מספר נייד לביט
-        <input value={p.bit_phone} onChange={e => setP({ ...p, bit_phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="050-1234567" />
-      </label>
-      {msg && <p className="muted" role="status">{msg}</p>}
-      <button className="cta">שמירת פרטי התשלום</button>
-    </form>
+    <Sheet onClose={onClose} labelledBy="dt-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="shead"><div className="tx"><b id="dt-t">הפרטים שלי</b></div><button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
+      <form className="sbody" onSubmit={save}>
+        <label className="field"><span>שם</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></label>
+        <label className="field"><span>יישוב</span><input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} required /></label>
+        <button className="btn big">שמירה</button>
+      </form>
+    </Sheet>
+  )
+}
+
+function TermsSheet({ onClose }) {
+  return (
+    <Sheet onClose={onClose} labelledBy="tr-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="shead"><div className="tx"><b id="tr-t">תנאי הבטא ופרטיות</b></div><button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
+      <div className="sbody">
+        <p>הבטא סגורה וניסיונית. התשלום עובר ישירות לכישרון, וטאלנט לא מחזיקה את הכסף. ביקורת אפשר לכתוב רק אחרי שהסקאוט אישר/ה קבלה. מספר הטלפון שנרשמתם איתו לא מוצג לאף אחד, וכישרונות מופיעים לפי יישוב בלבד.</p>
+        <p>שאלות, תקלות או בקשה למחיקת מידע: כתבו לנו בקבוצת הבטא.</p>
+      </div>
+    </Sheet>
+  )
+}
+
+function DeleteSheet({ onClose }) {
+  const nav = useNavigate()
+  const toast = useToast()
+  const del = async () => { try { await api.deleteAccount(); nav('/') } catch (x) { toast(x.message) } }
+  return (
+    <Sheet onClose={onClose} labelledBy="dl-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="sbody">
+        <h2 id="dl-t" style={{ margin: '.3rem 0' }}>למחוק את החשבון?</h2>
+        <p>הפרופיל יוסתר מיד, והשיחות לא יהיו זמינות יותר. אי אפשר לשחזר.</p>
+        <div className="srow"><button className="btn dangerb ghost" onClick={del}>כן, למחוק</button><button className="btn" onClick={onClose}>ביטול</button></div>
+      </div>
+    </Sheet>
   )
 }

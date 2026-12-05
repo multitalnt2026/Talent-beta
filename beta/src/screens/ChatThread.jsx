@@ -1,142 +1,177 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
-import { Icon } from '../components/Icon.jsx'
+import { Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
 import ReviewModal from '../components/ReviewModal.jsx'
+import ReportSheet from '../components/ReportSheet.jsx'
 
+const tm = d => d ? new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''
 const fmtDate = d => d ? new Date(d).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
+const first = n => (n || '').split(' ')[0]
 
 export default function ChatThread() {
   const { id } = useParams()
   const { me } = useAuth()
   const nav = useNavigate()
+  const loc = useLocation()
+  const toast = useToast()
   const [th, setTh] = useState(undefined)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(loc.state?.draft || '')
   const [offerOpen, setOfferOpen] = useState(false)
   const [reviewDeal, setReviewDeal] = useState(null)
-  const [err, setErr] = useState('')
-  const end = useRef(null)
+  const [reporting, setReporting] = useState(false)
+  const log = useRef(null)
 
-  const load = useCallback(() => api.thread(id).then(setTh).catch(e => setErr(e.message)), [id])
+  const load = useCallback(() => api.thread(id).then(setTh).catch(e => { toast(e.message); setTh(t => t ?? null) }), [id, toast])
   useEffect(() => { load(); return api.subscribe(id, load) }, [id, load])
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [th?.messages?.length])
+  useEffect(() => { const l = log.current; if (l) l.scrollTop = l.scrollHeight }, [th])
 
-  if (th === undefined) return <p className="muted center" aria-busy="true">טוען…</p>
-  if (!th) return <div className="page"><p className="muted center">השיחה לא נמצאה.</p></div>
+  if (th === undefined) return <section id="chat" className="view on" aria-label="צ׳אט"><p className="empty" aria-busy="true">טוען…</p></section>
+  if (!th) return <section id="chat" className="view on" aria-label="צ׳אט"><p className="empty">השיחה לא נמצאה.</p><button className="btn" style={{ margin: '0 auto' }} onClick={() => nav('/chat')}>לכל הצ׳אטים</button></section>
 
   const isTalent = th.conv.talent_id === me.id
   const other = isTalent ? th.conv.scout_name : th.conv.talent_name
-  const act = fn => async (...a) => { setErr(''); try { await fn(...a); await load() } catch (x) { setErr(x.message) } }
-  const send = act(async () => { const b = text.trim(); if (!b) return; setText(''); await api.sendText(id, b) })
+  const act = fn => async (...a) => { try { await fn(...a); await load() } catch (x) { toast(x.message) } }
+  const send = act(async b => { b = (b ?? text).trim(); if (!b) return; setText(''); await api.sendText(id, b) })
   const confirmReceipt = act(async d => { await api.confirmDeal(d.id); setReviewDeal(d) })
+  const report = async reason => {
+    setReporting(false)
+    try { await api.report(me.id, 'conversation', id, reason); toast('הדיווח נשלח. תודה, נבדוק אותו.') } catch (x) { toast(x.message) }
+  }
+  const hasOffer = Object.keys(th.offers).length > 0
+  const quick = isTalent ? [] : hasOffer ? ['תודה!', 'מתי נוח לך?'] : ['כמה זה עולה?', 'מתי יש לך זמן פנוי?', 'אפשר להגיע אליי?']
 
   return (
-    <div className="chat">
-      <header className="chat-top">
-        <button className="back" onClick={() => nav('/chat')} aria-label="חזרה לשיחות"><Icon name="back" /></button>
-        <strong>{other}</strong>
-      </header>
+    <section id="chat" className="view on" aria-label="צ׳אט">
+      <div className="chat-h">
+        <button className="icon-btn" id="back" aria-label="חזרה" onClick={() => nav('/chat')}><Svg name="back" /></button>
+        <button className="who" id="c-who" aria-label={isTalent ? `שיחה עם ${other}` : `פרטי הכישרון ${other}`} onClick={() => !isTalent && nav(`/t/${th.conv.talent_id}`)}>
+          <Av name={other} cls="sm" seed={isTalent ? th.conv.scout_id : th.conv.talent_id} />
+          <div className="tx"><strong id="cn">{other}</strong><small id="ct">{isTalent ? 'סקאוט/ית' : 'כישרון · לחצו לפרופיל'}</small></div>
+        </button>
+        <button className="icon-btn" id="c-rep" aria-label="דיווח על השיחה" style={{ marginInlineStart: 'auto' }} onClick={() => setReporting(true)}><Svg name="flag" /></button>
+      </div>
 
-      <ol className="msgs" aria-live="polite">
+      <div id="log" className="log" role="log" aria-live="polite" aria-label="הודעות" ref={log}>
+        <div className="day">{th.messages.length ? new Date(th.messages[0].created_at).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' }) : 'שיחה חדשה'}</div>
+        {!th.messages.length && <div className="m sys">{isTalent ? 'כתבו לסקאוט, או שלחו הצעת מחיר' : `כתבו ל${first(other)} מה אתם מחפשים`}</div>}
         {th.messages.map(m => {
-          if (m.kind === 'system') return <li key={m.id} className="sys">{m.body}</li>
+          if (m.kind === 'system') return <div key={m.id} className="m sys">{m.body}</div>
           if (m.kind === 'offer') {
             const o = th.offers[m.offer_id]; if (!o) return null
-            return <li key={m.id} className="offer-wrap">
-              <OfferCard o={o} deal={th.deals[o.id]} pay={th.pay} isTalent={isTalent} reviewed={th.reviewed}
-                onAccept={act(() => api.acceptOffer(o.id))} onClose={act(() => api.closeOffer(o.id))}
-                onPaid={act(d => api.markPaid(d.id))} onDone={act(d => api.confirmDeal(d.id))}
-                onReceived={confirmReceipt} onReview={setReviewDeal} />
-            </li>
+            return <OfferCard key={m.id} o={o} deal={th.deals[o.id]} pay={th.pay} isTalent={isTalent} other={other} reviewed={th.reviewed}
+              onAccept={act(() => api.acceptOffer(o.id))} onClose={act(() => api.closeOffer(o.id))}
+              onPaid={act(d => api.markPaid(d.id))} onDone={act(d => api.confirmDeal(d.id))}
+              onReceived={confirmReceipt} onReview={setReviewDeal} toast={toast} />
           }
-          return <li key={m.id} className={`bubble ${m.sender_id === me.id ? 'mine' : ''}`}>{m.body}</li>
+          const mine = m.sender_id === me.id
+          return <div key={m.id} className={`m ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}</span></div>
         })}
-        <li ref={end} aria-hidden="true" />
-      </ol>
+      </div>
 
-      {err && <p className="err" role="alert">{err}</p>}
-      {offerOpen && <OfferForm me={me} onCancel={() => setOfferOpen(false)}
-        onSend={act(async o => { await api.sendOffer(id, o); setOfferOpen(false) })} />}
-
-      <form className="composer" onSubmit={e => { e.preventDefault(); send() }}>
-        {isTalent && <button type="button" className="ghost" onClick={() => setOfferOpen(v => !v)}>הצעת מחיר</button>}
-        <input value={text} onChange={e => setText(e.target.value)} placeholder="הודעה" aria-label="הודעה" />
-        <button className="cta small" disabled={!text.trim()}>שליחה</button>
+      <div className="quick hide-sb" id="quick">
+        {isTalent && <button className="chip slot" onClick={() => setOfferOpen(true)}>📄 שליחת הצעת מחיר</button>}
+        {quick.map(q => <button key={q} className="chip" onClick={() => send(q)}>{q}</button>)}
+      </div>
+      <form className="send" id="send" onSubmit={e => { e.preventDefault(); send() }}>
+        <label className="sr" htmlFor="msg">כתבו הודעה</label>
+        <input id="msg" autoComplete="off" placeholder="כתבו הודעה…" value={text} onChange={e => setText(e.target.value)} />
+        <button type="submit" aria-label="שליחה" id="send-b" disabled={!text.trim()}><Svg name="send" /></button>
       </form>
 
-      {reviewDeal && <ReviewModal deal={reviewDeal} name={th.conv.talent_name}
-        onDone={async () => { setReviewDeal(null); await load() }} />}
-    </div>
+      {offerOpen && <OfferSheet me={me} other={other} onClose={() => setOfferOpen(false)}
+        onSend={act(async o => { await api.sendOffer(id, o); setOfferOpen(false) })} />}
+      {reviewDeal && <ReviewModal deal={reviewDeal} name={th.conv.talent_name} onDone={async () => { setReviewDeal(null); await load() }} />}
+      {reporting && <ReportSheet what={`השיחה עם ${other}`} onPick={report} onClose={() => setReporting(false)} />}
+    </section>
   )
 }
 
-function OfferCard({ o, deal, pay, isTalent, reviewed, onAccept, onClose, onPaid, onDone, onReceived, onReview }) {
-  const [copied, setCopied] = useState(false)
+// The offer card. In the beta the money goes straight to the talent (pay link or Bit),
+// and both sides tick the four confirmations here.
+function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose, onPaid, onDone, onReceived, onReview, toast }) {
   const copy = async () => {
-    try { await navigator.clipboard.writeText(pay.bit_phone.replace(/\D/g, '')); setCopied(true) } catch { setCopied(false) }
+    try { await navigator.clipboard.writeText(pay.bit_phone.replace(/\D/g, '')); toast('המספר הועתק. פתחו את ביט והדביקו.') } catch { toast(pay.bit_phone) }
   }
-  const status = { sent: 'ממתינה לאישור', accepted: 'אושרה', declined: 'נדחתה', cancelled: 'בוטלה' }[o.status]
+  const closed = o.status === 'declined' || o.status === 'cancelled'
+  const steps = deal && [
+    ['💳 הסקאוט/ית שילם/ה', deal.scout_paid_at],
+    ['✅ הכישרון קיבל/ה את התשלום', deal.talent_paid_at],
+    ['🛠️ הכישרון אישר/ה ביצוע', deal.talent_done_at],
+    ['📦 הסקאוט/ית אישר/ה קבלה', deal.scout_received_at]
+  ]
   return (
-    <div className={`offer ${o.status}`}>
-      <div className="offer-head"><span className="badge">הצעת מחיר</span><span className="muted">{status}</span></div>
-      <div className="offer-title">{o.title}</div>
-      <div className="offer-price">₪{o.price_nis}</div>
-      {o.scheduled_for && <div className="muted">{fmtDate(o.scheduled_for)}</div>}
+    <div className={`offer${isTalent ? ' mine' : ''}`} style={closed ? { opacity: .55 } : undefined}>
+      <h4>{isTalent ? `ההצעה שלכם ל${first(other)}` : `הצעה מ${other}`}</h4>
+      <p className="big">{nis(o.price_nis)}</p>
+      <ul>
+        <li>{o.title}</li>
+        <li>{o.scheduled_for ? `מועד: ${fmtDate(o.scheduled_for)}` : 'מועד: נתאם בצ׳אט'}</li>
+      </ul>
+      <div className="osum">
+        <div className="kv"><span>מחיר</span><b>{nis(o.price_nis)}</b></div>
+        <div className="kv tot"><span>תשלום</span><b>ישירות לכישרון</b></div>
+      </div>
 
+      {o.status === 'declined' && <p className="pay">ההצעה נדחתה</p>}
+      {o.status === 'cancelled' && <p className="pay">ההצעה בוטלה</p>}
       {o.status === 'sent' && (isTalent
-        ? <div className="actions"><button className="link" onClick={onClose}>ביטול ההצעה</button></div>
-        : <div className="actions"><button className="cta small" onClick={onAccept}>אישור ההצעה</button><button className="ghost" onClick={onClose}>דחייה</button></div>)}
+        ? <><p className="pay">⏳ מחכה לאישור של {first(other)}</p><div className="row"><button className="btn ghost" onClick={onClose}>ביטול ההצעה</button></div></>
+        : <><div className="row"><button className="btn" onClick={onAccept} aria-label="אישור ההצעה">אישור</button><button className="btn ghost" onClick={onClose}>דחייה</button></div>
+          <p className="pay">אחרי האישור תקבלו את פרטי התשלום לכישרון</p></>)}
 
-      {deal && (
-        <div className="deal">
-          <div className="deal-title">אישור עסקה</div>
-          <ul className="steps">
-            <Step done={!!deal.scout_paid_at}>הסקאוט/ית סימן/ה ששילם/ה</Step>
-            <Step done={!!deal.talent_paid_at}>הכישרון אישר/ה שהתשלום התקבל</Step>
-            <Step done={!!deal.talent_done_at}>אישור ביצוע</Step>
-            <Step done={!!deal.scout_received_at}>אישור קבלה</Step>
-          </ul>
-
-          {!isTalent && !deal.scout_paid_at && (
-            <div className="pay">
-              <p className="muted">התשלום בבטא נעשה ישירות לכישרון, מחוץ לאפליקציה.</p>
-              {pay?.pay_link && <a className="cta small" href={pay.pay_link} target="_blank" rel="noopener noreferrer">לתשלום ₪{o.price_nis}</a>}
-              {pay?.bit_phone && <button className="ghost" onClick={copy}>{copied ? 'המספר הועתק' : `העתקת מספר לביט (${pay.bit_phone})`}</button>}
-              {!pay?.pay_link && !pay?.bit_phone && <p className="muted">הכישרון עוד לא הוסיף פרטי תשלום. אפשר לתאם בצ׳אט.</p>}
-              <button className="cta small" onClick={() => onPaid(deal)}>שילמתי</button>
-            </div>
-          )}
-          {isTalent && !deal.talent_paid_at && <button className="cta small" onClick={() => onPaid(deal)}>קיבלתי את התשלום</button>}
-          {isTalent && !deal.talent_done_at && <button className="ghost" onClick={() => onDone(deal)}>אישור ביצוע</button>}
-          {!isTalent && !deal.scout_received_at && <button className="ghost" onClick={() => onReceived(deal)}>קיבלתי את השירות</button>}
-          {!isTalent && deal.scout_received_at && !reviewed.has(deal.id) && <button className="link" onClick={() => onReview(deal)}>דירוג החוויה</button>}
+      {deal && <>
+        <div className="osum" aria-label="אישורי העסקה">
+          {steps.map(([t, done]) => <div key={t} className="kv"><span>{t}</span><b aria-label={done ? 'בוצע' : 'עוד לא'}>{done ? '✓' : '○'}</b></div>)}
         </div>
-      )}
+
+        {!isTalent && !deal.scout_paid_at && <div className="oopt">
+          {pay?.pay_link && <a className="btn" href={pay.pay_link} target="_blank" rel="noopener noreferrer">לתשלום {nis(o.price_nis)}</a>}
+          {pay?.bit_phone && <button className="btn soft" onClick={copy}>העתקת מספר לביט · <span dir="ltr">{pay.bit_phone}</span></button>}
+          {!pay?.pay_link && !pay?.bit_phone && <p className="hint" style={{ margin: 0 }}>הכישרון עוד לא הוסיף/ה פרטי תשלום. אפשר לתאם בצ׳אט.</p>}
+          <button className="btn ghost" onClick={() => onPaid(deal)}>שילמתי</button>
+          <p className="pay" style={{ marginTop: 0 }}>🔒 התשלום בבטא עובר ישירות לכישרון, מחוץ לאפליקציה</p>
+        </div>}
+        {isTalent && !deal.talent_paid_at && <div className="row"><button className="btn" onClick={() => onPaid(deal)}>קיבלתי את התשלום</button></div>}
+        {isTalent && !deal.talent_done_at && <div className="row"><button className="btn soft" onClick={() => onDone(deal)}>ביצעתי את השירות</button></div>}
+        {!isTalent && !deal.scout_received_at && <div className="row"><button className="btn soft" onClick={() => onReceived(deal)}>קיבלתי את השירות</button></div>}
+        {!isTalent && deal.scout_received_at && !reviewed.has(deal.id) && <div className="row"><button className="btn" onClick={() => onReview(deal)}>★ כתיבת ביקורת</button></div>}
+        {deal.scout_received_at && (isTalent || reviewed.has(deal.id)) && <p className="done">✓ העסקה הושלמה</p>}
+      </>}
     </div>
   )
 }
 
-const Step = ({ done, children }) => <li className={done ? 'done' : ''}><span aria-hidden="true">{done ? '✓' : '○'}</span> {children}<span className="sr-only">{done ? ' (בוצע)' : ' (עוד לא)'}</span></li>
-
-function OfferForm({ me, onSend, onCancel }) {
+function OfferSheet({ me, other, onSend, onClose }) {
   const [items, setItems] = useState([])
   const [f, setF] = useState({ item_id: '', title: '', price: '', when: '' })
+  const [busy, setBusy] = useState(false)
   useEffect(() => { api.myItems(me.id).then(setItems).catch(() => {}) }, [me.id])
   const pick = e => {
     const it = items.find(i => i.id === e.target.value)
     setF({ ...f, item_id: e.target.value, title: it?.title || f.title, price: it?.price_nis ?? f.price })
   }
+  const submit = async e => {
+    e.preventDefault(); setBusy(true)
+    try { await onSend({ ...f, when: f.when ? new Date(f.when).toISOString() : null }) } finally { setBusy(false) }
+  }
   return (
-    <form className="card form offer-form" onSubmit={e => { e.preventDefault(); onSend({ ...f, when: f.when ? new Date(f.when).toISOString() : null }) }}>
-      <strong>הצעת מחיר</strong>
-      {items.length > 0 && <label>מהקטלוג
-        <select value={f.item_id} onChange={pick}><option value="">בלי פריט</option>{items.map(i => <option key={i.id} value={i.id}>{i.title}</option>)}</select>
-      </label>}
-      <label>מה כלול<input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required /></label>
-      <label>מחיר (₪)<input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
-      <label>מועד (לא חובה)<input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
-      <div className="actions"><button className="cta small">שליחת ההצעה</button><button type="button" className="link" onClick={onCancel}>ביטול</button></div>
-    </form>
+    <Sheet onClose={onClose} labelledBy="of-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="shead"><div className="tx"><b id="of-t">הצעת מחיר ל{first(other)}</b><small style={{ display: 'block' }}>אחרי שיאשר/תאשר, יופיעו פרטי התשלום שלכם בכרטיס.</small></div>
+        <button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
+      <form className="sbody" onSubmit={submit}>
+        {items.length > 0 && <label className="field"><span>מהקטלוג</span>
+          <select value={f.item_id} onChange={pick}><option value="">בלי פריט מהקטלוג</option>{items.map(i => <option key={i.id} value={i.id}>{i.title} · {nis(i.price_nis)}</option>)}</select>
+        </label>}
+        <label className="field"><span>מה כלול?</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור של שעה" /></label>
+        <div className="row2">
+          <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
+          <label className="field"><span>מועד (לא חובה)</span><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
+        </div>
+        <button className="btn big" disabled={busy || !f.title.trim() || f.price === ''}>שליחת ההצעה</button>
+      </form>
+    </Sheet>
   )
 }

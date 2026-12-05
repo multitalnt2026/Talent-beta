@@ -1,54 +1,98 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Route, Routes, useLocation, useNavigate, matchPath } from 'react-router-dom'
 import { useAuth } from './lib/auth.jsx'
 import { DEMO } from './lib/api.js'
-import { Icon } from './components/Icon.jsx'
-import Feed from './screens/Feed.jsx'
-import TalentPage from './screens/TalentPage.jsx'
-import Join from './screens/Join.jsx'
+import { Svg, useToast } from './lib/ui.jsx'
+import { useMarks } from './lib/marks.jsx'
+import Gate from './screens/Gate.jsx'
+import Home from './screens/Home.jsx'
+import Det from './screens/Det.jsx'
 import Me from './screens/Me.jsx'
 import Admin from './screens/Admin.jsx'
-import Building from './screens/Building.jsx'
+import Reels from './screens/Reels.jsx'
 import ChatList from './screens/ChatList.jsx'
 import ChatThread from './screens/ChatThread.jsx'
+import { SearchSheet, FavSheet, MapSheet } from './screens/Sheets.jsx'
 
-const TABS = [
-  { to: '/', label: 'גילוי', icon: 'home' },
-  { to: '/map', label: 'מפה', icon: 'map' },
-  { to: '/chat', label: 'צ׳אט', icon: 'chat' },
-  { to: '/me', label: 'אני', icon: 'user' }
-]
+const PEEK = 'talent-peek'
+const peeking = () => { try { return sessionStorage.getItem(PEEK) === '1' } catch { return false } }
+
+// Which prototype view is on screen (drives #app[data-view] styling)
+function viewOf(path) {
+  if (matchPath('/chat/:id', path)) return 'chat'
+  if (path.startsWith('/chat')) return 'chats'
+  if (path.startsWith('/reels')) return 'reels'
+  if (path.startsWith('/me') || path.startsWith('/admin')) return 'mine'
+  return 'home'
+}
 
 export default function App() {
   const { me } = useAuth()
   const loc = useLocation()
-  const fullScreen = loc.pathname.startsWith('/join') || loc.pathname.startsWith('/chat/')
-  if (me === undefined) return <div className="splash" aria-busy="true"><div className="logo big">טאלנט</div></div>
-  // Signed in but profile not finished → finish sign-up first
-  const needsProfile = me && !me.role
+  const nav = useNavigate()
+  const toast = useToast()
+  const marks = useMarks()
+  const [peek, setPeek] = useState(peeking)
+  const [sheet, setSheet] = useState(null) // search | fav | map
+
+  useEffect(() => { if (me?.role) { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } } }, [me?.role])
+
+  if (me === undefined) return (
+    <div id="app" data-view="home" aria-busy="true">
+      <div className="gate"><div className="gs on" style={{ justifyContent: 'center', alignItems: 'center' }}><p className="logo" style={{ fontSize: '2.3rem' }}>Talent<i /></p></div></div>
+    </div>
+  )
+
+  const needsProfile = !!me && !me.role
+  const showGate = needsProfile || loc.pathname.startsWith('/join') || (!me && !peek)
+  const view = viewOf(loc.pathname)
+  const guest = !me?.role
+
+  const startPeek = () => { try { sessionStorage.setItem(PEEK, '1') } catch { /* ignore */ } setPeek(true); nav('/') }
+  // Guests who try to like / save / message are sent to sign-up
+  const needJoin = why => { toast(why); nav('/join') }
+
+  const go = (to, v) => () => { if (v === 'chats' && guest) return needJoin('כדי לדבר עם כישרונות, נרשמים עם קוד הזמנה'); nav(to) }
+
   return (
-    <div className="app">
-      {DEMO && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
-      <main className="main">
-        <Routes>
-          <Route path="/" element={needsProfile ? <Join /> : <Feed />} />
-          <Route path="/t/:id" element={<TalentPage />} />
-          <Route path="/map" element={<Building title="מפה" text="מפת הכישרונות לפי יישוב. בשלב הבנייה הבא." />} />
-          <Route path="/chat" element={needsProfile ? <Join /> : <ChatList />} />
-          <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Join />} />
-          <Route path="/join/*" element={<Join />} />
-          <Route path="/me" element={needsProfile ? <Join /> : <Me />} />
-          <Route path="/admin" element={<Admin />} />
-        </Routes>
-      </main>
-      {!fullScreen && (
-        <nav className="tabbar" aria-label="ניווט ראשי">
-          {TABS.map(t => (
-            <NavLink key={t.to} to={t.to} end={t.to === '/'} className="tab">
-              <Icon name={t.icon} /><span>{t.label}</span>
-            </NavLink>
-          ))}
+    <div id="app" data-view={view} data-role={me?.role === 'talent' ? 'talent' : 'scout'}>
+      {DEMO && !showGate && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
+
+      {!showGate && <>
+        <button className="fab" id="f-search" aria-label="חיפוש" title="חיפוש" onClick={() => setSheet('search')}><Svg name="search" /></button>
+        <button className="fab" id="f-bot" aria-label="העוזר החכם של טאלנט: בקרוב" title="העוזר החכם" onClick={() => toast('🤖 העוזר החכם של טאלנט יגיע בקרוב')}><Svg name="spark" /></button>
+        <button className="fab" id="f-fav" aria-label="מועדפים" title="מועדפים" onClick={() => guest ? needJoin('כדי לשמור למועדפים, נרשמים עם קוד הזמנה') : setSheet('fav')}>
+          <Svg name="book" />{marks.saves.size > 0 && <span className="cnt" id="fav-n">{marks.saves.size}</span>}
+        </button>
+        <button className="fab" id="f-map" aria-label="מפה לפי יישוב" title="מפה" onClick={() => setSheet('map')}><Svg name="map" /></button>
+      </>}
+
+      <Routes>
+        <Route path="/" element={<Home onNeedJoin={needJoin} />} />
+        <Route path="/t/:id" element={<><Home onNeedJoin={needJoin} /><Det onNeedJoin={needJoin} /></>} />
+        <Route path="/chat" element={<ChatList />} />
+        <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Home onNeedJoin={needJoin} />} />
+        <Route path="/reels" element={<Reels />} />
+        <Route path="/me" element={<Me onNeedJoin={needJoin} />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="*" element={<Home onNeedJoin={needJoin} />} />
+      </Routes>
+
+      {!showGate && (
+        <nav className="nav" id="nav" aria-label="ניווט ראשי">
+          <button id="n-home" aria-current={view === 'home' ? 'page' : undefined} onClick={go('/')}><Svg name="compass" />גילוי</button>
+          <button id="n-chats" aria-current={view === 'chats' ? 'page' : undefined} onClick={go('/chat', 'chats')}><Svg name="chat" />צ׳אטים</button>
+          <button className="plus" id="n-post" aria-label="עריכת הכישרון שלי" onClick={() => nav('/me', { state: { edit: Date.now() } })}><Svg name="plus" /></button>
+          <button id="n-reels" aria-current={view === 'reels' ? 'page' : undefined} onClick={go('/reels')}><Svg name="play" />רילס</button>
+          <button id="n-mine" aria-current={view === 'mine' ? 'page' : undefined} onClick={go('/me')}><Svg name="user" />הפרופיל שלי</button>
         </nav>
       )}
+
+      {sheet === 'search' && <SearchSheet onClose={() => setSheet(null)} />}
+      {sheet === 'fav' && <FavSheet onClose={() => setSheet(null)} />}
+      {sheet === 'map' && <MapSheet onClose={() => setSheet(null)} />}
+
+      {showGate && <Gate onPeek={startPeek} />}
     </div>
   )
 }

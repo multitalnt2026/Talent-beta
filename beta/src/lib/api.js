@@ -52,6 +52,7 @@ function supabaseApi() {
     async redeem(code, f) {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
     },
+    async saveProfile(id, f) { ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement }).eq('id', id)) },
     async saveTalent(id, f) {
       ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: !!f.shabbat }).eq('id', id))
       ok(await sb.from('talents').update({ category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm || null, availability: f.availability }).eq('id', id))
@@ -59,14 +60,28 @@ function supabaseApi() {
     async talents(cat) {
       let q = sb.from('talent_cards').select('*').order('display_name')
       if (cat) q = q.eq('category_id', cat)
-      return ok(await q)
+      const list = ok(await q)
+      if (!list.length) return list
+      const items = ok(await sb.from('catalog_items').select('talent_id, price_nis, unit').in('talent_id', list.map(t => t.id)).eq('active', true))
+      return list.map(t => withPrice(t, items.filter(i => i.talent_id === t.id)))
     },
     async talent(id) {
       const t = ok(await sb.from('talent_cards').select('*').eq('id', id).maybeSingle())
       if (!t) return null
       t.items = ok(await sb.from('catalog_items').select('*').eq('talent_id', id).eq('active', true).order('created_at'))
       t.reviews = ok(await sb.from('reviews').select('rating, body, created_at').eq('talent_id', id).order('created_at', { ascending: false }))
-      return t
+      return withPrice(t, t.items)
+    },
+    // likes + saves (both roles can mark a talent)
+    async marks() {
+      const s = await this.session(); if (!s) return { likes: new Set(), saves: new Set() }
+      const [l, v] = await Promise.all([sb.from('likes').select('talent_id'), sb.from('saves').select('talent_id')])
+      return { likes: new Set(ok(l).map(r => r.talent_id)), saves: new Set(ok(v).map(r => r.talent_id)) }
+    },
+    async setMark(kind, talentId, on) {
+      const uid = (await this.session()).user.id
+      if (on) ok(await sb.from(kind).upsert({ scout_id: uid, talent_id: talentId }, { ignoreDuplicates: true }))
+      else ok(await sb.from(kind).delete().eq('scout_id', uid).eq('talent_id', talentId))
     },
     async pending() {
       return ok(await sb.from('talents').select('id, category_id, headline, created_at, profiles(display_name, settlement)').eq('status', 'pending').order('created_at'))
@@ -124,6 +139,11 @@ function supabaseApi() {
   }
 }
 const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
+// "החל מ־₪X": the cheapest active catalog item
+function withPrice(t, items) {
+  const m = (items || []).filter(i => i.price_nis != null).sort((a, b) => a.price_nis - b.price_nis)[0]
+  return { ...t, min_price: m ? m.price_nis : null, min_unit: m?.unit || null }
+}
 
 // ───────────── Demo backend ─────────────
 function demoApi() {
@@ -139,7 +159,7 @@ function demoApi() {
       T('t5', 'שירה פרץ', 'מושב נהלל', 'activity', 'הפעלות ימי הולדת לילדים', [{ id: 'i6', title: 'הפעלה של שעתיים', price_nis: 700, unit: 'לאירוע' }], null)
     ],
     pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
-    me: null, phone: null,
+    me: null, phone: null, likes: new Set(), saves: new Set(),
     convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
   const subs = {}
@@ -166,9 +186,12 @@ function demoApi() {
       }
       persist(); return wait(role)
     },
+    async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); persist(); return wait() },
     async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability }); persist(); return wait() },
-    async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat)) },
-    async talent(id) { return wait(db.talents.find(t => t.id === id) || null) },
+    async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPrice(t, t.items))) },
+    async talent(id) { const t = db.talents.find(t => t.id === id); return wait(t ? withPrice(t, t.items) : null) },
+    async marks() { return wait({ likes: new Set(db.likes), saves: new Set(db.saves) }, 50) },
+    async setMark(kind, talentId, on) { const s = db[kind]; on ? s.add(talentId) : s.delete(talentId); return wait(null, 50) },
     async pending() { return wait(db.pending) },
     async setStatus(id) { db.pending = db.pending.filter(p => p.id !== id); return wait() },
     async report() { return wait() },

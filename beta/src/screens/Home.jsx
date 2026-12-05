@@ -1,0 +1,66 @@
+import { useMemo, useState } from 'react'
+import { CATEGORIES } from '../lib/api.js'
+import { catEmoji } from '../lib/ui.jsx'
+import { useAuth } from '../lib/auth.jsx'
+import { useMarks } from '../lib/marks.jsx'
+import { useTalents } from '../lib/talents.js'
+import TalentCard from '../components/TalentCard.jsx'
+
+const R = [1.3, 1.25, 1.35, 1.2, 1.3, 1.4]
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'
+}
+
+export default function Home({ onNeedJoin }) {
+  const { me } = useAuth()
+  const marks = useMarks()
+  const { list, err } = useTalents()
+  const [cat, setCat] = useState(null) // null = all, 'near' = my settlement
+  const first = me?.display_name?.split(' ')[0]
+
+  const shown = useMemo(() => {
+    if (!list) return null
+    let l = list
+    if (cat === 'near') l = l.filter(t => t.settlement && t.settlement === me?.settlement)
+    else if (cat) l = l.filter(t => t.category_id === cat)
+    // Talents in categories you liked come first
+    const likedCats = new Set(list.filter(t => marks.likes.has(t.id)).map(t => t.category_id))
+    return [...l].sort((a, b) => likedCats.has(b.category_id) - likedCats.has(a.category_id))
+  }, [list, cat, me?.settlement, marks.likes])
+  const top = useMemo(() => (list || []).filter(t => t.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count).slice(0, 8), [list])
+
+  return (
+    <section id="home" className="view on" aria-label="גילוי">
+      <div className="scroll hide-sb">
+        <header className="hero">
+          <div className="r1"><h1 className="logo">Talent<i /></h1></div>
+          <p className="tagline">בטאלנט לא מחפשים עסקים, מחפשים אנשים מוכשרים.</p>
+          <div className="r2"><p className="hello" id="hello">{greeting()}{first ? `, ${first}` : ''} 👋</p><p className="h1">מה בא לכם לגלות היום?</p></div>
+        </header>
+
+        <div className="chips hide-sb" id="chips" role="group" aria-label="סינון לפי קטגוריה">
+          {me?.settlement && <button className="chip" aria-pressed={cat === 'near'} onClick={() => setCat('near')}>📍 ב{me.settlement}</button>}
+          <button className="chip" aria-pressed={!cat} onClick={() => setCat(null)}>הכל</button>
+          {CATEGORIES.map(c => <button key={c.id} className="chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{catEmoji(c.id)} {c.name}</button>)}
+        </div>
+
+        {err && <p className="empty" role="alert">לא הצלחנו לטעון כישרונות. {err}</p>}
+        {!list && !err && <p className="empty" aria-busy="true">טוען כישרונות…</p>}
+
+        {!cat && top.length > 0 && <>
+          <div className="sec"><h2>נבחרים השבוע</h2><span>הדירוג הכי גבוה</span></div>
+          <div className="rail hide-sb" id="rail">{top.map(t => <TalentCard key={t.id} t={t} kind="card" onNeedJoin={onNeedJoin} />)}</div>
+        </>}
+
+        {shown && <>
+          <div className="sec"><h2>בשבילכם</h2><span id="fcount">{marks.likes.size ? `מותאם ל־${marks.likes.size} לייקים שלכם` : `${shown.length} כישרונות`}</span></div>
+          {shown.length === 0
+            ? <p className="empty">{cat === 'near' ? 'עוד אין כישרונות ביישוב שלכם. הבטא רק מתחילה.' : 'עוד אין כישרונות בקטגוריה הזו. הבטא רק מתחילה.'}</p>
+            : <div className="feed" id="feed">{shown.map((t, i) => <TalentCard key={t.id} t={t} r={R[i % R.length]} onNeedJoin={onNeedJoin} />)}</div>}
+        </>}
+      </div>
+    </section>
+  )
+}
