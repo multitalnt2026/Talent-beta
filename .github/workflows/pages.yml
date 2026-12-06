@@ -1,0 +1,41 @@
+# Publishes the beta app and the admin site to GitHub Pages on every push to talentbeta-app.
+#   beta app:   https://multitalnt2026.github.io/Talent-beta/
+#   admin site: https://multitalnt2026.github.io/Talent-beta/admin/
+# The Supabase key here is the public "publishable" key (safe in the browser). Never put the service_role key here.
+name: Publish to GitHub Pages
+on:
+  push:
+    branches: [talentbeta-app]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: beta
+    env:
+      VITE_SUPABASE_URL: https://kmauhllhzmjkiqhnesxj.supabase.co
+      VITE_SUPABASE_ANON_KEY: sb_publishable_ArWNNArLLLWvPcOEH_yY1A_m5j51Rue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: beta/package-lock.json
+      - run: npm ci
+      - run: npx vite build --base=/Talent-beta/
+      - run: npx vite build -c vite.admin.config.js --base=/Talent-beta/admin/
+      - name: Put the admin site under /admin
+        run: rm -rf dist/admin && cp -r dist-admin dist/admin && touch dist/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: beta/dist
+          publish_branch: gh-pages
+          force_orphan: true

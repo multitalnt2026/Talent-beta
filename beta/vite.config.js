@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // the admin site lives under /admin on GitHub Pages: the app's offline cache must not answer for it
+      workbox: { navigateFallbackDenylist: [/\/admin(\/|$)/] },
       includeAssets: ['talent-apple-180.png', 'talent-favicon-64.png'],
       manifest: {
         name: 'טאלנט',
@@ -14,8 +16,8 @@ export default defineConfig({
         description: 'כישרונות מהקהילה, קרוב לבית',
         lang: 'he',
         dir: 'rtl',
-        start_url: '/',
-        scope: '/',
+        start_url: './',
+        scope: './',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#FFFFFF',
