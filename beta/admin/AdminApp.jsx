@@ -7,7 +7,8 @@ const RSTATUS = { open: 'פתוח', handled: 'טופל', dismissed: 'נדחה' }
 const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'רילס / סטורי', review: 'ביקורת', conversation: 'שיחה' }
 const ACTION = {
   talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
-  report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי'
+  report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי',
+  admin_signed_in: 'נכנס/ה לממשק הניהול'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const url = p => p ? api.mediaUrl(p) : null
@@ -32,7 +33,14 @@ function useToast() {
 
 export default function AdminApp() {
   const [me, setMe] = useState(undefined)
-  const refresh = useCallback(() => api.me().then(setMe).catch(() => setMe(null)), [])
+  const [mfa, setMfa] = useState(null) // { level: 'aal1' | 'aal2', factor } for admins
+  const refresh = useCallback(async () => {
+    try {
+      const m = await api.me()
+      setMfa(m?.is_admin ? await api.mfaStatus() : null)
+      setMe(m)
+    } catch { setMe(null) }
+  }, [])
   useEffect(() => { refresh(); const s = api.onAuth(refresh); return () => s?.unsubscribe?.() }, [refresh])
   if (me === undefined) return <div className="login"><p className="logo">Talent<i /></p></div>
   if (!me) return <Login onDone={refresh} />
@@ -44,7 +52,73 @@ export default function AdminApp() {
       <button className="btn ghost" onClick={() => api.signOut().then(refresh)}>התנתקות</button>
     </div></div>
   )
-  return <Shell me={me} onSignOut={() => api.signOut().then(refresh)} />
+  const signOut = () => api.signOut().then(refresh)
+  if (mfa?.level !== 'aal2') return <SecondStep factor={mfa?.factor} onDone={refresh} onSignOut={signOut} />
+  return <Shell me={me} onSignOut={signOut} />
+}
+
+// Step 2 of 2: a code from an authenticator app. The first visit sets the app up (QR code).
+let setupStarted = false
+function SecondStep({ factor, onDone, onSignOut }) {
+  const [setup, setSetup] = useState(null) // { id, qr, secret, uri } while setting up
+  const [code, setCode] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (factor || setupStarted) return
+    setupStarted = true
+    api.mfaEnroll().then(setSetup).catch(x => setErr(x.message)).finally(() => { setupStarted = false })
+  }, [factor])
+  const id = factor?.id || setup?.id
+  const verify = async e => {
+    e.preventDefault(); if (!id || code.length !== 6) return
+    setErr(''); setBusy(true)
+    try { await api.mfaVerify(id, code); await api.adminSignedIn().catch(() => {}); await onDone() } catch (x) { setErr(x.message); setCode('') } finally { setBusy(false) }
+  }
+  const copy = () => navigator.clipboard?.writeText(setup.secret).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
+  const codeField = <>
+    <label className="field">קוד מאפליקציית האימות<input inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus={!!factor} /></label>
+    {err && <p className="err" role="alert">{err}</p>}
+    <button className="btn" disabled={busy || !id || code.length !== 6}>{busy ? 'בודק…' : factor ? 'כניסה' : 'סיום והפעלה'}</button>
+  </>
+  return (
+    <div className="login">
+      <form onSubmit={verify} className={factor ? '' : 'wide'}>
+        <p className="logo">Talent<i /><small>ניהול</small></p>
+        <p className="step">שלב 2 מתוך 2</p>
+        {factor ? <>
+          <h1>קוד מאפליקציית האימות</h1>
+          <p>פתחו את אפליקציית האימות בטלפון והקלידו את 6 הספרות שמופיעות ליד <b>Talent Admin</b>. הקוד מתחלף כל 30 שניות.</p>
+          {codeField}
+          <p className="muted small">איבדתם את הטלפון או מחקתם את האפליקציה? בקשו ממנהל אחר לאפס לכם את ההזדהות הדו־שלבית, ותגדירו אותה מחדש.</p>
+        </> : <>
+          <h1>הפעלת הזדהות דו־שלבית</h1>
+          <p>ממשק הניהול דורש, חוץ מהקוד ב־SMS, גם קוד מאפליקציית אימות. מגדירים פעם אחת, וזה לוקח דקה.</p>
+          <ol className="steps">
+            <li><b>מתקינים אפליקציית אימות</b> בטלפון, למשל Google Authenticator או Microsoft Authenticator.</li>
+            <li>
+              <b>מוסיפים את Talent Admin לאפליקציה.</b> במחשב: סורקים את הקוד עם האפליקציה. בטלפון: לוחצים על הכפתור, או מעתיקים את המפתח ומדביקים באפליקציה.
+              {!setup && !err && <p className="muted" aria-busy="true">מכין קוד…</p>}
+              {setup && <div className="qr-box">
+                <img src={setup.qr} alt="קוד QR להוספת Talent Admin לאפליקציית האימות" width="180" height="180" />
+                <div className="qr-side">
+                  <a className="btn ghost sm" style={{ textDecoration: "none" }} href={setup.uri}>פתיחה באפליקציית האימות</a>
+                  <span className="muted small">או הקלדה ידנית של המפתח:</span>
+                  <code dir="ltr" className="secret">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
+                  <button type="button" className="linkb" onClick={copy}>{copied ? 'הועתק ✓' : 'העתקת המפתח'}</button>
+                </div>
+              </div>}
+            </li>
+            <li><b>מקלידים כאן את הקוד</b> שהאפליקציה מציגה.</li>
+          </ol>
+          {codeField}
+        </>}
+        {DEMO && <p className="muted small">מצב דמו: הקוד הוא 123456.</p>}
+        <button type="button" className="linkb" onClick={onSignOut}>התנתקות</button>
+      </form>
+    </div>
+  )
 }
 
 function Login({ onDone }) {
@@ -69,6 +143,7 @@ function Login({ onDone }) {
       {step === 'phone' ? (
         <form onSubmit={send}>
           <p className="logo">Talent<i /><small>ניהול</small></p>
+          <p className="step">שלב 1 מתוך 2</p>
           <h1>כניסת מנהלים</h1>
           <p>אותו מספר טלפון שאיתו נכנסים לבטא. נשלח קוד ב־SMS.</p>
           <label className="field">מספר טלפון<input type="tel" inputMode="tel" dir="ltr" autoComplete="tel-national" placeholder="050-123-4567" value={phone} onChange={e => setPhone(e.target.value)} autoFocus /></label>
@@ -252,7 +327,7 @@ function Log({ log, talents }) {
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
       <div className="tbl-wrap"><table>
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num">{when(a.at)}</td><td>{a.admin_name}</td><td>{ACTION[a.action] || a.action}</td><td>{a.target_type === 'talent' ? names.get(a.target_id) || '—' : TARGET[a.target_type] || a.target_type}</td><td className="muted">{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num">{when(a.at)}</td><td>{a.admin_name}</td><td>{ACTION[a.action] || a.action}</td><td>{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : TARGET[a.target_type] || a.target_type}</td><td className="muted">{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>

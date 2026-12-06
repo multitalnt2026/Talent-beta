@@ -120,6 +120,25 @@ function supabaseApi() {
     async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
     async adminCatalog(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
     async adminPosts(id) { return ok(await sb.from('media_posts').select('*').eq('talent_id', id).order('created_at', { ascending: false })) },
+    // ── two-step sign-in for admins: SMS code, then a code from an authenticator app (Supabase MFA).
+    // The database gives admin powers only to a session that passed both steps ("aal2").
+    async mfaStatus() {
+      const a = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
+      const f = ok(await sb.auth.mfa.listFactors())
+      return { level: a.currentLevel, factor: (f.totp || []).find(x => x.status === 'verified') || null }
+    },
+    async mfaEnroll() {
+      // a half-finished setup from an earlier visit is replaced by a new one
+      const f = ok(await sb.auth.mfa.listFactors())
+      for (const x of (f.all || []).filter(x => x.factor_type === 'totp' && x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id })
+      const e = ok(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Talent Admin', issuer: 'Talent Admin' }))
+      return { id: e.id, qr: e.totp.qr_code, secret: e.totp.secret, uri: e.totp.uri }
+    },
+    async mfaVerify(factorId, code) {
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code })
+      if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'הקוד לא נכון או שעבר הזמן שלו. הקלידו את הקוד שמופיע עכשיו באפליקציה.' : error.message)
+    },
+    async adminSignedIn() { ok(await sb.rpc('admin_signed_in')) },
     async report(reporterId, targetType, targetId, reason, details) {
       ok(await sb.from('reports').insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason, details }))
     },
@@ -186,6 +205,18 @@ function withPrice(t, items) {
 }
 
 // ───────────── Demo backend ─────────────
+// demo only: a QR-like picture (not scannable) for the two-step setup screen
+function demoQr() {
+  const n = 25, c = []
+  const finder = (x, y) => c.push(`<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)
+    if (!inFinder && ((x * 7 + y * 13 + x * y) % 5 < 2)) c.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`)
+  }
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7)
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/>${c.join('')}</svg>`)
+}
+
 function demoApi() {
   // ADMIN = an admin who starts as a scout; SHADOW = the admin demo account, starts as a talent
   const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
@@ -278,6 +309,17 @@ function demoApi() {
     async adminRemovePost(id, note) { db.posts = db.posts.filter(p => p.id !== id); db.log.unshift({ id: Date.now(), action: 'post_removed', target_type: 'media', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async adminCatalog(id) { return wait(db.talents.find(t => t.id === id)?.items || []) },
     async adminPosts(id) { return wait(db.posts.filter(p => p.talent_id === id)) },
+    // two-step sign-in (demo): the authenticator code is 123456
+    async mfaStatus() { return wait({ level: db.me?.mfa?.level || 'aal1', factor: db.me?.mfa?.factor || null }) },
+    async mfaEnroll() {
+      const secret = 'JBSWY3DPEHPK3PXP'
+      return wait({ id: 'demo-factor', qr: demoQr(), secret, uri: `otpauth://totp/Talent%20Admin:demo?secret=${secret}&issuer=Talent%20Admin` })
+    },
+    async mfaVerify(factorId, code) {
+      if (code !== '123456') throw new Error('הקוד לא נכון. בדמו הקוד הוא 123456')
+      db.me.mfa = { level: 'aal2', factor: { id: factorId } }; persist(); fire(); return wait()
+    },
+    async adminSignedIn() { db.log.unshift({ id: Date.now(), action: 'admin_signed_in', target_type: 'admin', target_id: null, note: null, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async report() { return wait() },
     async deleteAccount() { db.me = null; persist(); fire() },
     async signOut() { db.me = null; persist(); fire() },
