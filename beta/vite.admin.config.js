@@ -9,7 +9,7 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 export default defineConfig({
   root: resolve(here, 'admin'),
   envDir: here,
-  publicDir: resolve(here, 'public'),
+  publicDir: resolve(here, 'admin/public'), // its own home-screen icon
   plugins: [react()],
   build: { outDir: resolve(here, 'dist-admin'), emptyOutDir: true },
   server: { port: 5174 },
