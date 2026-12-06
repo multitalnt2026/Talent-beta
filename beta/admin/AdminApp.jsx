@@ -166,7 +166,8 @@ function Login({ onDone }) {
   )
 }
 
-const TABS = [['pending', '⏳ ממתינים לאישור'], ['talents', '✨ כל הכישרונות'], ['reports', '🚩 דיווחים'], ['stats', '📊 מספרים'], ['log', '🗒️ יומן פעולות']]
+// [key, icon, label, short label for the phone tab bar]
+const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
 
 function Shell({ me, onSignOut }) {
   const [tab, setTab] = useState(() => (location.hash.slice(1) in Object.fromEntries(TABS)) ? location.hash.slice(1) : 'pending')
@@ -185,20 +186,28 @@ function Shell({ me, onSignOut }) {
   const openReports = (reports || []).filter(r => r.status === 'open')
   const act = async (fn, done) => { try { await fn(); toast(done); await load() } catch (x) { toast(x.message) } }
   const ctx = { me, talents, reports, stats, log, act, toast, openTalent: setOpen }
+  const badge = k => k === 'pending' ? pending.length : k === 'reports' ? openReports.length : 0
+  const go = k => { setTab(k); scrollTo(0, 0) }
 
   return <>
     <div className="shell">
       <aside className="side">
         <p className="logo">Talent<i /><small>ניהול</small></p>
         <nav aria-label="ממשק ניהול">
-          {TABS.map(([k, l]) => (
+          {TABS.map(([k, ic, l]) => (
             <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
-              {l}{k === 'pending' && pending.length > 0 && <span className="n">{pending.length}</span>}{k === 'reports' && openReports.length > 0 && <span className="n">{openReports.length}</span>}
+              {ic} {l}{badge(k) > 0 && <span className="n">{badge(k)}</span>}
             </button>
           ))}
         </nav>
         <div className="who"><span>מחובר/ת בתור</span><b>{me.display_name || 'מנהל/ת'}{me.is_demo ? ' (חשבון הצל)' : ''}</b><button className="linkb" style={{ justifySelf: 'start', padding: 0 }} onClick={onSignOut}>התנתקות</button></div>
       </aside>
+      {/* phone: a top bar with sign-out, and a tab bar at the bottom like the app */}
+      <header className="mtop">
+        <p className="logo">Talent<i /><small>ניהול</small></p>
+        <span className="who-m">{me.display_name || 'מנהל/ת'}</span>
+        <button className="btn ghost sm" onClick={onSignOut}>התנתקות</button>
+      </header>
       <main>
         {DEMO && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
         {tab === 'pending' && <Pending list={pending} loading={!talents} {...ctx} />}
@@ -208,6 +217,15 @@ function Shell({ me, onSignOut }) {
         {tab === 'log' && <Log {...ctx} />}
       </main>
     </div>
+    <nav className="mtabs" aria-label="ממשק ניהול">
+      {TABS.map(([k, ic, , short]) => (
+        <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
+          <span className="ic" aria-hidden="true">{ic}{badge(k) > 0 && <span className="n">{badge(k)}</span>}</span>
+          <span>{short}</span>
+          {badge(k) > 0 && <span className="sr">{badge(k)} חדשים</span>}
+        </button>
+      ))}
+    </nav>
     {open && <TalentDrawer id={open} t={(talents || []).find(t => t.id === open)} onClose={() => setOpen(null)} {...ctx} />}
     {msg && <div id="toast" role="status">{msg}</div>}
   </>
@@ -252,17 +270,17 @@ function Talents({ talents, openTalent }) {
       {[['all', 'הכל'], ...Object.entries(STATUS)].map(([k, l]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{l}</button>)}
     </div>
     {!talents ? <p className="empty" aria-busy="true">טוען…</p> : (
-      <div className="tbl-wrap"><table>
+      <div className="tbl-wrap"><table className="cards">
         <thead><tr><th>כישרון</th><th>יישוב</th><th>קטגוריה</th><th>סטטוס</th><th>תמונה</th><th className="num">קטלוג</th><th className="num">רילס/סטורי</th><th>אושר ע״י</th></tr></thead>
         <tbody>{list.map(t => (
           <tr key={t.id} className="click" tabIndex={0} onClick={() => openTalent(t.id)} onKeyDown={e => e.key === 'Enter' && openTalent(t.id)}>
-            <td><b>{t.display_name}</b>{t.is_admin && <span className="pill" style={{ marginInlineStart: '.4rem' }}>{t.is_demo ? '🎭 צל' : '🛡️ מנהל/ת'}</span>}<div className="muted" style={{ fontSize: '.85rem' }}>{t.headline}</div></td>
-            <td>{t.settlement}</td>
-            <td>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : '—'}</td>
-            <td><span className={`pill ${t.status}`}>{STATUS[t.status]}</span></td>
-            <td>{hasPhoto(t) ? '✓' : <span style={{ color: 'var(--warn)' }}>חסרה</span>}</td>
-            <td className="num">{t.items}</td><td className="num">{t.posts}</td>
-            <td className="muted">{t.approved_by_name || '—'}</td>
+            <td className="lead"><b>{t.display_name}</b>{t.is_admin && <span className="pill" style={{ marginInlineStart: '.4rem' }}>{t.is_demo ? '🎭 צל' : '🛡️ מנהל/ת'}</span>}<div className="muted" style={{ fontSize: '.85rem' }}>{t.headline}</div></td>
+            <td data-l="יישוב">{t.settlement}</td>
+            <td data-l="קטגוריה">{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : '—'}</td>
+            <td data-l="סטטוס"><span className={`pill ${t.status}`}>{STATUS[t.status]}</span></td>
+            <td data-l="תמונה">{hasPhoto(t) ? '✓' : <span style={{ color: 'var(--warn)' }}>חסרה</span>}</td>
+            <td data-l="קטלוג" className="num">{t.items}</td><td data-l="רילס/סטורי" className="num">{t.posts}</td>
+            <td data-l="אושר ע״י" className="muted">{t.approved_by_name || '—'}</td>
           </tr>
         ))}</tbody>
       </table>{!list.length && <p className="empty">אין כישרונות שמתאימים לחיפוש.</p>}</div>
@@ -325,9 +343,9 @@ function Log({ log, talents }) {
   return <>
     <div className="ph"><div><h2>יומן פעולות</h2><p>מי עשה מה בממשק הניהול. 200 הפעולות האחרונות.</p></div></div>
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
-      <div className="tbl-wrap"><table>
+      <div className="tbl-wrap"><table className="cards log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num">{when(a.at)}</td><td>{a.admin_name}</td><td>{ACTION[a.action] || a.action}</td><td>{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : TARGET[a.target_type] || a.target_type}</td><td className="muted">{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>
