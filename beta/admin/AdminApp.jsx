@@ -37,18 +37,18 @@ export default function AdminApp() {
   const refresh = useCallback(async () => {
     try {
       const m = await api.me()
-      setMfa(m?.is_admin ? await api.mfaStatus() : null)
+      setMfa(m?.is_admin && !m.is_demo ? await api.mfaStatus() : null)
       setMe(m)
     } catch { setMe(null) }
   }, [])
   useEffect(() => { refresh(); const s = api.onAuth(refresh); return () => s?.unsubscribe?.() }, [refresh])
   if (me === undefined) return <div className="login"><p className="logo">Talent<i /></p></div>
   if (!me) return <Login onDone={refresh} />
-  if (!me.is_admin) return (
+  if (!me.is_admin || me.is_demo) return (
     <div className="login"><div className="card" style={{ maxWidth: 380, display: 'grid', gap: '.8rem' }}>
       <p className="logo">Talent<i /><small>ניהול</small></p>
       <h1 style={{ margin: 0, fontSize: '1.2rem' }}>אין לחשבון הזה הרשאת ניהול</h1>
-      <p className="muted" style={{ margin: 0 }}>{me.role ? 'נכנסת עם מספר של משתמש רגיל.' : 'המספר הזה עוד לא נרשם לטאלנט.'} ממשק הניהול פתוח רק למנהלים.</p>
+      <p className="muted" style={{ margin: 0 }}>{me.is_demo ? 'חשבון הצל מיועד להדגמת האפליקציה ולא נכנס לממשק הניהול.' : me.role ? 'נכנסת עם מספר של משתמש רגיל.' : 'המספר הזה עוד לא נרשם לטאלנט.'} ממשק הניהול פתוח רק למנהלים.</p>
       <button className="btn ghost" onClick={() => api.signOut().then(refresh)}>התנתקות</button>
     </div></div>
   )

@@ -13,11 +13,14 @@ language sql stable security definer set search_path = public as $$
   select coalesce((select p.is_admin from profiles p where p.id = auth.uid() and p.deleted_at is null), false);
 $$;
 
--- Admin = the admin flag AND a session that passed the second step.
+-- Admin = the admin flag, not the shadow (demo) account, AND a session that passed the second step.
 -- Every RLS rule and admin function that calls is_admin() now needs two-step sign-in.
+-- The shadow account keeps the view switch in the app, but has no admin powers (owner + 2 partners only).
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_admin_flag() and coalesce(auth.jwt() ->> 'aal', '') = 'aal2';
+  select coalesce((select p.is_admin and not p.is_demo from profiles p
+                    where p.id = auth.uid() and p.deleted_at is null), false)
+     and coalesce(auth.jwt() ->> 'aal', '') = 'aal2';
 $$;
 
 -- Switching views stays available to admins in the app with the SMS code only

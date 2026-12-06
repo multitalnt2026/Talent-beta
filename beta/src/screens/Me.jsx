@@ -41,7 +41,7 @@ export default function Me({ onNeedJoin, onCreate }) {
       </div>
     </div>
     <div className="set">
-      {me.is_admin && <button onClick={() => nav('/admin')}><span>🛡️ ניהול הבטא</span><span className="v">›</span></button>}
+      {me.is_admin && !me.is_demo && <button onClick={() => nav('/admin')}><span>🛡️ ניהול הבטא</span><span className="v">›</span></button>}
       {me.role !== 'talent' && <button onClick={() => setSheet('details')}><span>הפרטים שלי</span><span className="v">{me.settlement} ›</span></button>}
       <button onClick={() => setSheet('terms')}><span>תנאי הבטא ופרטיות</span><span className="v">›</span></button>
       <button className="danger" onClick={() => api.signOut().then(() => nav('/'))}><span>התנתקות</span><span className="v">›</span></button>
