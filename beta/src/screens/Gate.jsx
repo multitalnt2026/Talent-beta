@@ -84,7 +84,8 @@ export default function Gate({ onPeek }) {
   // after signing in: home, or finish the profile if it was never finished
   const afterSignIn = async () => {
     const m = await api.me()
-    if (m?.role) { await refresh(); nav('/') }
+    if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pin') } // signed in by SMS: choose a code now
+    else if (m?.role) { await refresh(); nav('/') }
     else { await refresh(); setStep(code ? 'terms' : 'code') }
   }
   const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })

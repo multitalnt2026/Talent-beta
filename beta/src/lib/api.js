@@ -281,7 +281,7 @@ function demoApi() {
   return {
     async checkInvite(code) { const i = inv(code); return wait(i ? (i.admin ? 'admin' : i.role) : null) },
     async sendOtp(phone) { db.phone = phone; return wait() },
-    async verifyOtp(phone, token) { if (token !== '123456') throw new Error('קוד שגוי. בדמו הקוד הוא 123456'); db.me = { id: 'me', role: null }; persist(); fire(); return wait() },
+    async verifyOtp(phone, token) { if (token !== '123456') throw new Error('קוד שגוי. בדמו הקוד הוא 123456'); try { db.me = JSON.parse(sessionStorage.getItem('demo-acct-' + phone)) || { id: 'me', role: null } } catch { db.me = { id: 'me', role: null } }; db.phone = phone; persist(); fire(); return wait() },
     // phone + chosen code (demo keeps the codes for this tab only)
     async signUpPhone(phone, pin) { db.phone = phone; const p = pins(); if (p[phone]) throw new Error('המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'); p[phone] = pin; pins(p); db.me = { id: 'me', role: null, pin_set: true }; persist(); fire(); return wait() },
     async signInPhone(phone, pin) {
