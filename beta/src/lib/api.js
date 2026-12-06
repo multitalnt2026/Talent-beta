@@ -43,6 +43,7 @@ function authMsg(e) {
   if (/signups? not allowed|disabled/i.test(m)) return 'ההרשמה עם קוד קבוע עוד לא הופעלה. פנו לצוות הבטא.'
   if (/weak|pwned|compromised|easy to guess/i.test(m)) return 'הקוד קל מדי לניחוש. בחרו 6 ספרות אחרות.'
   if (/same.*password|different from the old/i.test(m)) return 'זה כבר הקוד שלכם.'
+  if (/aal2/i.test(m)) return 'צריך קודם את הקוד מאפליקציית האימות. התחילו שוב את הכניסה.'
   return m || 'משהו השתבש. נסו שוב.'
 }
 

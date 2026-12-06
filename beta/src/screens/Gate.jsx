@@ -43,6 +43,8 @@ export default function Gate({ onPeek }) {
   const [otp, setOtp] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
+  const [totp, setTotp] = useState('')
+  const [factor, setFactor] = useState(null)
   const [agree, setAgree] = useState({ terms: false, age: false, marketing: false })
   const [f, setF] = useState({ name: '', settlement: '' })
   const [busy, setBusy] = useState(false)
@@ -62,6 +64,7 @@ export default function Gate({ onPeek }) {
     if (half && ['code', 'terms'].includes(step)) return api.signOut().then(() => setStep('land'))
     if (step === 'pin2') { setPin2(''); return setStep('pin') }
     if (step === 'otp') return setStep('phone')
+    if (step === 'totp') { setPin2(''); return setStep('pin2') }
     if (step === 'land' || i <= 0) return onPeek()
     // Came here from a heart / message button: back means back to browsing
     if (step === order[1] && loc.pathname.startsWith('/join')) return onPeek()
@@ -102,9 +105,18 @@ export default function Gate({ onPeek }) {
   })
   const confirmPin = run(async (val = pin2) => {
     if (val !== pin) { setPin2(''); throw new Error('הקודים לא זהים. הקלידו שוב את הקוד שבחרתם.') }
-    if (noPin) { await api.setPin(pin); await refresh(); nav('/'); return }
+    if (noPin) {
+      // accounts with an authenticator app (admins): Supabase asks for its code before a new code can be saved
+      const st = await api.mfaStatus()
+      if (st.factor && st.level !== 'aal2') { setFactor(st.factor.id); setTotp(''); return setStep('totp') }
+      await api.setPin(pin); await refresh(); nav('/'); return
+    }
     await api.signUpPhone(toE164(phone), pin)
     await refresh(); setStep('terms')
+  })
+  const submitTotp = run(async (val = totp) => {
+    try { await api.mfaVerify(factor, val) } catch (x) { setTotp(''); throw x }
+    await api.setPin(pin); await refresh(); nav('/')
   })
   const submitProfile = run(async () => {
     if (!f.name.trim()) throw new Error('איך קוראים לכם?')
@@ -223,6 +235,17 @@ export default function Gate({ onPeek }) {
           <Otp secret value={pin2} onChange={setPin2} onDone={v => confirmPin(null, v)} disabled={busy} label="אותו קוד שוב" />
           <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
           <div className="gfoot"><button className="btn big" disabled={busy || pin2.length < 6} onClick={() => confirmPin(null, pin2)}>{noPin ? 'שמירת הקוד' : 'המשך'}</button></div>
+        </section>
+      )}
+
+      {step === 'totp' && (
+        <section className="gs on" id="g-totp" aria-labelledby="gtotp-h">
+          <Top prog={false} />
+          <h1 id="gtotp-h">קוד מאפליקציית האימות</h1>
+          <p className="lede">לחשבון שלכם מחוברת אפליקציית אימות (של אתר הניהול). כדי לשמור את הקוד החדש, הקלידו את הקוד שמופיע בה עכשיו.</p>
+          <Otp value={totp} onChange={setTotp} onDone={v => submitTotp(null, v)} disabled={busy} label="הקוד מאפליקציית האימות" />
+          <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+          <div className="gfoot"><button className="btn big" disabled={busy || totp.length < 6} onClick={() => submitTotp(null, totp)}>שמירת הקוד</button></div>
         </section>
       )}
 
