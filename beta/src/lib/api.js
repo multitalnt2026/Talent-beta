@@ -96,11 +96,6 @@ function supabaseApi() {
       if (on) ok(await sb.from(kind).upsert({ scout_id: uid, talent_id: talentId }, { ignoreDuplicates: true }))
       else ok(await sb.from(kind).delete().eq('scout_id', uid).eq('talent_id', talentId))
     },
-    async pending() {
-      return ok(await sb.from('talents').select('id, category_id, headline, media, created_at, profiles(display_name, settlement)').eq('status', 'pending').order('created_at'))
-        .map(t => ({ ...t, display_name: t.profiles?.display_name, settlement: t.profiles?.settlement }))
-    },
-    async setStatus(id, status) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status })) },
     // ── reels (7 days) and stories (24 hours). The server sets how long they stay.
     async posts() { return ok(await sb.from('post_cards').select('*').order('created_at', { ascending: false })) },
     async myPosts(uid) { return ok(await sb.from('media_posts').select('*').eq('talent_id', uid).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })) },
@@ -284,8 +279,6 @@ function demoApi() {
     async talent(id) { const t = db.talents.find(t => t.id === id); return wait(t ? withPrice(t, t.items) : null) },
     async marks() { return wait({ likes: new Set(db.likes), saves: new Set(db.saves) }, 50) },
     async setMark(kind, talentId, on) { const s = db[kind]; on ? s.add(talentId) : s.delete(talentId); return wait(null, 50) },
-    async pending() { return wait(db.pending) },
-    async setStatus(id) { db.pending = db.pending.filter(p => p.id !== id); return wait() },
     async posts() { const mine = db.me?.talent?.headline ? db.posts.filter(p => p.talent_id === 'me').map(p => ({ ...p, display_name: db.me.display_name, headline: db.me.talent.headline, category_id: db.me.talent.category_id, settlement: db.me.settlement })) : []; return wait([...mine, ...db.posts.filter(p => p.talent_id !== 'me')]) },
     async myPosts() { return wait(db.posts.filter(p => p.talent_id === 'me')) },
     async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },

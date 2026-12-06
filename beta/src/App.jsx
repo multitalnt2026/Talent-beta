@@ -8,7 +8,6 @@ import Gate from './screens/Gate.jsx'
 import Home from './screens/Home.jsx'
 import Det from './screens/Det.jsx'
 import Me from './screens/Me.jsx'
-import Admin from './screens/Admin.jsx'
 import Reels from './screens/Reels.jsx'
 import ChatList from './screens/ChatList.jsx'
 import ChatThread from './screens/ChatThread.jsx'
@@ -25,7 +24,7 @@ function viewOf(path) {
   if (matchPath('/chat/:id', path)) return 'chat'
   if (path.startsWith('/chat')) return 'chats'
   if (path.startsWith('/reels')) return 'reels'
-  if (path.startsWith('/me') || path.startsWith('/admin')) return 'mine'
+  if (path.startsWith('/me')) return 'mine'
   return 'home'
 }
 
@@ -78,7 +77,6 @@ export default function App() {
         <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Home onNeedJoin={needJoin} onCreate={setCreate} />} />
         <Route path="/reels" element={<Reels onNeedJoin={needJoin} />} />
         <Route path="/me" element={<Me onNeedJoin={needJoin} onCreate={setCreate} />} />
-        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
       </Routes>
 
