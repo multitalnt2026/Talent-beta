@@ -46,7 +46,8 @@ export default function App() {
     </div>
   )
 
-  const needsProfile = !!me && !me.role
+  // not signed up yet, or signed up by SMS before codes existed and must choose a code
+  const needsProfile = (!!me && !me.role) || (!!me?.role && !me.pin_set)
   const showGate = needsProfile || loc.pathname.startsWith('/join') || (!me && !peek)
   const view = viewOf(loc.pathname)
   const guest = !me?.role

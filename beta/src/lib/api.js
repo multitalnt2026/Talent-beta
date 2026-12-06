@@ -34,12 +34,38 @@ export function toE164(raw) {
 }
 
 // ───────────── Supabase backend ─────────────
+// Supabase sign-in errors, in Hebrew
+function authMsg(e) {
+  const m = e?.message || ''
+  if (/invalid login credentials/i.test(m)) return 'המספר או הקוד לא נכונים. נסו שוב.'
+  if (/already registered|already exists/i.test(m)) return 'המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'
+  if (/rate limit|too many/i.test(m)) return 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.'
+  if (/signups? not allowed|disabled/i.test(m)) return 'ההרשמה עם קוד קבוע עוד לא הופעלה. פנו לצוות הבטא.'
+  if (/weak|pwned|compromised|easy to guess/i.test(m)) return 'הקוד קל מדי לניחוש. בחרו 6 ספרות אחרות.'
+  if (/same.*password|different from the old/i.test(m)) return 'זה כבר הקוד שלכם.'
+  return m || 'משהו השתבש. נסו שוב.'
+}
+
 function supabaseApi() {
   const sb = createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } })
   const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data }
   return {
     async checkInvite(code) { return ok(await sb.rpc('check_invite', { p_code: code })) },
     async sendOtp(phone) { ok(await sb.auth.signInWithOtp({ phone })) },
+    // phone + a 6-digit code the user chose (a password): no SMS. pin_set only tells the app not to ask again.
+    async signUpPhone(phone, pin) {
+      const { data, error } = await sb.auth.signUp({ phone, password: pin, options: { data: { pin_set: true } } })
+      if (error) throw new Error(authMsg(error))
+      if (!data.session) throw new Error('ההרשמה עם קוד קבוע עוד לא הופעלה. פנו לצוות הבטא.')
+    },
+    async signInPhone(phone, pin) {
+      const { error } = await sb.auth.signInWithPassword({ phone, password: pin })
+      if (error) throw new Error(authMsg(error))
+    },
+    async setPin(pin) {
+      const { error } = await sb.auth.updateUser({ password: pin, data: { pin_set: true } })
+      if (error) throw new Error(authMsg(error))
+    },
     async verifyOtp(phone, token) { ok(await sb.auth.verifyOtp({ phone, token, type: 'sms' })) },
     async session() { return (await sb.auth.getSession()).data.session },
     onAuth(cb) { return sb.auth.onAuthStateChange(() => cb()).data.subscription },
@@ -47,7 +73,8 @@ function supabaseApi() {
       const s = await this.session(); if (!s) return null
       const p = ok(await sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle())
       if (p?.role === 'talent') p.talent = ok(await sb.from('talents').select('*').eq('id', s.user.id).single())
-      return p || { id: s.user.id, role: null }
+      const pin_set = !!s.user.user_metadata?.pin_set
+      return p ? { ...p, pin_set } : { id: s.user.id, role: null, pin_set }
     },
     async redeem(code, f) {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
@@ -249,11 +276,20 @@ function demoApi() {
   let listeners = []
   const fire = () => listeners.forEach(f => f())
   try { db.me = JSON.parse(sessionStorage.getItem('demo-me')) } catch { /* ignore */ }
-  const persist = () => { try { sessionStorage.setItem('demo-me', JSON.stringify(db.me)) } catch { /* ignore */ } }
+  const persist = () => { try { sessionStorage.setItem('demo-me', JSON.stringify(db.me)); if (db.phone && db.me?.role) sessionStorage.setItem('demo-acct-' + db.phone, JSON.stringify(db.me)) } catch { /* ignore */ } }
+  const pins = v => { try { if (v) sessionStorage.setItem('demo-pins', JSON.stringify(v)); return JSON.parse(sessionStorage.getItem('demo-pins')) || {} } catch { return v || {} } }
   return {
     async checkInvite(code) { const i = inv(code); return wait(i ? (i.admin ? 'admin' : i.role) : null) },
     async sendOtp(phone) { db.phone = phone; return wait() },
     async verifyOtp(phone, token) { if (token !== '123456') throw new Error('קוד שגוי. בדמו הקוד הוא 123456'); db.me = { id: 'me', role: null }; persist(); fire(); return wait() },
+    // phone + chosen code (demo keeps the codes for this tab only)
+    async signUpPhone(phone, pin) { db.phone = phone; const p = pins(); if (p[phone]) throw new Error('המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'); p[phone] = pin; pins(p); db.me = { id: 'me', role: null, pin_set: true }; persist(); fire(); return wait() },
+    async signInPhone(phone, pin) {
+      db.phone = phone; const p = pins(); if (p[phone] !== pin) throw new Error('המספר או הקוד לא נכונים. נסו שוב.')
+      try { db.me = JSON.parse(sessionStorage.getItem('demo-acct-' + phone)) || { id: 'me', role: null, pin_set: true } } catch { db.me = { id: 'me', role: null, pin_set: true } }
+      persist(); fire(); return wait()
+    },
+    async setPin(pin) { if (db.me) { db.me.pin_set = true; persist(); fire() } return wait() },
     async session() { return db.me ? { user: { id: db.me.id } } : null },
     onAuth(cb) { listeners.push(cb); return { unsubscribe: () => { listeners = listeners.filter(f => f !== cb) } } },
     async me() { return wait(db.me && { ...db.me }, 50) },
@@ -261,7 +297,7 @@ function demoApi() {
       const i = inv(code)
       if (!i) throw new Error('קוד הזמנה לא תקף')
       const role = i.role
-      db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing, is_admin: !!i.admin, is_demo: !!i.demo }
+      db.me = { id: 'me', role, display_name: f.name, settlement: f.settlement, marketing_consent: !!f.marketing, is_admin: !!i.admin, is_demo: !!i.demo, pin_set: !!db.me?.pin_set }
       if (role === 'talent' || i.admin) db.me.talent = { status: 'pending' }
       if (role === 'talent') {
         const c = newConv('me', 's1', f.name, 'רון לוי')

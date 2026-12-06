@@ -121,47 +121,46 @@ function SecondStep({ factor, onDone, onSignOut }) {
   )
 }
 
+// Step 1 of 2: the phone number and the 6-digit code chosen in the beta app (no SMS).
+// Admins who signed up before codes existed can still get in once by SMS, then choose a code in the app.
 function Login({ onDone }) {
-  const [step, setStep] = useState('phone')
+  const [sms, setSms] = useState(false) // fallback: SMS code
+  const [sent, setSent] = useState(false)
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const run = fn => async e => { e.preventDefault(); setErr(''); setBusy(true); try { await fn() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
-  const send = run(async () => {
-    const p = toE164(phone); if (!p) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
-    await api.sendOtp(p); setStep('code')
-  })
-  const verify = run(async () => {
-    await api.verifyOtp(toE164(phone), code.trim())
-    // demo only: sign in as a sample admin, so the site can be tried without accounts
-    if (DEMO) { const m = await api.me(); if (!m?.role) await api.redeem('ADMIN', { name: 'מנהלת לדוגמה', settlement: 'נהלל' }) }
+  const run = fn => async e => { e.preventDefault(); setErr(''); setBusy(true); try { await fn() } catch (x) { setErr(x.message); setCode('') } finally { setBusy(false) } }
+  const e164 = () => { const p = toE164(phone); if (!p) throw new Error('מספר נייד ישראלי, למשל 050-1234567'); return p }
+  const submit = run(async () => {
+    const p = e164()
+    if (DEMO) { // demo only: any number, code 123456, signs in as a sample admin
+      await api.verifyOtp(p, code.trim()); const m = await api.me(); if (!m?.role) await api.redeem('ADMIN', { name: 'מנהלת לדוגמה', settlement: 'נהלל' })
+    } else if (sms) {
+      if (!sent) { await api.sendOtp(p); setSent(true); return }
+      await api.verifyOtp(p, code.trim())
+    } else await api.signInPhone(p, code)
     onDone()
   })
+  const toggle = () => { setSms(!sms); setSent(false); setCode(''); setErr('') }
+  const needCode = !sms || sent
   return (
     <div className="login">
-      {step === 'phone' ? (
-        <form onSubmit={send}>
-          <p className="logo">Talent<i /><small>ניהול</small></p>
-          <p className="step">שלב 1 מתוך 2</p>
-          <h1>כניסת מנהלים</h1>
-          <p>אותו מספר טלפון שאיתו נכנסים לבטא. נשלח קוד ב־SMS.</p>
-          <label className="field">מספר טלפון<input type="tel" inputMode="tel" dir="ltr" autoComplete="tel-national" placeholder="050-123-4567" value={phone} onChange={e => setPhone(e.target.value)} autoFocus /></label>
-          {err && <p className="err" role="alert">{err}</p>}
-          <button className="btn" disabled={busy || !phone.trim()}>שלחו לי קוד</button>
-          {DEMO && <p className="muted" style={{ fontSize: '.85rem' }}>מצב דמו: כל מספר, והקוד הוא 123456.</p>}
-        </form>
-      ) : (
-        <form onSubmit={verify}>
-          <p className="logo">Talent<i /><small>ניהול</small></p>
-          <h1>הקוד מה־SMS</h1>
-          <p>שלחנו קוד בן 6 ספרות ל־<span dir="ltr">{phone}</span>.</p>
-          <label className="field">קוד<input inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
-          {err && <p className="err" role="alert">{err}</p>}
-          <button className="btn" disabled={busy || code.length !== 6}>כניסה</button>
-          <button type="button" className="linkb" onClick={() => { setStep('phone'); setCode('') }}>לשנות מספר</button>
-        </form>
-      )}
+      <form onSubmit={submit}>
+        <p className="logo">Talent<i /><small>ניהול</small></p>
+        <p className="step">שלב 1 מתוך 2</p>
+        <h1>כניסת מנהלים</h1>
+        <p>{sms ? 'כניסה חד־פעמית עם קוד ב־SMS. אחריה בחרו קוד קבוע באפליקציית הבטא.' : 'אותו מספר טלפון וקוד בן 6 ספרות שאיתם נכנסים לבטא.'}</p>
+        <label className="field">מספר טלפון<input type="tel" inputMode="tel" dir="ltr" autoComplete="tel-national" placeholder="050-123-4567" value={phone} onChange={e => setPhone(e.target.value)} autoFocus disabled={sms && sent} /></label>
+        {needCode && <label className="field">{sms ? 'הקוד מה־SMS' : 'הקוד בן 6 הספרות'}
+          <input type={sms ? 'text' : 'password'} inputMode="numeric" autoComplete={sms ? 'one-time-code' : 'current-password'} dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus={sms && sent} />
+        </label>}
+        {err && <p className="err" role="alert">{err}</p>}
+        <button className="btn" disabled={busy || !phone.trim() || (needCode && code.length !== 6)}>{sms && !sent ? 'שלחו לי קוד' : 'המשך'}</button>
+        {!DEMO && <button type="button" className="linkb" onClick={toggle}>{sms ? 'חזרה לכניסה עם הקוד הקבוע' : 'נרשמתם לפני שהיה קוד קבוע? כניסה עם SMS'}</button>}
+        {!DEMO && !sms && <p className="muted small">שכחתם את הקוד? פנו לצוות, והקוד יאופס.</p>}
+        {DEMO && <p className="muted small">מצב דמו: כל מספר, והקוד הוא 123456.</p>}
+      </form>
     </div>
   )
 }

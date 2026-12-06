@@ -6,12 +6,16 @@ import { Art, Svg } from '../lib/ui.jsx'
 import { findPlace } from '../lib/places.js'
 
 // Landing + sign-up, in the prototype's gate screens.
-// Sign-up:  code → phone → SMS code → terms → details
-// Log in:   phone → SMS code (→ code → terms → details, if the profile was never finished)
+// Sign-up:  invite code → phone → choose a 6-digit code (twice) → terms → details
+// Log in:   phone → the 6-digit code (→ invite code → terms → details, if the profile was never finished)
+// No SMS: the phone number and the code the user chose are the sign-in details from then on.
+// Accounts made before this (SMS sign-in) sign in once by SMS and then choose a code ('setpin').
 const KEY = 'talent-invite'
 const remember = c => { try { localStorage.setItem(KEY, c) } catch { /* ignore */ } }
 const recall = () => { try { return localStorage.getItem(KEY) || '' } catch { return '' } }
-const PROG = { code: 20, phone: 40, otp: 60, terms: 80, profile: 100 }
+const PROG = { code: 15, phone: 30, pin: 45, pin2: 60, otp: 45, terms: 80, profile: 100 }
+// Codes anyone would guess first
+const weak = v => /^(\d)\1{5}$/.test(v) || '0123456789012'.includes(v) || '9876543210987'.includes(v) || /^(\d\d)\1\1$/.test(v) || /^(\d{3})\1$/.test(v)
 
 const TERMS = [
   ['בטא סגורה', 'האפליקציה בשלב ניסיון. ייתכנו תקלות ושינויים, ונשמח לשמוע מכם על כל דבר.'],
@@ -30,12 +34,15 @@ export default function Gate({ onPeek }) {
   const nav = useNavigate()
   const loc = useLocation()
   const half = !!me && !me.role // signed in, profile not finished
-  const [mode, setMode] = useState('signup')
-  const [step, setStep] = useState(half ? (recall() ? 'terms' : 'code') : loc.pathname.startsWith('/join') ? 'code' : 'land')
+  const noPin = !!me?.role && !me.pin_set // signed up before codes: choose one now
+  const [mode, setMode] = useState(noPin ? 'setpin' : 'signup')
+  const [step, setStep] = useState(noPin ? 'pin' : half ? (recall() ? 'terms' : 'code') : loc.pathname.startsWith('/join') ? 'code' : 'land')
   const [code, setCode] = useState(recall())
   const [role, setRole] = useState(null)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
+  const [pin, setPin] = useState('')
+  const [pin2, setPin2] = useState('')
   const [agree, setAgree] = useState({ terms: false, age: false, marketing: false })
   const [f, setF] = useState({ name: '', settlement: '' })
   const [busy, setBusy] = useState(false)
@@ -48,13 +55,17 @@ export default function Gate({ onPeek }) {
     try { await fn(...a) } catch (x) { setErr(x.message || 'משהו השתבש. נסו שוב.') } finally { setBusy(false) }
   }
   const back = () => {
-    const order = mode === 'login' ? ['land', 'phone', 'otp', 'code', 'terms', 'profile'] : ['land', 'code', 'phone', 'otp', 'terms', 'profile']
+    const order = mode === 'login' ? ['land', 'phone', 'pin', 'code', 'terms', 'profile']
+      : mode === 'sms' ? ['land', 'phone', 'otp'] : ['land', 'code', 'phone', 'pin', 'pin2', 'terms', 'profile']
     const i = order.indexOf(step)
+    if (noPin) return step === 'pin2' ? (setPin2(''), setStep('pin')) : api.signOut().then(() => { setMode('signup'); setStep('land') })
     if (half && ['code', 'terms'].includes(step)) return api.signOut().then(() => setStep('land'))
+    if (step === 'pin2') { setPin2(''); return setStep('pin') }
+    if (step === 'otp') return setStep('phone')
     if (step === 'land' || i <= 0) return onPeek()
     // Came here from a heart / message button: back means back to browsing
     if (step === order[1] && loc.pathname.startsWith('/join')) return onPeek()
-    if (step === 'terms' || step === 'profile') return setStep(order[i - 1] === 'otp' ? 'code' : order[i - 1])
+    if (step === 'terms' || step === 'profile') return setStep(['pin', 'pin2'].includes(order[i - 1]) ? 'code' : order[i - 1])
     setStep(order[i - 1])
   }
 
@@ -67,13 +78,32 @@ export default function Gate({ onPeek }) {
   const submitPhone = run(async () => {
     const e164 = toE164(phone)
     if (!e164) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
-    await api.sendOtp(e164); setOtp(''); setStep('otp')
+    if (mode === 'sms') { await api.sendOtp(e164); setOtp(''); return setStep('otp') }
+    setPin(''); setPin2(''); setStep('pin')
   })
-  const submitOtp = run(async (val = otp) => {
-    await api.verifyOtp(toE164(phone), val.trim())
+  // after signing in: home, or finish the profile if it was never finished
+  const afterSignIn = async () => {
     const m = await api.me()
     if (m?.role) { await refresh(); nav('/') }
-    else setStep(code ? 'terms' : 'code')
+    else { await refresh(); setStep(code ? 'terms' : 'code') }
+  }
+  const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })
+  // log in: phone + code
+  const submitLogin = run(async (val = pin) => {
+    try { await api.signInPhone(toE164(phone), val) } catch (x) { setPin(''); throw x }
+    await afterSignIn()
+  })
+  // sign-up / set a code: first choose, then type again
+  const choosePin = run(async (val = pin) => {
+    if (val.length !== 6) return
+    if (weak(val)) { setPin(''); throw new Error('קוד קל מדי לניחוש. בחרו 6 ספרות אחרות, לא רצף ולא אותה ספרה.') }
+    setPin2(''); setStep('pin2')
+  })
+  const confirmPin = run(async (val = pin2) => {
+    if (val !== pin) { setPin2(''); throw new Error('הקודים לא זהים. הקלידו שוב את הקוד שבחרתם.') }
+    if (noPin) { await api.setPin(pin); await refresh(); nav('/'); return }
+    await api.signUpPhone(toE164(phone), pin)
+    await refresh(); setStep('terms')
   })
   const submitProfile = run(async () => {
     if (!f.name.trim()) throw new Error('איך קוראים לכם?')
@@ -108,7 +138,7 @@ export default function Gate({ onPeek }) {
             <div className="feat"><span>🎟️ בטא בהזמנה</span><span>✓ ביקורות מאומתות</span><span>💬 צ׳אט ישיר</span><span>📍 לפי יישוב</span></div>
             <div className="gfoot" style={{ paddingTop: 0 }}>
               <button className="btn big" id="l-start" onClick={() => { setMode('signup'); setStep('code') }}>בואו נתחיל</button>
-              <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setStep('phone') }}>כבר יש לי חשבון</button>
+              <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setPhone(''); setStep('phone') }}>כבר יש לי חשבון</button>
               <button className="linkb" id="l-guest" style={{ minHeight: 44 }} onClick={onPeek}>להציץ בלי הרשמה ›</button>
             </div>
           </div>
@@ -134,8 +164,8 @@ export default function Gate({ onPeek }) {
       {step === 'phone' && (
         <section className="gs on" id="g-phone" aria-labelledby="gp-h">
           <Top prog={mode === 'signup'} />
-          <h1 id="gp-h">{mode === 'login' ? 'טוב לראות אתכם שוב' : 'מה מספר הטלפון שלכם?'}</h1>
-          <p className="lede">{mode === 'login' ? 'נשלח קוד ב־SMS למספר שנרשמתם איתו.' : `נרשמים ${roleName}. נשלח קוד אימות ב־SMS. הטלפון לא מוצג לאף אחד.`}</p>
+          <h1 id="gp-h">{mode === 'signup' ? 'מה מספר הטלפון שלכם?' : 'טוב לראות אתכם שוב'}</h1>
+          <p className="lede">{mode === 'login' ? 'המספר שנרשמתם איתו. אחר כך הקוד בן 6 הספרות שבחרתם.' : mode === 'sms' ? 'נשלח קוד ב־SMS. אחרי הכניסה תבחרו קוד קבוע.' : `נרשמים ${roleName}. מיד תבחרו קוד בן 6 ספרות: הטלפון והקוד הם פרטי הכניסה שלכם. הטלפון לא מוצג לאף אחד.`}</p>
           <form onSubmit={submitPhone} noValidate style={{ display: 'contents' }}>
             <div className="field"><span>טלפון נייד</span>
               <div className="phone"><span className="cc">🇮🇱 ‎+972</span>
@@ -143,8 +173,9 @@ export default function Gate({ onPeek }) {
               </div>
             </div>
             <Err />
-            <div className="gfoot"><button className="btn big" disabled={busy || !phone.trim()}>שלחו לי קוד</button></div>
+            <div className="gfoot"><button className="btn big" disabled={busy || !phone.trim()}>{mode === 'sms' ? 'שלחו לי קוד' : 'המשך'}</button></div>
           </form>
+          {mode === 'login' && <p className="note" style={{ textAlign: 'center' }}>נרשמתם לפני שהיה קוד קבוע? <button className="linkb" onClick={() => setMode('sms')}>כניסה עם SMS</button></p>}
         </section>
       )}
 
@@ -158,6 +189,39 @@ export default function Gate({ onPeek }) {
           <div className="demo"><span>לא הגיע?</span><button className="linkb" onClick={() => setStep('phone')}>לשנות מספר או לשלוח שוב</button></div>
           {DEMO && <p className="note">בדמו הקוד הוא 123456.</p>}
           <div className="gfoot"><button className="btn big" disabled={busy || otp.length < 6} onClick={() => submitOtp(null, otp)}>אישור</button></div>
+        </section>
+      )}
+
+      {step === 'pin' && (
+        <section className="gs on" id="g-pin" aria-labelledby="gpin-h">
+          <Top prog={mode === 'signup'} />
+          {mode === 'login' ? <>
+            <h1 id="gpin-h">הקוד שלכם</h1>
+            <p className="lede">6 הספרות שבחרתם כשנרשמתם, למספר <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{phone}</span>.</p>
+            <Otp secret value={pin} onChange={setPin} onDone={v => submitLogin(null, v)} disabled={busy} label="הקוד בן 6 הספרות" />
+            <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+            <div className="demo"><span>שכחתם את הקוד?</span><span>פנו לצוות הבטא, ונאפס לכם אותו.</span></div>
+            {DEMO && <p className="note">בדמו: נרשמים עם כל קוד, ונכנסים עם הקוד שבחרתם.</p>}
+            <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6} onClick={() => submitLogin(null, pin)}>כניסה</button></div>
+          </> : <>
+            <h1 id="gpin-h">{noPin ? 'בחרו קוד כניסה' : 'בחרו קוד בן 6 ספרות'}</h1>
+            <p className="lede">{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וקוד בן 6 ספרות שתבחרו. ' : ''}זה הקוד שלכם לכניסה לטאלנט, יחד עם מספר הטלפון. בחרו משהו שתזכרו ושאחרים לא ינחשו.</p>
+            <Otp secret value={pin} onChange={setPin} onDone={v => choosePin(null, v)} disabled={busy} label="קוד חדש בן 6 ספרות" />
+            <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+            <p className="note" style={{ textAlign: 'center' }}>לא רצף (123456) ולא אותה ספרה (111111).</p>
+            <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6} onClick={() => choosePin(null, pin)}>המשך</button></div>
+          </>}
+        </section>
+      )}
+
+      {step === 'pin2' && (
+        <section className="gs on" id="g-pin2" aria-labelledby="gpin2-h">
+          <Top prog={mode === 'signup'} />
+          <h1 id="gpin2-h">הקלידו שוב את הקוד</h1>
+          <p className="lede">רק כדי לוודא שאין טעות הקלדה.</p>
+          <Otp secret value={pin2} onChange={setPin2} onDone={v => confirmPin(null, v)} disabled={busy} label="אותו קוד שוב" />
+          <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+          <div className="gfoot"><button className="btn big" disabled={busy || pin2.length < 6} onClick={() => confirmPin(null, pin2)}>{noPin ? 'שמירת הקוד' : 'המשך'}</button></div>
         </section>
       )}
 
@@ -197,9 +261,10 @@ export default function Gate({ onPeek }) {
 }
 
 // Six boxes, like the prototype. Typing or pasting moves along by itself.
-function Otp({ value, onChange, onDone, disabled }) {
+function Otp({ value, onChange, onDone, disabled, secret, label = 'קוד אימות בן 6 ספרות' }) {
   const refs = useRef([])
   useEffect(() => { refs.current[0]?.focus() }, [])
+  useEffect(() => { if (!value) refs.current[0]?.focus() }, [value])
   const set = (i, raw) => {
     const digits = raw.replace(/\D/g, '')
     if (digits.length > 1) { // paste or SMS autofill
@@ -215,9 +280,9 @@ function Otp({ value, onChange, onDone, disabled }) {
     if (digits && v.length === 6) onDone(v)
   }
   return (
-    <div className="otp" role="group" aria-label="קוד אימות בן 6 ספרות">
+    <div className="otp" role="group" aria-label={label}>
       {[0, 1, 2, 3, 4, 5].map(i => (
-        <input key={i} ref={el => (refs.current[i] = el)} inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'}
+        <input key={i} ref={el => (refs.current[i] = el)} inputMode="numeric" type={secret ? 'password' : 'text'} autoComplete={secret ? 'off' : i === 0 ? 'one-time-code' : 'off'}
           aria-label={`ספרה ${i + 1}`} value={value[i] || ''} disabled={disabled}
           onChange={e => set(i, e.target.value.slice(-6))}
           onKeyDown={e => { if (e.key === 'Backspace' && !value[i] && i > 0) refs.current[i - 1]?.focus() }} />
