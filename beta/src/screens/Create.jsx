@@ -9,7 +9,7 @@ const HINT = {
   reel: 'רילס מופיע בלשונית הרילס ונשאר 7 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
   story: 'סטורי מופיע בראש מסך הגילוי ונעלם אחרי 24 שעות. מושלם לעדכונים: מקום שהתפנה, מבצע, מאחורי הקלעים.'
 }
-const MAX_VIDEO = 25 * 1024 * 1024
+const MAX_VIDEO = 50 * 1024 * 1024
 
 // The orange +: create a reel, a story, or a catalog item (talents only, like the prototype)
 export default function CreateSheet({ kind: k0 = 'reel', onClose }) {

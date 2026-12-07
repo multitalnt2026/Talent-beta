@@ -3,7 +3,7 @@ import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { Art, MAX_SEC, tooLong, useToast, videoSeconds } from '../lib/ui.jsx'
 
-const MAX_MB = 25
+const MAX_MB = 50
 
 // Pick photos / videos and upload them right away.
 // value: [{ path, type }]. The first photo is the cover in discover.
