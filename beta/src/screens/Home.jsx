@@ -61,7 +61,9 @@ export default function Home({ onNeedJoin, onCreate }) {
           <div className="sec"><h2>בשבילכם</h2><span id="fcount">{marks.likes.size ? `מותאם ל־${marks.likes.size} לייקים שלכם` : `${shown.length} כישרונות`}</span></div>
           {shown.length === 0
             ? <p className="empty">{cat === 'near' ? 'עוד אין כישרונות ביישוב שלכם. הבטא רק מתחילה.' : 'עוד אין כישרונות בקטגוריה הזו. הבטא רק מתחילה.'}</p>
-            : <div className="feed" id="feed">{shown.map((t, i) => <TalentCard key={t.id} t={t} r={R[i % R.length]} onNeedJoin={onNeedJoin} />)}</div>}
+            : <div className="feed" id="feed">{[0, 1].map(c => ( // two real columns: Safari on iPhone draws CSS columns wrong (cards cut or empty)
+              <div key={c} className="fcol">{shown.map((t, i) => i % 2 === c && <TalentCard key={t.id} t={t} r={R[i % R.length]} onNeedJoin={onNeedJoin} />)}</div>
+            ))}</div>}
         </>}
       </div>
     </section>
