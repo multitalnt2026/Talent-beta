@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
-import { Art, useToast } from '../lib/ui.jsx'
+import { Art, MAX_SEC, tooLong, useToast, videoSeconds } from '../lib/ui.jsx'
 
 const MAX_MB = 25
 
@@ -23,7 +23,8 @@ export default function MediaPicker({ value, onChange, max = 5, photosOnly = fal
       const video = f.type.startsWith('video/')
       if (photosOnly && video) { toast('כאן אפשר להעלות רק תמונה'); continue }
       if (!video && !f.type.startsWith('image/')) { toast('הקובץ צריך להיות תמונה או סרטון'); continue }
-      if (video && f.size > MAX_MB * 1024 * 1024) { toast(`הסרטון גדול מ־${MAX_MB}MB. נסו סרטון קצר יותר.`); continue }
+      if (video && tooLong(await videoSeconds(f), MAX_SEC.talent)) { toast(`הסרטון ארוך מ־${MAX_SEC.talent} שניות. קצרו אותו ונסו שוב.`); continue }
+      if (video && f.size > MAX_MB * 1024 * 1024) { toast('הסרטון כבד מדי. נסו לצלם באיכות נמוכה יותר, או סרטון קצר יותר.'); continue }
       setBusy(b => b + 1)
       try { next = [...next, await api.uploadMedia(me.id, f)]; onChange(next) }
       catch (x) { toast('ההעלאה לא הצליחה: ' + x.message) }
@@ -54,7 +55,7 @@ export default function MediaPicker({ value, onChange, max = 5, photosOnly = fal
         <label className="drop" htmlFor={id}>
           <span style={{ fontSize: '2rem' }} aria-hidden="true">＋</span>
           <span>{photosOnly ? 'הוסיפו תמונה (חובה)' : value.length ? `עוד תמונה או סרטון (עד ${max})` : 'הוסיפו תמונה או סרטון (חובה)'}</span>
-          <span style={{ fontWeight: 400, fontSize: '.88rem' }}>{hint || 'כדי שהלקוח יראה מה הוא מקבל'}</span>
+          <span style={{ fontWeight: 400, fontSize: '.88rem' }}>{hint || 'כדי שהלקוח יראה מה הוא מקבל'}{!photosOnly && ` · סרטון עד ${MAX_SEC.talent} שניות`}</span>
         </label>
       )}
       <input ref={input} className="sr" id={id} type="file" accept={photosOnly ? 'image/*' : 'image/*,video/*'} multiple={max > 1} onChange={add} />

@@ -174,6 +174,21 @@ export function SoundBtn({ cls = 'snd', label }) {
   )
 }
 
+// Longest video allowed, in seconds
+export const MAX_SEC = { story: 15, reel: 60, talent: 60 }
+// A video file's length in seconds (0 if the phone can't tell)
+export const videoSeconds = file => new Promise(res => {
+  const v = document.createElement('video'), u = URL.createObjectURL(file)
+  let t = 0
+  const done = d => { clearTimeout(t); URL.revokeObjectURL(u); res(d) }
+  v.preload = 'metadata'; v.muted = true
+  v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? v.duration : 0)
+  v.onerror = () => done(0)
+  t = setTimeout(() => done(0), 6000)
+  v.src = u
+})
+export const tooLong = (sec, max) => sec > max + 0.5
+
 export const SOON = [
   { e: '💳', t: 'תשלום באפליקציה', d: 'בבטא משלמים ישירות לכישרון: קישור תשלום או ביט.' },
   { e: '⭐', t: 'מסלולים בתשלום', d: 'טאלנט מתקדם ופרו: יומן, קופונים, אנליטיקס ועוד.' },

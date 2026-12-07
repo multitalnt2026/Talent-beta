@@ -30,6 +30,18 @@ export default function Reels({ onNeedJoin }) {
     return () => io.disconnect()
   }, [reels])
 
+  // swipe right: favourites; swipe left: back to "for you"
+  const touch = useRef(null)
+  const swipeStart = e => { const t = e.touches[0]; touch.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null }
+  const swipeEnd = e => {
+    const s = touch.current; touch.current = null
+    if (!s || e.target.closest('input,textarea')) return
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - s.t > 800) return
+    const m = dx > 0 ? 'fav' : 'all'
+    if (m !== mode) { setMode(m); if (feed.current) feed.current.scrollTop = 0 }
+  }
+
   const head = (
     <div className="lbl">
       <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>בשבילכם</button>
@@ -38,7 +50,7 @@ export default function Reels({ onNeedJoin }) {
   )
   return (
     <section id="reels" className="view on" aria-label="רילס">
-      <div className="reels hide-sb" id="rfeed" ref={feed}>
+      <div className="reels hide-sb" id="rfeed" ref={feed} onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         {list && !reels.length && (
           <article className="reel" style={{ display: 'flex' }}>
             <div className="rempty">

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loadPosts } from '../lib/posts.js'
-import { Sheet, SoundBtn, playVideo, useToast } from '../lib/ui.jsx'
+import { MAX_SEC, Sheet, SoundBtn, playVideo, tooLong, useToast, videoSeconds } from '../lib/ui.jsx'
 
 const HINT = {
   reel: 'רילס מופיע בלשונית הרילס ונשאר 7 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
@@ -23,12 +23,16 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
 
-  const pick = e => {
+  const [secs, setSecs] = useState(0)
+  const long = k => `הסרטון ארוך מ־${MAX_SEC[k]} שניות. ${k === 'story' ? 'סטורי' : 'רילס'} יכול להיות עד ${MAX_SEC[k]} שניות.`
+  const pick = async e => {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
     if (!/^(image|video)\//.test(f.type)) return toast('רק תמונה או סרטון')
-    if (f.type.startsWith('video/') && f.size > MAX_VIDEO) return toast('הסרטון גדול מ־25MB. נסו סרטון קצר יותר')
-    setFile(f); setUrl(URL.createObjectURL(f))
+    const s = f.type.startsWith('video/') ? await videoSeconds(f) : 0
+    if (tooLong(s, MAX_SEC[kind])) return toast(long(kind))
+    if (f.type.startsWith('video/') && f.size > MAX_VIDEO) return toast('הסרטון כבד מדי. נסו לצלם באיכות נמוכה יותר, או סרטון קצר יותר.')
+    setSecs(s); setFile(f); setUrl(URL.createObjectURL(f))
   }
   const tab = k => () => {
     if (k === 'cat') { onClose(); nav('/me', { state: { catalog: Date.now() } }); return }
@@ -37,6 +41,7 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
   const publish = async e => {
     e.preventDefault()
     if (!file || busy) return
+    if (tooLong(secs, MAX_SEC[kind])) return toast(long(kind)) // switched from reel to story after picking
     setBusy(true)
     try {
       await api.addPost(me.id, { kind, file, caption: cap.trim() })
@@ -63,7 +68,7 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
         <p className="hint" id="cr-h" style={{ marginTop: 0 }}>{HINT[kind]}</p>
         {!file && <label className="drop" htmlFor="cr-m">
           <span style={{ fontSize: '2rem' }} aria-hidden="true">＋</span><span>הוסיפו סרטון או תמונה</span>
-          <span style={{ fontWeight: 400, fontSize: '.88rem' }}>אנכי 9:16 נראה הכי טוב · סרטון עד 25MB</span>
+          <span style={{ fontWeight: 400, fontSize: '.88rem' }}>אנכי 9:16 נראה הכי טוב · סרטון עד {MAX_SEC[kind]} שניות</span>
         </label>}
         <input className="sr" id="cr-m" type="file" accept="video/*,image/*" onChange={pick} />
         {file && <div className="cprev" id="cr-prev">
