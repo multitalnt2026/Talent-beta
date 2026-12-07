@@ -76,18 +76,101 @@ export function ToastProvider({ children }) {
 }
 
 // <dialog> that opens as a modal when mounted, and calls onClose on Esc / backdrop
-export function Sheet({ cls = 'sheet', onClose, children, label, labelledBy }) {
+export function Sheet({ cls = 'sheet', onClose, children, label, labelledBy, swipe = cls === 'sheet' }) {
   const ref = useRef(null)
+  const closeRef = useRef(onClose); closeRef.current = onClose
   useEffect(() => {
     const d = ref.current
     if (d && !d.open) { try { d.showModal() } catch { d.setAttribute('open', '') } }
   }, [])
+  // Drag down to close: from anywhere on the sheet, as long as the content under the finger is scrolled to the top.
+  // Sideways swipes (photo galleries) and text fields are left alone.
+  useEffect(() => {
+    const d = ref.current
+    if (!d || !swipe) return
+    let on = false, drag = false, moved = false, y0 = 0, x0 = 0, t0 = 0, dy = 0
+    const scrolled = el => {
+      for (let n = el; n && n !== d; n = n.parentElement) if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight) return true
+      return false
+    }
+    const start = e => {
+      moved = false
+      if (e.touches.length !== 1 || e.target.closest('input,textarea,select,[data-noswipe]') || scrolled(e.target)) return
+      on = true; drag = false; dy = 0; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now()
+    }
+    const move = e => {
+      if (!on) return
+      const y = e.touches[0].clientY - y0, x = e.touches[0].clientX - x0
+      if (!drag) {
+        if ((Math.abs(x) > 10 && Math.abs(x) > Math.abs(y)) || y < -6) { on = false; return }
+        if (y < 10) return
+        drag = moved = true; d.style.transition = 'none'
+      }
+      e.preventDefault()
+      dy = Math.max(0, y - 10); d.style.transform = `translateY(${dy}px)`
+    }
+    const end = () => {
+      if (!on) return
+      on = false
+      if (!drag) return
+      drag = false
+      const h = d.offsetHeight, fast = dy / Math.max(1, Date.now() - t0) > 0.6
+      if (dy > Math.min(130, h * 0.25) || (fast && dy > 40)) {
+        d.style.transition = 'transform .18s ease-in'; d.style.transform = `translateY(${h}px)`
+        setTimeout(() => closeRef.current(), 170)
+      } else { d.style.transition = 'transform .2s ease-out'; d.style.transform = '' }
+    }
+    const click = e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false } } // a drag is not a tap
+    d.addEventListener('touchstart', start, { passive: true })
+    d.addEventListener('touchmove', move, { passive: false })
+    d.addEventListener('touchend', end); d.addEventListener('touchcancel', end)
+    d.addEventListener('click', click, true)
+    return () => {
+      d.removeEventListener('touchstart', start); d.removeEventListener('touchmove', move)
+      d.removeEventListener('touchend', end); d.removeEventListener('touchcancel', end); d.removeEventListener('click', click, true)
+    }
+  }, [swipe])
   return (
     <dialog ref={ref} className={cls} aria-label={label} aria-labelledby={labelledBy}
       onCancel={e => { e.preventDefault(); onClose() }}
       onClick={e => { if (e.target === ref.current) onClose() }}>
       {children}
     </dialog>
+  )
+}
+
+// Sound for reels, stories and the upload preview: on by default, one switch for all of them.
+// If the phone refuses to play with sound before a tap, the video plays muted and the switch shows muted.
+let soundOn = true
+const soundSubs = new Set()
+export const getSound = () => soundOn
+export function setSound(on) {
+  soundOn = on
+  // inside the tap itself, so phones allow the sound
+  document.querySelectorAll('video[data-snd]').forEach(v => { v.muted = !on; if (on && v.dataset.on === '1' && v.paused) v.play().catch(() => {}) })
+  soundSubs.forEach(f => f(on))
+}
+export function useSound() {
+  const [on, set] = useState(soundOn)
+  useEffect(() => { soundSubs.add(set); set(soundOn); return () => { soundSubs.delete(set) } }, [])
+  return on
+}
+export async function playVideo(v) {
+  if (!v) return
+  v.dataset.on = '1'
+  v.muted = !soundOn
+  try { await v.play() } catch {
+    if (!v.muted) { v.muted = true; setSound(false); try { await v.play() } catch { /* ignore */ } }
+  }
+}
+export const stopVideo = v => { if (v) { v.dataset.on = ''; v.pause() } }
+export function SoundBtn({ cls = 'snd', label }) {
+  const on = useSound()
+  return (
+    <button type="button" className={cls} aria-pressed={!on} aria-label={on ? 'השתקת הסרטון' : 'הפעלת סאונד'}
+      onClick={e => { e.stopPropagation(); setSound(!on) }}>
+      <Svg name={on ? 'vol' : 'mute'} />{label && (on ? 'סאונד' : 'מושתק')}
+    </button>
   )
 }
 

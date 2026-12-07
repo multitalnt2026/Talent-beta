@@ -4,7 +4,7 @@ import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { ago, loadPosts, markSeen, seenStories, timeLeft, usePosts } from '../lib/posts.js'
-import { Art, Av, G, CAT, Sheet, Svg, catEmoji, useToast } from '../lib/ui.jsx'
+import { Art, Av, G, CAT, Sheet, SoundBtn, Svg, catEmoji, playVideo, useToast } from '../lib/ui.jsx'
 
 const FRAME_MS = 5000
 
@@ -101,14 +101,14 @@ function StoryViewer({ groups, start, onClose }) {
   const cg = G[CAT[g.cat]?.g ?? 0]
 
   return (
-    <Sheet cls="full" label="סטורי" onClose={onClose}>
+    <Sheet cls="full" swipe label="סטורי" onClose={onClose}>
       <div id="stv-in" className={paused ? 'paused' : ''} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: '#000', color: '#fff' }}
         onPointerDown={e => { if (!e.target.closest('.sfoot,.shd')) setPaused(true) }}
         onPointerUp={() => setPaused(false)} onPointerCancel={() => setPaused(false)}>
         <div className="sframe" id="sv-frame">
           {f.url
             ? (f.media_type === 'video'
-              ? <video key={f.id} src={f.url} autoPlay muted playsInline onEnded={next} onTimeUpdate={e => { if (e.currentTarget.currentTime > 15) next() }} ref={v => { if (v) paused ? v.pause() : v.play().catch(() => {}) }} />
+              ? <video key={f.id} data-snd src={f.url} playsInline onEnded={next} onTimeUpdate={e => { if (e.currentTarget.currentTime > 15) next() }} ref={v => { if (v) paused ? v.pause() : playVideo(v) }} />
               : <img key={f.id} src={f.url} alt="" />)
             : <div className="bgx" style={{ background: `radial-gradient(circle at 30% 20%,rgba(255,255,255,.45),transparent 50%),linear-gradient(160deg,${cg[0]},${cg[1]})` }}><span>{catEmoji(g.cat)}</span></div>}
           {f.caption && <div className="scap"><span>{f.caption}</span></div>}
@@ -119,6 +119,7 @@ function StoryViewer({ groups, start, onClose }) {
         <div className="shd">
           <Av name={g.name} url={g.avatar} cls="sm" seed={g.id} />
           <div><b>{g.own ? 'הסטורי שלכם' : g.name}</b><small>{ago(f.created_at)}</small></div>
+          {f.media_type === 'video' && f.url && <SoundBtn cls="icon-btn" />}
           <button className="icon-btn" aria-label="סגירת סטורי" onClick={onClose}><Svg name="x" /></button>
         </div>
         <button className="szone prev" aria-label="הקודם" onClick={prev} />

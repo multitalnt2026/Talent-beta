@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { loadPosts } from '../lib/posts.js'
-import { Sheet, useToast } from '../lib/ui.jsx'
+import { Sheet, SoundBtn, playVideo, useToast } from '../lib/ui.jsx'
 
 const HINT = {
   reel: 'רילס מופיע בלשונית הרילס ונשאר 7 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
@@ -67,7 +67,8 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
         </label>}
         <input className="sr" id="cr-m" type="file" accept="video/*,image/*" onChange={pick} />
         {file && <div className="cprev" id="cr-prev">
-          {video ? <video src={url} muted autoPlay loop playsInline /> : <img src={url} alt="תצוגה מקדימה" />}
+          {video ? <video key={url} data-snd src={url} muted loop playsInline ref={v => { if (v && !v.dataset.on) playVideo(v) }} /> : <img src={url} alt="תצוגה מקדימה" />}
+          {video && <SoundBtn />}
           <span>{cap}</span>
         </div>}
         {file && <button type="button" className="linkb" style={{ justifySelf: 'center' }} onClick={() => { setFile(null); setUrl(null) }}>החלפת קובץ</button>}

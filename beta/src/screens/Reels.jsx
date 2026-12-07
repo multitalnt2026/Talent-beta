@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { loadPosts, usePosts, timeLeft } from '../lib/posts.js'
 import { useTalents } from '../lib/talents.js'
-import { Av, G, CAT, Svg, catEmoji, nis, useToast } from '../lib/ui.jsx'
+import { Av, G, CAT, SoundBtn, Svg, catEmoji, nis, playVideo, stopVideo, useToast } from '../lib/ui.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
 
 // Reels tab, like the prototype: full-screen vertical feed, "for you" / "favourites"
@@ -24,7 +24,7 @@ export default function Reels({ onNeedJoin }) {
     const io = new IntersectionObserver(es => es.forEach(e => {
       e.target.classList.toggle('play', e.isIntersecting)
       const v = e.target.querySelector('video')
-      if (v) { if (e.isIntersecting) v.play().catch(() => {}); else v.pause() }
+      if (v) { if (e.isIntersecting) playVideo(v); else stopVideo(v) }
     }), { root: f, threshold: 0.6 })
     f.querySelectorAll('.reel').forEach(r => io.observe(r))
     return () => io.disconnect()
@@ -90,7 +90,7 @@ function Reel({ p, t, head, onNeedJoin }) {
       <div className="bg" style={p.url ? undefined : { backgroundImage: `linear-gradient(160deg,${g[0]},${g[1]} 45%,${G[((CAT[p.category_id]?.g ?? 0) + 3) % 6][1]})` }}>
         {p.url
           ? (p.media_type === 'video'
-            ? <video src={p.url} muted loop playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            ? <video data-snd src={p.url} muted loop playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             : <img src={p.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />)
           : <span className="e">{catEmoji(p.category_id)}</span>}
       </div>
@@ -115,6 +115,7 @@ function Reel({ p, t, head, onNeedJoin }) {
         <button aria-pressed={liked} aria-label="אהבתי" onClick={mark('likes')}><Svg name="heart" />לייק</button>
         <button data-fav="" aria-pressed={saved} aria-label="שמירה למועדפים" onClick={mark('saves')}><Svg name="book" />שמירה</button>
         <button aria-label="שיתוף" onClick={share}><Svg name="share" />שיתוף</button>
+        {p.url && p.media_type === 'video' && <SoundBtn cls="" label />}
         {own
           ? <button aria-label="מחיקת הרילס" onClick={remove}><Svg name="x" />מחיקה</button>
           : me?.role && <button aria-label="דיווח על הרילס" onClick={() => setReporting(true)}><Svg name="flag" />דיווח</button>}
