@@ -73,9 +73,13 @@ export default function Gate({ onPeek }) {
   }
 
   const submitCode = run(async () => {
-    const r = await api.checkInvite(code)
-    if (!r) throw new Error('הקוד לא תקף או שכבר נוצל. בקשו קוד חדש ממי שהזמין אתכם.')
-    const c = code.trim().toUpperCase(); setCode(c); remember(c); setRole(r)
+    // forgiving: Hebrew keyboard letters, spaces, a missing "TL-", the letter O for zero
+    const typed = code.trim().toUpperCase()
+    const core = typed.replace(/[^0-9A-Z]/g, '').replace(/^TL/, '').replace(/O/g, '0')
+    let c = typed, r = await api.checkInvite(typed)
+    if (!r && /^[0-9A-F]{6}$/.test(core)) { c = 'TL-' + core; r = await api.checkInvite(c) }
+    if (!r) throw new Error('הקוד לא תקף או שכבר נוצל. בדקו שהוא מוקלד בדיוק כמו שקיבלתם (למשל TL-1A2B3C), או בקשו קוד חדש.')
+    setCode(c); remember(c); setRole(r)
     setStep(half ? 'terms' : 'phone')
   })
   const submitPhone = run(async () => {
@@ -165,7 +169,7 @@ export default function Gate({ onPeek }) {
           <p className="lede">הבטא סגורה. הקוד מגיע ממי שהזמין אתכם, והוא קובע אם נרשמים ככישרון או כסקאוט.</p>
           <form onSubmit={submitCode} noValidate style={{ display: 'contents' }}>
             <label className="field"><span>קוד הזמנה</span>
-              <input value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" dir="ltr" placeholder="ABC-123" style={{ letterSpacing: '.08em', textAlign: 'center', fontWeight: 700 }} />
+              <input value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} dir="ltr" placeholder="TL-1A2B3C" style={{ letterSpacing: '.08em', textAlign: 'center', fontWeight: 700 }} />
             </label>
             <Err />
             {DEMO && <p className="note">בדמו: DEMO (סקאוט) · TALENT (כישרון) · ADMIN</p>}
