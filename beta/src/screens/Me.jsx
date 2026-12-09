@@ -4,6 +4,7 @@ import { api, CATEGORIES, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { loadTalents } from '../lib/talents.js'
+import { getTheme, setTheme } from '../lib/theme.js'
 import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
 import MediaPicker from '../components/MediaPicker.jsx'
 import { loadPosts, timeLeft } from '../lib/posts.js'
@@ -28,11 +29,13 @@ export default function Me({ onNeedJoin, onCreate }) {
         <header className="page-h"><h1>הפרופיל שלי</h1><p>אתם מציצים בלי הרשמה.</p></header>
         <div className="empty"><p>כדי לשמור כישרונות, לדבר איתם ולסגור עסקאות, נרשמים עם קוד הזמנה.</p>
           <button className="btn" onClick={() => nav('/join')}>הרשמה</button></div>
+        <ThemePick />
       </div>
     </section>
   )
 
   const common = <>
+    <ThemePick />
     <div className="box">
       <h3>בקרוב בטאלנט</h3>
       <p className="hint" style={{ marginTop: 0 }}>דברים שכבר מחכים בצד, ויגיעו אחרי הבטא:</p>
@@ -54,6 +57,22 @@ export default function Me({ onNeedJoin, onCreate }) {
 
   const top = me.is_admin ? <ViewSwitch /> : null
   return me.role === 'talent' ? <Mine top={top} onCreate={onCreate}>{common}</Mine> : <Scout top={top}>{common}</Scout>
+}
+
+// Light / dark / like the phone: the user's choice, saved on this phone
+function ThemePick() {
+  const [t, setT] = useState(getTheme)
+  const pick = v => () => { setTheme(v); setT(v) }
+  return (
+    <div className="box theme" role="group" aria-labelledby="th-h">
+      <h3 id="th-h">מראה האפליקציה</h3>
+      <div className="seg2 seg3">
+        <button type="button" aria-pressed={t === 'light'} onClick={pick('light')}>☀️ בהיר</button>
+        <button type="button" aria-pressed={t === 'dark'} onClick={pick('dark')}>🌙 כהה</button>
+        <button type="button" aria-pressed={t === 'auto'} onClick={pick('auto')}>📱 כמו הטלפון</button>
+      </div>
+    </div>
+  )
 }
 
 // Admins (and the shadow account) switch between the scout view and the talent view

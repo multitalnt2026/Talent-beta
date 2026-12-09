@@ -53,3 +53,76 @@ img.art,video.art{display:block;object-fit:cover}
 
 /* the shadow (demo) account's talent */
 .tag.demo-tag{background:color-mix(in srgb,var(--cta) 14%,transparent);color:var(--cta)}
+
+/* chat: the message box grows with the text; the return key adds a line, the round button sends */
+form.send{align-items:flex-end}
+form.send textarea{flex:1;min-height:46px;max-height:132px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:23px;padding:.68rem 1.1rem;font:inherit;line-height:1.35;resize:none;overflow-y:auto;display:block}
+.m.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* unread chats: bold name and text, coral count, coral time, soft tint */
+.ci.unread{background:color-mix(in srgb,var(--brand) 7%,transparent)}
+.ci.unread b{font-weight:700}
+.ci.unread .last span{color:var(--ink);font-weight:500}
+.ci time.new{color:var(--cta);font-weight:700}
+.ci .un{font-style:normal}
+.nav button .badge{left:calc(50% - 22px)}
+
+/* payment details inside the offer form */
+.opay{border:1px solid var(--line);border-radius:1rem;padding:.7rem .8rem;margin:.2rem 0 .8rem;display:grid;gap:.35rem;background:var(--card)}
+.opay-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.opay-h b{font-weight:500;font-size:.92rem}
+.opay .field{margin:0}
+button.lnk{background:none;border:0;color:var(--brand);font:inherit;font-size:.85rem;font-weight:500;padding:.2rem 0;min-height:36px;text-decoration:underline}
+
+/* theme picker in "my profile" */
+.seg2.seg3{grid-template-columns:1fr 1fr 1fr;margin:.5rem 0 0}
+.seg2.seg3 button{font-size:.85rem;padding:0 .3rem}
+.box.theme{margin-bottom:.9rem}
+/* the same dark details when the user picks dark by hand */
+:root[data-theme="dark"] .tag.promo{background:#463813;color:#ffd77a}
+:root[data-theme="dark"] dialog.ios{background:rgba(44,44,46,.97);color:#fff}
+:root[data-theme="dark"] .btn.apple{background:#fff;color:#000}
+
+/* reels: counts under the heart and comments */
+.rrail .n{font-variant-numeric:tabular-nums}
+
+/* comments sheet */
+.cms{padding-top:.2rem}
+.cml,.cml ul{list-style:none;margin:0;padding:0}
+.cmg{padding:.35rem 0;border-bottom:1px solid var(--line)}
+.cmg:last-child{border-bottom:0}
+.cm{display:flex;gap:.6rem;align-items:flex-start;padding:.35rem 0}
+.cm.rep{margin-inline-start:2.6rem;padding-inline-start:.6rem;border-inline-start:2px solid var(--tint)}
+.cm .av.sm{flex:none}
+.cm .cb{flex:1;min-width:0}
+.cm .ch{display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}
+.cm .ch b{font-weight:500;font-size:.9rem}
+.cm .ch small{color:var(--muted);font-size:.75rem}
+.cm .crt{font-size:.68rem;font-weight:700;color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 .45rem}
+.cm p{margin:.1rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem}
+.cm .ca{display:flex;gap:.9rem}
+.cm .ca button{background:none;border:0;padding:0;min-height:32px;color:var(--muted);font:inherit;font-size:.8rem;font-weight:500}
+.cm .cl{background:none;border:0;padding:0;min-width:40px;min-height:40px;display:grid;justify-items:center;align-content:start;gap:0;color:var(--muted)}
+.cm .cl svg{width:18px;height:18px}
+.cm .cl[aria-pressed="true"]{color:var(--cta)}
+.cm .cl[aria-pressed="true"] svg{fill:var(--cta);stroke:var(--cta)}
+.cm .cl small{font-size:.7rem}
+form.send.cmf{flex-wrap:wrap;border-top:1px solid var(--line)}
+.cmf .cto{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;font-size:.82rem;color:var(--muted);background:var(--tint);border-radius:.8rem;padding:.1rem .1rem .1rem .7rem;padding-inline-start:.8rem}
+form.send .cto button{width:36px;height:36px;min-height:36px;background:none;color:var(--muted)}
+.cmf-g{padding:.7rem 1rem calc(.7rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.cmf-g .btn{width:100%}
+
+/* talent reels layer: in the beta it comes in from the right (swipe right-to-left) */
+@media (prefers-reduced-motion:no-preference){dialog.trl.fromr[open]{animation:scrInR .3s cubic-bezier(.2,.8,.2,1)}@keyframes scrInR{from{transform:translateX(100%)}}}
+.trl .reels{display:block}
+
+/* talent details: reels button and the story ring around the photo */
+.dreels{display:flex;align-items:center;gap:.5rem;width:100%;margin:.2rem 0 .4rem;padding:.55rem .9rem;border:0;border-radius:1rem;background:var(--tint);color:var(--brand-t,var(--brand));font:inherit;font-weight:500;min-height:46px;text-align:start}
+.dreels svg{width:20px;height:20px;flex:none}
+.dreels small{margin-inline-start:auto;color:var(--muted);font-weight:400;font-size:.8rem}
+.dsto{background:none;border:0;padding:0;flex:none;border-radius:50%}
+.dsto .ring{display:block;border-radius:50%;padding:2.5px;background:conic-gradient(from 210deg,var(--cta),#ffb26b,var(--brand),#7fd6cf,var(--cta))}
+.dsto.seen .ring{background:var(--line)}
+.dsto .in{display:block;border-radius:50%;padding:2px;background:var(--paper)}
+.dsto .in .av{display:grid}

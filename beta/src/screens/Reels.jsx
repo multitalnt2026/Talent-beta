@@ -1,12 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
-import { loadPosts, usePosts, timeLeft } from '../lib/posts.js'
+import { ago, loadPosts, usePosts, timeLeft } from '../lib/posts.js'
 import { useTalents } from '../lib/talents.js'
-import { Av, G, CAT, SoundBtn, Svg, catEmoji, nis, playVideo, stopVideo, useToast } from '../lib/ui.jsx'
+import { Av, G, CAT, Sheet, SoundBtn, Svg, catEmoji, nis, playVideo, stopVideo, useToast } from '../lib/ui.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
+
+// only the reel on screen plays (and nothing plays while something is open on top)
+export function useReelPlayback(feed, deps, paused) {
+  useEffect(() => {
+    const f = feed.current; if (!f) return
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      e.target.classList.toggle('play', e.isIntersecting)
+      const v = e.target.querySelector('video')
+      if (v) { if (e.isIntersecting && !f.dataset.paused) playVideo(v); else stopVideo(v) }
+    }), { root: f, threshold: 0.6 })
+    f.querySelectorAll('.reel').forEach(r => io.observe(r))
+    return () => io.disconnect()
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const f = feed.current; if (!f) return
+    if (paused) { f.dataset.paused = '1'; f.querySelectorAll('video').forEach(stopVideo) }
+    else { delete f.dataset.paused; const v = f.querySelector('.reel.play video'); if (v) playVideo(v) }
+  }, [paused, feed])
+}
 
 // Reels tab, like the prototype: full-screen vertical feed, "for you" / "favourites"
 export default function Reels({ onNeedJoin }) {
@@ -17,18 +36,9 @@ export default function Reels({ onNeedJoin }) {
   const feed = useRef(null)
   const reels = useMemo(() => (list || []).filter(p => p.kind === 'reel' && (mode === 'all' || saves.has(p.talent_id))), [list, mode, saves])
   const byId = useMemo(() => new Map((talents || []).map(t => [t.id, t])), [talents])
-
-  // only the reel on screen plays
-  useEffect(() => {
-    const f = feed.current; if (!f) return
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      e.target.classList.toggle('play', e.isIntersecting)
-      const v = e.target.querySelector('video')
-      if (v) { if (e.isIntersecting) playVideo(v); else stopVideo(v) }
-    }), { root: f, threshold: 0.6 })
-    f.querySelectorAll('.reel').forEach(r => io.observe(r))
-    return () => io.disconnect()
-  }, [reels])
+  // talent details open on top of the reels (/reels/t/:id): pause, and come back to the same reel on close
+  const loc = useLocation()
+  useReelPlayback(feed, [reels], loc.pathname !== '/reels')
 
   // swipe right: favourites; swipe left: back to "for you"
   const touch = useRef(null)
@@ -68,16 +78,30 @@ export default function Reels({ onNeedJoin }) {
   )
 }
 
-function Reel({ p, t, head, onNeedJoin }) {
+export function Reel({ p, t, head, onNeedJoin, onDetails }) {
   const { me } = useAuth()
   const marks = useMarks()
   const toast = useToast()
   const nav = useNavigate()
   const [burst, setBurst] = useState(0)
   const [reporting, setReporting] = useState(false)
+  const [talk, setTalk] = useState(false)
+  const [like, setLike] = useState({ on: !!p.liked, n: p.like_count || 0 })
+  const [cmts, setCmts] = useState(p.comment_count || 0)
   const own = me?.id === p.talent_id
   const g = G[CAT[p.category_id]?.g ?? 0]
-  const liked = marks.likes.has(p.talent_id), saved = marks.saves.has(p.talent_id)
+  const saved = marks.saves.has(p.talent_id)
+
+  // a like on this reel (with a count), not on the talent
+  const likePost = async (force) => {
+    if (!me?.role) return onNeedJoin('כדי לעשות לייק, נרשמים עם קוד הזמנה')
+    const on = force ?? !like.on
+    if (on === like.on) return
+    const was = like
+    const next = { on, n: Math.max(0, like.n + (on ? 1 : -1)) }
+    setLike(next); p.liked = next.on; p.like_count = next.n
+    try { await api.likePost(p.id, on) } catch (x) { setLike(was); p.liked = was.on; p.like_count = was.n; toast(x.message) }
+  }
 
   const mark = kind => async () => {
     if (!me?.role) return onNeedJoin(kind === 'likes' ? 'כדי לעשות לייק, נרשמים עם קוד הזמנה' : 'כדי לשמור למועדפים, נרשמים עם קוד הזמנה')
@@ -95,7 +119,7 @@ function Reel({ p, t, head, onNeedJoin }) {
     setReporting(false)
     try { await api.report(me.id, 'media', p.id, reason); toast('הדיווח נשלח. תודה, נבדוק אותו.') } catch (x) { toast(x.message) }
   }
-  const dbl = e => { if (e.target.closest('button')) return; if (!liked) mark('likes')(); setBurst(Date.now()) }
+  const dbl = e => { if (e.target.closest('button')) return; if (!me?.role) return likePost(); likePost(true); setBurst(Date.now()) }
 
   return (
     <article className="reel" aria-label={`רילס של ${p.display_name}`} onDoubleClick={dbl}>
@@ -121,10 +145,11 @@ function Reel({ p, t, head, onNeedJoin }) {
           {p.is_demo && <span>🎭 דוגמה</span>}
           {own && <span>⏱️ {timeLeft(p.expires_at)}</span>}
         </div>
-        <button className="btn cta" onClick={() => nav(`/t/${p.talent_id}`)}>{t?.min_price != null ? `הזמינו מ־${nis(t.min_price)}` : 'לפרטים ולהזמנה'}</button>
+        <button className="btn cta" onClick={() => onDetails ? onDetails() : nav(`/reels/t/${p.talent_id}`)}>{t?.min_price != null ? `הזמינו מ־${nis(t.min_price)}` : 'לפרטים ולהזמנה'}</button>
       </div>
       <div className="rrail">
-        <button aria-pressed={liked} aria-label="אהבתי" onClick={mark('likes')}><Svg name="heart" />לייק</button>
+        <button aria-pressed={like.on} aria-label={`אהבתי · ${like.n} לייקים`} onClick={() => likePost()}><Svg name="heart" /><span className="n">{count(like.n)}</span></button>
+        <button aria-label={`תגובות · ${cmts}`} onClick={() => setTalk(true)}><Svg name="chat" /><span className="n">{count(cmts)}</span></button>
         <button data-fav="" aria-pressed={saved} aria-label="שמירה למועדפים" onClick={mark('saves')}><Svg name="book" />שמירה</button>
         <button aria-label="שיתוף" onClick={share}><Svg name="share" />שיתוף</button>
         {p.url && p.media_type === 'video' && <SoundBtn cls="" label />}
@@ -134,6 +159,120 @@ function Reel({ p, t, head, onNeedJoin }) {
       </div>
       {burst > 0 && <div key={burst} className="burst">♥</div>}
       {reporting && <ReportSheet what={`הרילס של ${p.display_name}`} onPick={report} onClose={() => setReporting(false)} />}
+      {talk && <Comments p={p} own={own} onCount={n => { setCmts(n); p.comment_count = n }} onNeedJoin={onNeedJoin} onClose={() => setTalk(false)} />}
     </article>
+  )
+}
+
+// 1234 → "1.2K", like the big apps
+const count = n => n >= 1e4 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${(n / 1e3).toFixed(1).replace('.0', '')}K` : String(n)
+
+// Comments on a reel. Anyone signed up can comment and like comments.
+// Only the talent who posted the reel can reply, and replies show under the comment (checked on the server too).
+function Comments({ p, own, onCount, onNeedJoin, onClose }) {
+  const { me } = useAuth()
+  const toast = useToast()
+  const [list, setList] = useState(null)
+  const [text, setText] = useState('')
+  const [to, setTo] = useState(null) // the comment being answered
+  const [busy, setBusy] = useState(false)
+  const box = useRef(null)
+  const load = () => api.comments(p.id).then(l => { setList(l); onCount(l.length) }).catch(x => { toast(x.message); setList(l => l || []) })
+  useEffect(() => { load() }, [p.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tops = (list || []).filter(c => !c.parent_id)
+  const replies = id => (list || []).filter(c => c.parent_id === id)
+
+  const send = async e => {
+    e.preventDefault()
+    const b = text.trim(); if (!b || busy) return
+    setBusy(true)
+    try { await api.addComment(p.id, b, to?.id); setText(''); setTo(null); await load() }
+    catch (x) { toast(/only the talent/.test(x.message) ? 'רק הכישרון שהעלה את הרילס יכול/ה להשיב לתגובות' : x.message) }
+    finally { setBusy(false) }
+  }
+  const likeC = async c => {
+    if (!me?.role) return onNeedJoin('כדי לעשות לייק, נרשמים עם קוד הזמנה')
+    const on = !c.liked
+    setList(l => l.map(x => x.id === c.id ? { ...x, liked: on, like_count: x.like_count + (on ? 1 : -1) } : x))
+    try { await api.likeComment(c.id, on) } catch (x) { toast(x.message); load() }
+  }
+  const remove = async c => {
+    if (!confirm('למחוק את התגובה?')) return
+    try { await api.removeComment(c.id); await load() } catch (x) { toast(x.message) }
+  }
+  const answer = c => { setTo(c); setTimeout(() => box.current?.focus(), 50) }
+
+  const row = (c, reply) => (
+    <li key={c.id} className={`cm${reply ? ' rep' : ''}`}>
+      <Av name={c.display_name} url={c.avatar_url} cls="sm" seed={c.user_id} />
+      <div className="cb">
+        <div className="ch"><b>{c.display_name || 'משתמש/ת'}</b>{c.by_talent && <span className="crt">הכישרון</span>}<small>{ago(c.created_at)}</small></div>
+        <p>{c.body}</p>
+        <div className="ca">
+          {own && !reply && <button type="button" onClick={() => answer(c)}>השב</button>}
+          {(c.user_id === me?.id || own) && <button type="button" onClick={() => remove(c)}>מחיקה</button>}
+        </div>
+      </div>
+      <button type="button" className="cl" aria-pressed={!!c.liked} aria-label={`לייק לתגובה · ${c.like_count}`} onClick={() => likeC(c)}>
+        <Svg name="heart" />{c.like_count > 0 && <small>{count(c.like_count)}</small>}
+      </button>
+    </li>
+  )
+
+  return (
+    <Sheet onClose={onClose} labelledBy="cm-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="shead"><div className="tx"><b id="cm-t">תגובות{list ? ` · ${list.length}` : ''}</b>
+        <small style={{ display: 'block' }}>{own ? 'רק אתם יכולים להשיב לתגובות על הרילס שלכם' : `רק ${p.display_name} יכול/ה להשיב לתגובות`}</small></div>
+        <button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
+      <div className="sbody cms">
+        {!list && <p className="empty" aria-busy="true">טוען…</p>}
+        {list?.length === 0 && <p className="empty">עוד אין תגובות. {me?.role ? 'תהיו הראשונים!' : ''}</p>}
+        <ul className="cml">
+          {tops.map(c => <li key={c.id} className="cmg"><ul>
+            {row(c)}
+            {replies(c.id).map(r => row(r, true))}
+          </ul></li>)}
+        </ul>
+      </div>
+      {me?.role
+        ? <form className="send cmf" onSubmit={send}>
+          {to && <div className="cto">משיבים ל{to.display_name} <button type="button" aria-label="ביטול התשובה" onClick={() => setTo(null)}>✕</button></div>}
+          <label className="sr" htmlFor="cm-in">כתבו תגובה</label>
+          <textarea id="cm-in" ref={box} rows={1} maxLength={500} enterKeyHint="enter" placeholder={to ? 'כתבו תשובה…' : 'הוסיפו תגובה…'} value={text} onChange={e => setText(e.target.value)} />
+          <button type="submit" aria-label="פרסום התגובה" disabled={!text.trim() || busy}><Svg name="send" /></button>
+        </form>
+        : <div className="cmf-g"><button className="btn" onClick={() => onNeedJoin('כדי להגיב, נרשמים עם קוד הזמנה')}>הרשמה כדי להגיב</button></div>}
+    </Sheet>
+  )
+}
+
+// One talent's reels, full screen, opened from the talent details by swiping right-to-left (or the "רילס" button).
+// Back: the "לפרטים" button, a left-to-right swipe, or pulling down from the first reel.
+export function TalentReels({ t, onClose, onNeedJoin }) {
+  const { list } = usePosts()
+  const feed = useRef(null)
+  const reels = useMemo(() => (list || []).filter(p => p.kind === 'reel' && p.talent_id === t.id), [list, t.id])
+  useReelPlayback(feed, [reels], false)
+  const touch = useRef(null)
+  const start = e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && !e.target.closest('.rrail,.cap button,.thead') ? { x: p.clientX, y: p.clientY, t: Date.now() } : null }
+  const end = e => {
+    const s0 = touch.current; touch.current = null; if (!s0) return
+    const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y
+    if (dx > 60 && dx > Math.abs(dy) * 1.5 && Date.now() - s0.t < 800) onClose()
+  }
+  const first = (t.display_name || '').split(' ')[0]
+  return (
+    <Sheet cls="full trl fromr" swipe label={`הרילס של ${t.display_name}`} onClose={onClose}>
+      <div className="reels hide-sb" ref={feed} onTouchStart={start} onTouchEnd={end}>
+        {reels.map(p => <Reel key={p.id} p={p} t={t} head={null} onNeedJoin={onNeedJoin} onDetails={onClose} />)}
+      </div>
+      <div className="thead">
+        <button type="button" className="rback" aria-label={`חזרה לפרטים של ${t.display_name}`} onClick={onClose}><Svg name="back" />לפרטים</button>
+        <b>הרילס של {first}</b>
+      </div>
+      <div className="thint" aria-hidden="true">החליקו ימינה לפרטים · משכו למטה ליציאה</div>
+    </Sheet>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate, matchPath } from 'react-router-dom'
 import { useAuth } from './lib/auth.jsx'
-import { DEMO } from './lib/api.js'
+import { DEMO, api } from './lib/api.js'
 import { Svg, useToast } from './lib/ui.jsx'
 import { useMarks } from './lib/marks.jsx'
 import Gate from './screens/Gate.jsx'
@@ -40,6 +40,20 @@ export default function App() {
 
   useEffect(() => { if (me?.role) { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } } }, [me?.role])
 
+  // number of unread messages on the chats button; refreshed on every new message and screen change
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    if (!me?.role) { setUnread(0); return }
+    let on = true
+    const count = () => api.unreadTotal().then(n => on && setUnread(n)).catch(() => {})
+    count()
+    const off = api.subscribeAll(() => setTimeout(count, 400))
+    const vis = () => document.visibilityState === 'visible' && count()
+    document.addEventListener('visibilitychange', vis)
+    return () => { on = false; off(); document.removeEventListener('visibilitychange', vis) }
+  }, [me?.role, me?.id])
+  useEffect(() => { if (me?.role) api.unreadTotal().then(setUnread).catch(() => {}) }, [loc.pathname, me?.role])
+
   if (me === undefined) return (
     <div id="app" data-view="home" aria-busy="true">
       <div className="gate"><div className="gs on" style={{ justifyContent: 'center', alignItems: 'center' }}><p className="logo" style={{ fontSize: '2.3rem' }}>Talent<i /></p></div></div>
@@ -76,7 +90,8 @@ export default function App() {
         <Route path="/t/:id" element={<><Home onNeedJoin={needJoin} onCreate={setCreate} /><Det onNeedJoin={needJoin} /></>} />
         <Route path="/chat" element={<ChatList />} />
         <Route path="/chat/:id" element={me?.role ? <ChatThread /> : <Home onNeedJoin={needJoin} onCreate={setCreate} />} />
-        <Route path="/reels" element={<Reels onNeedJoin={needJoin} />} />
+        {/* talent details open over the reels, so closing them returns to the same reel */}
+        <Route path="/reels/*" element={<><Reels onNeedJoin={needJoin} /><Routes><Route path="t/:id" element={<Det onNeedJoin={needJoin} />} /></Routes></>} />
         <Route path="/me" element={<Me onNeedJoin={needJoin} onCreate={setCreate} />} />
         <Route path="*" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
       </Routes>
@@ -84,7 +99,7 @@ export default function App() {
       {!showGate && (
         <nav className="nav" id="nav" aria-label="ניווט ראשי">
           <button id="n-home" aria-current={view === 'home' ? 'page' : undefined} onClick={go('/')}><Svg name="compass" />גילוי</button>
-          <button id="n-chats" aria-current={view === 'chats' ? 'page' : undefined} onClick={go('/chat', 'chats')}><Svg name="chat" />צ׳אטים</button>
+          <button id="n-chats" aria-current={view === 'chats' ? 'page' : undefined} aria-label={unread ? `צ׳אטים, ${unread} הודעות שלא נקראו` : undefined} onClick={go('/chat', 'chats')}><Svg name="chat" />צ׳אטים{unread > 0 && <span className="badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}</button>
           <button className="plus" id="n-post" aria-label="יצירת תוכן: רילס, סטורי או קטלוג" onClick={() => setCreate('reel')}><Svg name="plus" /></button>
           <button id="n-reels" aria-current={view === 'reels' ? 'page' : undefined} onClick={go('/reels')}><Svg name="play" />רילס</button>
           <button id="n-mine" aria-current={view === 'mine' ? 'page' : undefined} onClick={go('/me')}><Svg name="user" />הפרופיל שלי</button>

@@ -175,6 +175,20 @@ function supabaseApi() {
     async payment(id) { return ok(await sb.from('talent_payment').select('*').eq('talent_id', id).maybeSingle()) },
     async savePayment(id, p) { ok(await sb.from('talent_payment').upsert({ talent_id: id, pay_link: p.pay_link || null, bit_phone: p.bit_phone || null, updated_at: new Date().toISOString() })) },
 
+    // ── reels: likes and comments. Only the reel's talent can reply (checked on the server).
+    async likePost(postId, on) {
+      const uid = (await this.session()).user.id
+      if (on) ok(await sb.from('post_likes').upsert({ post_id: postId, user_id: uid }, { ignoreDuplicates: true }))
+      else ok(await sb.from('post_likes').delete().eq('post_id', postId).eq('user_id', uid))
+    },
+    async comments(postId) { return ok(await sb.from('comment_cards').select('*').eq('post_id', postId).order('created_at')) },
+    async addComment(postId, body, parentId) { const uid = (await this.session()).user.id; ok(await sb.from('post_comments').insert({ post_id: postId, user_id: uid, body, parent_id: parentId || null })) },
+    async removeComment(id) { ok(await sb.from('post_comments').delete().eq('id', id)) },
+    async likeComment(id, on) {
+      const uid = (await this.session()).user.id
+      if (on) ok(await sb.from('comment_likes').upsert({ comment_id: id, user_id: uid }, { ignoreDuplicates: true }))
+      else ok(await sb.from('comment_likes').delete().eq('comment_id', id).eq('user_id', uid))
+    },
     // ── chat
     async openConversation(talentId) {
       const uid = (await this.session()).user.id
@@ -195,6 +209,15 @@ function supabaseApi() {
       const pay = ok(await sb.from('talent_payment').select('*').eq('talent_id', conv.talent_id).maybeSingle())
       return { conv, messages, offers: byKey(offers, 'id'), deals: byKey(deals, 'offer_id'), reviewed: new Set(reviews.map(r => r.deal_id)), pay }
     },
+    async markRead(id) { ok(await sb.rpc('mark_read', { p_conv: id })) },
+    async unreadTotal() { return ok(await sb.from('my_conversations').select('unread')).reduce((a, r) => a + (r.unread || 0), 0) },
+    // any new message in my chats (RLS only lets my own conversations through)
+    subscribeAll(cb) {
+      const ch = sb.channel('inbox-' + Math.random().toString(36).slice(2))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => cb())
+        .subscribe()
+      return () => sb.removeChannel(ch)
+    },
     subscribe(id, cb) {
       const ch = sb.channel('conv-' + id)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, () => cb())
@@ -202,7 +225,7 @@ function supabaseApi() {
       return () => sb.removeChannel(ch)
     },
     async sendText(conv, body) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, body })) },
-    async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null })) },
+    async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null, pay_link: o.pay_link || null, bit_phone: o.bit_phone || null })) },
     async acceptOffer(id) { ok(await sb.rpc('accept_offer', { p_offer: id })) },
     async closeOffer(id) { ok(await sb.rpc('close_offer', { p_offer: id })) },
     async markPaid(dealId) { ok(await sb.rpc('mark_paid', { p_deal: dealId })) },
@@ -263,16 +286,22 @@ function demoApi() {
       ['r3', 't3', 'reel', 'מהאובניים לתנור 🏺', 'מיכל אברהם', 'קרמיקה בעבודת יד', 'crafts', 'מושב בלפוריה'],
       ['s1', 't2', 'story', 'נשאר מקום אחד לחמישי!', 'יואב לוי', 'מתמטיקה לבגרות, 4–5 יח"ל', 'lessons', 'מושב נהלל'],
       ['s2', 't5', 'story', 'מבצע ימי הולדת לחנוכה 🎉', 'שירה פרץ', 'הפעלות ימי הולדת לילדים', 'activity', 'מושב נהלל']
-    ].map(([id, talent_id, kind, caption, display_name, headline, category_id, settlement], k) => ({ id, talent_id, kind, caption, display_name, headline, category_id, settlement, storage_path: '', media_type: 'image', created_at: new Date(Date.now() - (k + 1) * 36e5).toISOString(), expires_at: new Date(Date.now() + 20 * 36e5).toISOString() })),
+    ].map(([id, talent_id, kind, caption, display_name, headline, category_id, settlement], k) => ({ id, talent_id, kind, caption, like_count: [12, 7, 3, 0, 0][k], liked: false, comment_count: { r1: 2, r2: 1 }[id] || 0, display_name, headline, category_id, settlement, storage_path: '', media_type: 'image', created_at: new Date(Date.now() - (k + 1) * 36e5).toISOString(), expires_at: new Date(Date.now() + 20 * 36e5).toISOString() })),
     reports: [
       { id: 'rp1', status: 'open', reason: 'תוכן לא מתאים', details: 'הכיתוב פוגעני', created_at: '2026-12-04T18:20:00Z', target_type: 'media', target_id: 'r3', reporter: 'דנה', target_label: 'מהאובניים לתנור 🏺', target_talent: 't3' },
       { id: 'rp2', status: 'open', reason: 'ספאם', details: null, created_at: '2026-12-03T09:00:00Z', target_type: 'profile', target_id: 't4', reporter: 'אבי', target_label: 'עומר דהן', target_talent: 't4' },
       { id: 'rp3', status: 'handled', reason: 'התחזות', details: null, created_at: '2026-11-30T12:00:00Z', target_type: 'conversation', target_id: 'c9', reporter: 'רון', target_label: 'נועה כהן ↔ רון', target_talent: 't1' }
     ],
     log: [{ id: 1, action: 'talent_approved', target_type: 'talent', target_id: 't5', note: null, at: '2026-12-02T10:00:00Z', admin_name: 'מנהלת' }],
+    comments: [
+      { id: 'cm1', post_id: 'r1', user_id: 'u7', display_name: 'דנה', parent_id: null, body: 'איזה נוף! באיזה שעה האימון?', created_at: new Date(Date.now() - 3e6).toISOString(), like_count: 2, liked: false },
+      { id: 'cm2', post_id: 'r1', user_id: 't4', display_name: 'עומר דהן', parent_id: 'cm1', body: 'ב-6:30 בבוקר, מוזמנת 🙂', created_at: new Date(Date.now() - 2e6).toISOString(), like_count: 1, liked: false },
+      { id: 'cm3', post_id: 'r2', user_id: 'u8', display_name: 'רון', parent_id: null, body: 'מהמם 😍', created_at: new Date(Date.now() - 1e6).toISOString(), like_count: 0, liked: false }
+    ],
     convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
   const subs = {}
+  let inbox = []
   const wait = (v, ms = 250) => new Promise(r => setTimeout(() => r(v), ms))
   let listeners = []
   const fire = () => listeners.forEach(f => f())
@@ -318,8 +347,26 @@ function demoApi() {
     async setMark(kind, talentId, on) { const s = db[kind]; on ? s.add(talentId) : s.delete(talentId); return wait(null, 50) },
     async posts() { const mine = db.me?.talent?.headline ? db.posts.filter(p => p.talent_id === 'me').map(p => ({ ...p, display_name: db.me.display_name, headline: db.me.talent.headline, category_id: db.me.talent.category_id, settlement: db.me.settlement })) : []; return wait([...mine, ...db.posts.filter(p => p.talent_id !== 'me')]) },
     async myPosts() { return wait(db.posts.filter(p => p.talent_id === 'me')) },
-    async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },
+    async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, like_count: 0, liked: false, comment_count: 0, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },
     async removePost(p) { db.posts = db.posts.filter(x => x.id !== p.id); return wait() },
+    async likePost(postId, on) { const p = db.posts.find(p => p.id === postId); if (p && !!p.liked !== on) { p.liked = on; p.like_count = (p.like_count || 0) + (on ? 1 : -1) } return wait(null, 50) },
+    async comments(postId) {
+      const p = db.posts.find(p => p.id === postId)
+      return wait(db.comments.filter(c => c.post_id === postId).map(c => ({ ...c, by_talent: c.user_id === p?.talent_id, display_name: c.user_id === 'me' ? db.me?.display_name : c.display_name })), 120)
+    },
+    async addComment(postId, body, parentId) {
+      const p = db.posts.find(p => p.id === postId)
+      if (parentId && p?.talent_id !== 'me') throw new Error('only the talent can reply')
+      db.comments.push({ id: 'cm' + Date.now(), post_id: postId, user_id: 'me', parent_id: parentId || null, body, created_at: new Date().toISOString(), like_count: 0, liked: false })
+      if (p) p.comment_count = (p.comment_count || 0) + 1
+      return wait()
+    },
+    async removeComment(id) {
+      const gone = db.comments.filter(c => c.id === id || c.parent_id === id); db.comments = db.comments.filter(c => !gone.includes(c))
+      const p = db.posts.find(p => p.id === gone[0]?.post_id); if (p) p.comment_count -= gone.length
+      return wait()
+    },
+    async likeComment(id, on) { const c = db.comments.find(c => c.id === id); if (c && c.liked !== on) { c.liked = on; c.like_count += on ? 1 : -1 } return wait(null, 50) },
     // ── admin site (demo)
     async adminTalents() {
       return wait([
@@ -370,9 +417,12 @@ function demoApi() {
     async conversations() {
       return wait(db.convs.filter(c => c.scout_id === 'me' || c.talent_id === 'me').map(c => {
         const m = c.messages[c.messages.length - 1]
-        return { ...c, last_body: m?.body, last_kind: m?.kind, last_at: m?.created_at }
+        return { ...c, last_body: m?.body, last_kind: m?.kind, last_at: m?.created_at, unread: unread(c) }
       }))
     },
+    async markRead(id) { const c = get(id); if (c) { c.read_at = now(); fire2() } return wait(null, 30) },
+    async unreadTotal() { return wait(db.convs.filter(c => c.scout_id === 'me' || c.talent_id === 'me').reduce((a, c) => a + unread(c), 0), 30) },
+    subscribeAll(cb) { inbox.push(cb); return () => { inbox = inbox.filter(f => f !== cb) } },
     async thread(id) {
       const c = db.convs.find(c => c.id === id); if (!c) return wait(null)
       return wait({ conv: c, messages: [...c.messages], offers: { ...c.offers }, deals: { ...c.deals }, reviewed: new Set(c.reviewed),
@@ -389,7 +439,7 @@ function demoApi() {
       })
     },
     async sendOffer(conv, o) {
-      const c = get(conv); const of = offer(c, o.title, +o.price, o.when)
+      const c = get(conv); const of = offer(c, o.title, +o.price, o.when, o)
       if (c.scout_id !== 'me') later(() => accept(c, of.id))       // simulated scout accepts
     },
     async acceptOffer(id) { const c = db.convs.find(c => c.offers[id]); accept(c, id) },
@@ -414,10 +464,12 @@ function demoApi() {
   function get(id) { return db.convs.find(c => c.id === id) }
   function byDeal(id) { return db.convs.find(c => Object.values(c.deals).some(d => d.id === id)) }
   function now() { return new Date().toISOString() }
-  function emit(c) { (subs[c.id] || []).forEach(f => f()) }
+  function emit(c) { (subs[c.id] || []).forEach(f => f()); fire2() }
+  function fire2() { inbox.forEach(f => f()) }
+  function unread(c) { return c.messages.filter(m => m.sender_id && m.sender_id !== 'me' && (!c.read_at || m.created_at > c.read_at)).length }
   function say(c, sender, kind, body, offer_id) { c.messages.push({ id: 'm' + Math.random(), sender_id: sender, kind, body, offer_id, created_at: now() }); emit(c) }
   function sys(c, body) { say(c, null, 'system', body) }
-  function offer(c, title, price, when) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), title, price_nis: price, scheduled_for: when || null, status: 'sent' }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
+  function offer(c, title, price, when, pay) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
   function accept(c, id) {
     const o = c.offers[id]; o.status = 'accepted'
     c.deals[id] = { id: 'd' + id, offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }

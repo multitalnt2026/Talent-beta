@@ -23,9 +23,13 @@ export default function ChatThread() {
   const [reporting, setReporting] = useState(false)
   const log = useRef(null)
 
-  const load = useCallback(() => api.thread(id).then(setTh).catch(e => { toast(e.message); setTh(t => t ?? null) }), [id, toast])
+  const box = useRef(null)
+  // opening the chat (and every new message while it's open) marks it as read
+  const load = useCallback(() => api.thread(id).then(t => { setTh(t); if (t) api.markRead(id).catch(() => {}) }).catch(e => { toast(e.message); setTh(t => t ?? null) }), [id, toast])
   useEffect(() => { load(); return api.subscribe(id, load) }, [id, load])
   useEffect(() => { const l = log.current; if (l) l.scrollTop = l.scrollHeight }, [th])
+  // the box grows with the text, up to about 5 lines
+  useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = Math.min(b.scrollHeight, 132) + 'px' } }, [text, th])
 
   if (th === undefined) return <section id="chat" className="view on" aria-label="צ׳אט"><p className="empty" aria-busy="true">טוען…</p></section>
   if (!th) return <section id="chat" className="view on" aria-label="צ׳אט"><p className="empty">השיחה לא נמצאה.</p><button className="btn" style={{ margin: '0 auto' }} onClick={() => nav('/chat')}>לכל הצ׳אטים</button></section>
@@ -60,13 +64,15 @@ export default function ChatThread() {
           if (m.kind === 'system') return <div key={m.id} className="m sys">{m.body}</div>
           if (m.kind === 'offer') {
             const o = th.offers[m.offer_id]; if (!o) return null
-            return <OfferCard key={m.id} o={o} deal={th.deals[o.id]} pay={th.pay} isTalent={isTalent} other={other} reviewed={th.reviewed}
+            // payment details saved on this offer win; older offers use the talent's profile details
+            const pay = o.pay_link || o.bit_phone ? { pay_link: o.pay_link, bit_phone: o.bit_phone } : th.pay
+            return <OfferCard key={m.id} o={o} deal={th.deals[o.id]} pay={pay} isTalent={isTalent} other={other} reviewed={th.reviewed}
               onAccept={act(() => api.acceptOffer(o.id))} onClose={act(() => api.closeOffer(o.id))}
               onPaid={act(d => api.markPaid(d.id))} onDone={act(d => api.confirmDeal(d.id))}
               onReceived={confirmReceipt} onReview={setReviewDeal} toast={toast} />
           }
           const mine = m.sender_id === me.id
-          return <div key={m.id} className={`m ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}</span></div>
+          return <div key={m.id} className={`m txt ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}</span></div>
         })}
       </div>
 
@@ -76,7 +82,11 @@ export default function ChatThread() {
       </div>
       <form className="send" id="send" onSubmit={e => { e.preventDefault(); send() }}>
         <label className="sr" htmlFor="msg">כתבו הודעה</label>
-        <input id="msg" autoComplete="off" placeholder="כתבו הודעה…" value={text} onChange={e => setText(e.target.value)} />
+        {/* the keyboard's return key adds a new line; only the round button sends.
+            With a real keyboard (computer), Enter sends and Shift+Enter adds a line. */}
+        <textarea id="msg" ref={box} rows={1} enterKeyHint="enter" autoComplete="off" placeholder="כתבו הודעה…" value={text}
+          onChange={e => setText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send() } }} />
         <button type="submit" aria-label="שליחה" id="send-b" disabled={!text.trim()}><Svg name="send" /></button>
       </form>
 
@@ -145,16 +155,26 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
 
 function OfferSheet({ me, other, onSend, onClose }) {
   const [items, setItems] = useState([])
-  const [f, setF] = useState({ item_id: '', title: '', price: '', when: '' })
+  const [f, setF] = useState({ item_id: '', title: '', price: '', when: '', pay_link: '', bit_phone: '' })
   const [busy, setBusy] = useState(false)
+  const [payEdit, setPayEdit] = useState(false)
+  const [err, setErr] = useState('')
   useEffect(() => { api.myItems(me.id).then(setItems).catch(() => {}) }, [me.id])
+  // payment details default to what the talent saved in "איך משלמים לי"; can be changed for this offer only
+  useEffect(() => {
+    api.payment(me.id).then(p => { if (p) setF(f => ({ ...f, pay_link: f.pay_link || p.pay_link || '', bit_phone: f.bit_phone || p.bit_phone || '' })); else setPayEdit(true) }).catch(() => setPayEdit(true))
+  }, [me.id])
   const pick = e => {
     const it = items.find(i => i.id === e.target.value)
     setF({ ...f, item_id: e.target.value, title: it?.title || f.title, price: it?.price_nis ?? f.price })
   }
   const submit = async e => {
-    e.preventDefault(); setBusy(true)
-    try { await onSend({ ...f, when: f.when ? new Date(f.when).toISOString() : null }) } finally { setBusy(false) }
+    e.preventDefault()
+    const link = f.pay_link.trim()
+    if (link && !/^https:\/\//i.test(link)) { setPayEdit(true); return setErr('קישור התשלום צריך להתחיל ב-https://') }
+    setErr('')
+    setBusy(true)
+    try { await onSend({ ...f, pay_link: link, bit_phone: f.bit_phone.trim(), when: f.when ? new Date(f.when).toISOString() : null }) } finally { setBusy(false) }
   }
   return (
     <Sheet onClose={onClose} labelledBy="of-t">
@@ -170,6 +190,20 @@ function OfferSheet({ me, other, onSend, onClose }) {
           <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
           <label className="field"><span>מועד (לא חובה)</span><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
         </div>
+        <div className="opay">
+          <div className="opay-h"><b>💳 איך ישלמו לכם על ההצעה הזו</b>
+            {!payEdit && <button type="button" className="lnk" onClick={() => setPayEdit(true)}>שינוי להצעה הזו</button>}</div>
+          {!payEdit ? <>
+            {f.pay_link && <p className="hint" style={{ margin: 0 }}>קישור לתשלום: <span dir="ltr">{f.pay_link}</span></p>}
+            {f.bit_phone && <p className="hint" style={{ margin: 0 }}>ביט: <span dir="ltr">{f.bit_phone}</span></p>}
+            <p className="hint" style={{ margin: 0 }}>מתוך „איך משלמים לי” בפרופיל שלכם.</p>
+          </> : <>
+            <label className="field"><span>קישור לתשלום (לא חובה)</span><input type="url" dir="ltr" inputMode="url" placeholder="https://" value={f.pay_link} onChange={e => setF({ ...f, pay_link: e.target.value })} /></label>
+            <label className="field"><span>מספר לביט (לא חובה)</span><input type="tel" dir="ltr" inputMode="tel" placeholder="050-0000000" value={f.bit_phone} onChange={e => setF({ ...f, bit_phone: e.target.value })} /></label>
+            <p className="hint" style={{ margin: 0 }}>השינוי חל רק על ההצעה הזו. כדי לשנות לכל ההצעות, עדכנו את „איך משלמים לי” בפרופיל.</p>
+          </>}
+        </div>
+        {err && <p className="err" role="alert">{err}</p>}
         <button className="btn big" disabled={busy || !f.title.trim() || f.price === ''}>שליחת ההצעה</button>
       </form>
     </Sheet>

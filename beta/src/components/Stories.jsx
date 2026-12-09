@@ -49,7 +49,14 @@ export function StoryRow({ onCreate }) {
   </>
 }
 
-function StoryViewer({ groups, start, onClose }) {
+// one talent's stories as a viewer group (oldest first), or null if none in the last 24 hours
+export function storyGroup(list, t, meId) {
+  const f = (list || []).filter(p => p.kind === 'story' && p.talent_id === t.id).slice().reverse()
+  return f.length ? { id: t.id, name: t.display_name, avatar: t.avatar_url, cat: t.category_id, f, own: t.id === meId } : null
+}
+
+// fromDetails: opened from the talent details, so "לפרטים" just closes back to them
+export function StoryViewer({ groups, start, onClose, fromDetails }) {
   const { me } = useAuth()
   const marks = useMarks()
   const toast = useToast()
@@ -132,7 +139,7 @@ function StoryViewer({ groups, start, onClose }) {
             <input value={msg} onChange={e => setMsg(e.target.value)} onFocus={() => setPaused(true)} onBlur={() => { if (!msg) setPaused(false) }}
               placeholder={`שלחו הודעה ל${g.name}…`} aria-label="תגובה לסטורי" />
             <button type="button" className="ic" aria-pressed={marks.likes.has(g.id)} aria-label="אהבתי" onClick={like} style={{ background: 'none', border: 0, color: marks.likes.has(g.id) ? 'var(--cta)' : '#fff', minWidth: 44, minHeight: 44 }}><Svg name="heart" /></button>
-            <button type="button" className="btn mini" onClick={() => { onClose(); nav(`/t/${g.id}`) }}>לפרטים</button>
+            <button type="button" className="btn mini" onClick={() => { onClose(); if (!fromDetails) nav(`/t/${g.id}`) }}>לפרטים</button>
           </>}
         </form>
       </div>

@@ -10,6 +10,9 @@ import { ErrorBoundary, ConfigProblem } from './components/Problems.jsx'
 import './proto.css'
 import './beta.css'
 import { registerSW } from 'virtual:pwa-register'
+import { initTheme } from './lib/theme.js'
+
+initTheme()
 
 // New versions install in the background and the app reloads itself once they are ready.
 // It also checks for a new version whenever it comes back to the screen.

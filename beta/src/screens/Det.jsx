@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { usePosts, seenStories } from '../lib/posts.js'
+import { StoryViewer, storyGroup } from '../components/Stories.jsx'
+import { TalentReels } from './Reels.jsx'
 import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
@@ -18,9 +21,26 @@ export default function Det({ onNeedJoin }) {
   const nav = useNavigate()
   const [t, setT] = useState(undefined)
   const [reporting, setReporting] = useState(false)
-  useEffect(() => { setT(undefined); api.talent(id).then(setT).catch(() => setT(null)) }, [id])
+  const [layer, setLayer] = useState(null) // 'reels' | 'story'
+  const [seen, setSeen] = useState(seenStories)
+  const loc = useLocation()
+  const { list: posts } = usePosts()
+  useEffect(() => { setT(undefined); setLayer(null); api.talent(id).then(setT).catch(() => setT(null)) }, [id])
+  const reelCount = useMemo(() => (posts || []).filter(p => p.kind === 'reel' && p.talent_id === id).length, [posts, id])
+  const story = useMemo(() => t ? storyGroup(posts, t, me?.id) : null, [posts, t, me?.id])
+  const storySeen = story?.f.every(p => seen.has(p.id))
 
-  const close = () => nav('/')
+  // opened from the reels tab: closing goes back to the same reel
+  const close = () => nav(loc.pathname.startsWith('/reels') ? '/reels' : '/')
+  // swipe right-to-left anywhere on the details: that talent's reels
+  const touch = useRef(null)
+  const swipeStart = e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && !e.target.closest('input,textarea,select,.dgal,.shop,.rail,.hide-sb') ? { x: p.clientX, y: p.clientY, t: Date.now() } : null }
+  const swipeEnd = e => {
+    const s0 = touch.current; touch.current = null; if (!s0 || !t) return
+    const p = e.changedTouches[0], dx = p.clientX - s0.x, dy = p.clientY - s0.y
+    if (dx < -60 && -dx > Math.abs(dy) * 1.5 && Date.now() - s0.t < 800) openReels()
+  }
+  const openReels = () => reelCount ? setLayer('reels') : toast(`ל${(t.display_name || '').split(' ')[0]} עוד אין רילס`)
   const own = me?.id === id
   const contact = async item => {
     if (!me?.role) return onNeedJoin('כדי לשלוח הודעה לכישרון, נרשמים עם קוד הזמנה')
@@ -34,7 +54,7 @@ export default function Det({ onNeedJoin }) {
     try { const on = await marks.toggle(kind, id); if (kind === 'saves') toast(on ? 'נשמר למועדפים' : 'הוסר מהמועדפים') } catch (x) { toast(x.message) }
   }
   const share = async () => {
-    const url = location.href
+    const url = `${location.origin}${location.pathname}#/t/${id}`
     try {
       if (navigator.share) await navigator.share({ title: t.display_name, url })
       else { await navigator.clipboard.writeText(url); toast('הקישור הועתק') }
@@ -51,7 +71,7 @@ export default function Det({ onNeedJoin }) {
       {t === undefined && <div className="sbody"><p className="empty" aria-busy="true">טוען…</p></div>}
       {t === null && <div className="sbody"><p className="empty">הכישרון לא נמצא, או שעוד לא אושר.</p></div>}
       {t && <>
-        <div className="sbody">
+        <div className="sbody" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
           <div className="d-hero" id="d-art">
             <Gallery t={t} />
             <button className="heart" aria-pressed={marks.likes.has(id)} aria-label={`אהבתי: ${t.headline || t.display_name}`} onClick={mark('likes')}><Svg name="heart" /></button>
@@ -66,9 +86,14 @@ export default function Det({ onNeedJoin }) {
             {t.shabbat_keeper && <span className="tag shb">🕯️ טאלנט שומר שבת ומועדים</span>}
             {t.is_demo && <span className="tag demo-tag">🎭 כישרון לדוגמה, להדגמה בלבד</span>}
           </div>
+          {reelCount > 0 && <button type="button" className="dreels" onClick={openReels} aria-label={`הרילס של ${t.display_name}: ${reelCount}`}>
+            <Svg name="play" /><span>{reelCount === 1 ? 'רילס אחד' : `${reelCount} רילס`}</span><small>או החליקו שמאלה ›</small></button>}
           <h2 id="d-t">{t.headline || t.display_name}</h2>
           <div className="who-row">
-            <Av name={t.display_name} url={t.avatar_url} seed={t.id} />
+            {story
+              ? <button type="button" className={`dsto${storySeen ? ' seen' : ''}`} aria-label={`הסטורי של ${t.display_name}`} onClick={() => setLayer('story')}>
+                <span className="ring"><span className="in"><Av name={t.display_name} url={t.avatar_url} seed={t.id} /></span></span></button>
+              : <Av name={t.display_name} url={t.avatar_url} seed={t.id} />}
             <div style={{ flex: 1 }}><b id="d-who">{t.display_name}</b><small id="d-resp">{t.review_count ? `${t.review_count} ביקורות מאומתות` : 'חדש בטאלנט'}</small></div>
             <span className="vf">✓ מאושר</span>
             {me?.role && !own && <button className="linkb" id="d-rep" style={{ minHeight: 44, fontSize: '.8rem' }} onClick={() => setReporting(true)}>דיווח</button>}
@@ -112,6 +137,8 @@ export default function Det({ onNeedJoin }) {
         </div>
       </>}
       {reporting && <ReportSheet what={`הכישרון ${t.display_name}`} onPick={report} onClose={() => setReporting(false)} />}
+      {layer === 'reels' && t && <TalentReels t={t} onNeedJoin={onNeedJoin} onClose={() => setLayer(null)} />}
+      {layer === 'story' && story && <StoryViewer groups={[story]} start={0} fromDetails onClose={() => { setLayer(null); setSeen(seenStories()) }} />}
     </Sheet>
   )
 }

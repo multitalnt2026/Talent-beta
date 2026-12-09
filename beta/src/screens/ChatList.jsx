@@ -17,7 +17,13 @@ export default function ChatList() {
   const nav = useNavigate()
   const [list, setList] = useState(null)
   const [q, setQ] = useState('')
-  useEffect(() => { if (me?.role) api.conversations().then(setList).catch(() => setList([])) }, [me])
+  // the list refreshes on every new message, so unread marks stay current
+  useEffect(() => {
+    if (!me?.role) return
+    const load = () => api.conversations().then(setList).catch(() => setList(l => l || []))
+    load()
+    return api.subscribeAll(() => setTimeout(load, 300))
+  }, [me])
   const shown = useMemo(() => (list || []).filter(c => {
     const other = c.talent_id === me?.id ? c.scout_name : c.talent_name
     return !q.trim() || (other || '').includes(q.trim()) || (c.last_body || '').includes(q.trim())
@@ -42,12 +48,12 @@ export default function ChatList() {
               const iAmTalent = c.talent_id === me.id
               const other = iAmTalent ? c.scout_name : c.talent_name
               return (
-                <button key={c.id} className="ci" onClick={() => nav(`/chat/${c.id}`)}>
+                <button key={c.id} className={`ci${c.unread ? ' unread' : ''}`} aria-label={c.unread ? `${other}, ${c.unread} הודעות שלא נקראו` : undefined} onClick={() => nav(`/chat/${c.id}`)}>
                   <Av name={other} seed={iAmTalent ? c.scout_id : c.talent_id} />
                   <div className="tx">
-                    <div className="top"><b>{other}{c.last_kind === 'offer' && <span className="dealp">הצעה</span>}</b><time>{when(c.last_at)}</time></div>
+                    <div className="top"><b>{other}{c.last_kind === 'offer' && <span className="dealp">הצעה</span>}</b><time className={c.unread ? 'new' : undefined}>{when(c.last_at)}</time></div>
                     <div className="about">{iAmTalent ? 'סקאוט/ית' : 'כישרון'}</div>
-                    <div className="last"><span>{c.last_kind === 'offer' ? '📄 הצעת מחיר' : c.last_kind === 'system' ? c.last_body : c.last_body || 'שיחה חדשה'}</span></div>
+                    <div className="last"><span>{c.last_kind === 'offer' ? '📄 הצעת מחיר' : c.last_kind === 'system' ? c.last_body : c.last_body || 'שיחה חדשה'}</span>{c.unread > 0 && <i className="un" aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</i>}</div>
                   </div>
                 </button>
               )
