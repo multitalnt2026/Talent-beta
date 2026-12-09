@@ -110,7 +110,7 @@ function supabaseApi() {
       const t = ok(await sb.from('talent_cards').select('*').eq('id', id).maybeSingle())
       if (!t) return null
       t.items = ok(await sb.from('catalog_items').select('*').eq('talent_id', id).eq('active', true).order('created_at'))
-      t.reviews = ok(await sb.from('reviews').select('rating, body, created_at').eq('talent_id', id).order('created_at', { ascending: false }))
+      t.reviews = ok(await sb.from('reviews').select('id, rating, body, created_at, deal_done_at').eq('talent_id', id).order('created_at', { ascending: false }))
       return withPrice(t, t.items)
     },
     // likes + saves (both roles can mark a talent)
@@ -140,6 +140,7 @@ function supabaseApi() {
     async adminLog() { return ok(await sb.from('admin_actions').select('*, profiles(display_name)').order('at', { ascending: false }).limit(200)).map(a => ({ ...a, admin_name: a.profiles?.display_name })) },
     async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
+    async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
     async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
     async adminCatalog(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
     async adminPosts(id) { return ok(await sb.from('media_posts').select('*').eq('talent_id', id).order('created_at', { ascending: false })) },
@@ -268,7 +269,7 @@ function demoApi() {
   const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
   const inv = code => invites[String(code).trim().toUpperCase()]
   const T = (id, name, settlement, category, headline, items, rating) =>
-    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20' }] : [], rating, review_count: rating ? 1 : 0 })
+    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ id: 'rv-' + id, rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
   const db = {
     talents: [
       T('t1', 'נועה כהן', 'מושב בית שערים', 'beauty', 'איפור לאירועים ולכלות', [{ id: 'i1', title: 'איפור ערב', price_nis: 250, unit: 'לאירוע' }, { id: 'i2', title: 'איפור כלה', price_nis: 650, unit: 'לאירוע' }], 5),
@@ -290,6 +291,7 @@ function demoApi() {
     reports: [
       { id: 'rp1', status: 'open', reason: 'תוכן לא מתאים', details: 'הכיתוב פוגעני', created_at: '2026-12-04T18:20:00Z', target_type: 'media', target_id: 'r3', reporter: 'דנה', target_label: 'מהאובניים לתנור 🏺', target_talent: 't3' },
       { id: 'rp2', status: 'open', reason: 'ספאם', details: null, created_at: '2026-12-03T09:00:00Z', target_type: 'profile', target_id: 't4', reporter: 'אבי', target_label: 'עומר דהן', target_talent: 't4' },
+      { id: 'rp4', status: 'open', reason: 'ביקורת כוזבת', details: null, created_at: '2026-12-05T08:00:00Z', target_type: 'review', target_id: 'rv-t2', reporter: 'יואב לוי', target_label: '★ · היה מעולה, ממליצה!', target_talent: 't2' },
       { id: 'rp3', status: 'handled', reason: 'התחזות', details: null, created_at: '2026-11-30T12:00:00Z', target_type: 'conversation', target_id: 'c9', reporter: 'רון', target_label: 'נועה כהן ↔ רון', target_talent: 't1' }
     ],
     log: [{ id: 1, action: 'talent_approved', target_type: 'talent', target_id: 't5', note: null, at: '2026-12-02T10:00:00Z', admin_name: 'מנהלת' }],
@@ -383,6 +385,7 @@ function demoApi() {
       db.log.unshift({ id: Date.now(), action: 'talent_' + status, target_type: 'talent', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
     },
     async adminCloseReport(id, status, note) { const r = db.reports.find(r => r.id === id); if (r) r.status = status; db.log.unshift({ id: Date.now(), action: 'report_' + status, target_type: 'report', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
+    async adminRemoveReview(id, note) { db.reports.forEach(r => { if (r.target_type === 'review' && r.target_id === id) r.target_label = null }); db.log.unshift({ id: Date.now(), action: 'review_removed', target_type: 'review', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async adminRemovePost(id, note) { db.posts = db.posts.filter(p => p.id !== id); db.log.unshift({ id: Date.now(), action: 'post_removed', target_type: 'media', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async adminCatalog(id) { return wait(db.talents.find(t => t.id === id)?.items || []) },
     async adminPosts(id) { return wait(db.posts.filter(p => p.talent_id === id)) },

@@ -7,7 +7,7 @@ import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { Art, Av, Sheet, Svg, catEmoji, mediaList, nis, useToast } from '../lib/ui.jsx'
-import ReportSheet from '../components/ReportSheet.jsx'
+import ReportSheet, { REVIEW_REASONS } from '../components/ReportSheet.jsx'
 
 export const WORK = { home: 'מקבל/ת אצלי', travel: 'מגיע/ה אליכם', both: 'אצלי או אצלכם' }
 const WORK_SHORT = { home: 'אצלי', travel: 'מגיע/ה', both: 'גמיש' }
@@ -22,6 +22,7 @@ export default function Det({ onNeedJoin }) {
   const [t, setT] = useState(undefined)
   const [reporting, setReporting] = useState(false)
   const [layer, setLayer] = useState(null) // 'reels' | 'story'
+  const [badReview, setBadReview] = useState(null) // a review the talent reports
   const [seen, setSeen] = useState(seenStories)
   const loc = useLocation()
   const { list: posts } = usePosts()
@@ -59,6 +60,10 @@ export default function Det({ onNeedJoin }) {
       if (navigator.share) await navigator.share({ title: t.display_name, url })
       else { await navigator.clipboard.writeText(url); toast('הקישור הועתק') }
     } catch { /* cancelled */ }
+  }
+  const reportReview = async reason => {
+    const r = badReview; setBadReview(null)
+    try { await api.report(me.id, 'review', r.id, reason); toast('הדיווח נשלח. צוות טאלנט יבדוק את הביקורת.') } catch (x) { toast(x.message) }
   }
   const report = async reason => {
     setReporting(false)
@@ -123,11 +128,15 @@ export default function Det({ onNeedJoin }) {
           <div id="d-rv">
             {t.reviews?.length ? t.reviews.map((r, k) => (
               <div key={k} className="rv">
-                <div className="rt"><b>סקאוט/ית מאומת/ת</b><small aria-label={`${r.rating} מתוך 5`}>{'★'.repeat(Math.round(r.rating))}</small></div>
+                <div className="rt"><b>סקאוט/ית</b><small aria-label={`${r.rating} מתוך 5`}>{'★'.repeat(Math.round(r.rating))}</small></div>
                 {r.body && <p>{r.body}</p>}
-                <small>{new Date(r.created_at).toLocaleDateString('he-IL')}</small>
+                <div className="rvf">
+                  <span className="rvv">✓ ביקורת מאומתת{r.deal_done_at ? ` · עסקה מ־${new Date(r.deal_done_at).toLocaleDateString('he-IL')}` : ''}</span>
+                  {own && r.id && <button type="button" className="linkb" onClick={() => setBadReview(r)}>דיווח על הביקורת</button>}
+                </div>
               </div>
-            )) : <p className="hint">ביקורת אפשר לכתוב רק אחרי עסקה, כשהסקאוט אישר/ה שקיבל/ה את השירות.</p>}
+            )) : <p className="hint">ביקורת אפשר לכתוב רק אחרי עסקה: הכישרון אישר/ה שנתן/ה את השירות, והסקאוט אישר/ה שקיבל/ה אותו.</p>}
+            {own && t.reviews?.length > 0 && <p className="hint">ביקורת שפורסמה אי אפשר למחוק. אם ביקורת לא נכונה, דווחו עליה וצוות טאלנט יבדוק.</p>}
           </div>
         </div>
         <div className="foot">
@@ -137,6 +146,7 @@ export default function Det({ onNeedJoin }) {
         </div>
       </>}
       {reporting && <ReportSheet what={`הכישרון ${t.display_name}`} onPick={report} onClose={() => setReporting(false)} />}
+      {badReview && <ReportSheet what="ביקורת" reasons={REVIEW_REASONS} note="צוות טאלנט בודק כל דיווח. אם הביקורת לא עומדת בכללים, היא תוסר." onPick={reportReview} onClose={() => setBadReview(null)} />}
       {layer === 'reels' && t && <TalentReels t={t} onNeedJoin={onNeedJoin} onClose={() => setLayer(null)} />}
       {layer === 'story' && story && <StoryViewer groups={[story]} start={0} fromDetails onClose={() => { setLayer(null); setSeen(seenStories()) }} />}
     </Sheet>

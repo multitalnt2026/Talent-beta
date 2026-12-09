@@ -126,3 +126,8 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .dsto.seen .ring{background:var(--line)}
 .dsto .in{display:block;border-radius:50%;padding:2px;background:var(--paper)}
 .dsto .in .av{display:grid}
+
+/* verified review line, and the talent's "report this review" */
+.rv .rvf{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-top:.2rem}
+.rv .rvv{color:var(--brand-t,var(--brand));font-size:.78rem;font-weight:500}
+.rv .rvf .linkb{min-height:36px;font-size:.78rem;color:var(--muted)}

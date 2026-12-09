@@ -28,6 +28,15 @@ export default function ChatThread() {
   const load = useCallback(() => api.thread(id).then(t => { setTh(t); if (t) api.markRead(id).catch(() => {}) }).catch(e => { toast(e.message); setTh(t => t ?? null) }), [id, toast])
   useEffect(() => { load(); return api.subscribe(id, load) }, [id, load])
   useEffect(() => { const l = log.current; if (l) l.scrollTop = l.scrollHeight }, [th])
+  // when the talent confirms after the scout did, the review window opens once by itself ("לא עכשיו" keeps the button)
+  useEffect(() => {
+    if (!th || th.conv.scout_id !== me.id || reviewDeal) return
+    let asked = []; try { asked = JSON.parse(localStorage.getItem('talent-review-asked') || '[]') } catch { /* ignore */ }
+    const d = Object.values(th.deals).find(d => d.talent_done_at && d.scout_received_at && !th.reviewed.has(d.id) && !asked.includes(d.id))
+    if (!d) return
+    try { localStorage.setItem('talent-review-asked', JSON.stringify([...asked, d.id].slice(-200))) } catch { /* ignore */ }
+    setReviewDeal(d)
+  }, [th, me.id, reviewDeal])
   // the box grows with the text, up to about 5 lines
   useEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = Math.min(b.scrollHeight, 132) + 'px' } }, [text, th])
 
@@ -38,7 +47,8 @@ export default function ChatThread() {
   const other = isTalent ? th.conv.scout_name : th.conv.talent_name
   const act = fn => async (...a) => { try { await fn(...a); await load() } catch (x) { toast(x.message) } }
   const send = act(async b => { b = (b ?? text).trim(); if (!b) return; setText(''); await api.sendText(id, b) })
-  const confirmReceipt = act(async d => { await api.confirmDeal(d.id); setReviewDeal(d) })
+  // the review opens only when both sides confirmed: the talent gave the service and the scout got it
+  const confirmReceipt = act(async d => { await api.confirmDeal(d.id) })
   const report = async reason => {
     setReporting(false)
     try { await api.report(me.id, 'conversation', id, reason); toast('הדיווח נשלח. תודה, נבדוק אותו.') } catch (x) { toast(x.message) }
@@ -146,8 +156,9 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
         {isTalent && !deal.talent_paid_at && <div className="row"><button className="btn" onClick={() => onPaid(deal)}>קיבלתי את התשלום</button></div>}
         {isTalent && !deal.talent_done_at && <div className="row"><button className="btn soft" onClick={() => onDone(deal)}>ביצעתי את השירות</button></div>}
         {!isTalent && !deal.scout_received_at && <div className="row"><button className="btn soft" onClick={() => onReceived(deal)}>קיבלתי את השירות</button></div>}
-        {!isTalent && deal.scout_received_at && !reviewed.has(deal.id) && <div className="row"><button className="btn" onClick={() => onReview(deal)}>★ כתיבת ביקורת</button></div>}
-        {deal.scout_received_at && (isTalent || reviewed.has(deal.id)) && <p className="done">✓ העסקה הושלמה</p>}
+        {!isTalent && deal.scout_received_at && deal.talent_done_at && !reviewed.has(deal.id) && <div className="row"><button className="btn" onClick={() => onReview(deal)}>★ כתיבת ביקורת</button></div>}
+        {!isTalent && deal.scout_received_at && !deal.talent_done_at && <p className="pay">⭐ הביקורת תיפתח אחרי שגם {first(other)} יאשר/תאשר שנתן/ה את השירות</p>}
+        {deal.scout_received_at && deal.talent_done_at && (isTalent || reviewed.has(deal.id)) && <p className="done">✓ העסקה הושלמה</p>}
       </>}
     </div>
   )

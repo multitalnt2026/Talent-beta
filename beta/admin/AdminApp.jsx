@@ -7,7 +7,7 @@ const RSTATUS = { open: 'פתוח', handled: 'טופל', dismissed: 'נדחה' }
 const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'רילס / סטורי', review: 'ביקורת', conversation: 'שיחה' }
 const ACTION = {
   talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
-  report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי',
+  report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי', review_removed: 'הסיר/ה ביקורת',
   admin_signed_in: 'נכנס/ה לממשק הניהול'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
@@ -309,6 +309,7 @@ function Reports({ reports, act, openTalent }) {
             {r.status === 'open' ? <>
               <button className="btn brand sm" onClick={() => act(() => api.adminCloseReport(r.id, 'handled'), 'הדיווח סומן כטופל')}>טופל</button>
               <button className="btn ghost sm" onClick={() => act(() => api.adminCloseReport(r.id, 'dismissed'), 'הדיווח נדחה')}>אין בעיה, לדחות</button>
+              {r.target_type === 'review' && r.target_label && <button className="btn danger sm" onClick={() => confirm('להסיר את הביקורת? אי אפשר לבטל.') && act(async () => { await api.adminRemoveReview(r.target_id, 'בעקבות דיווח'); await api.adminCloseReport(r.id, 'handled', 'הביקורת הוסרה') }, 'הביקורת הוסרה והדיווח טופל')}>הסרת הביקורת</button>}
               {r.target_type === 'media' && r.target_label && <button className="btn danger sm" onClick={() => confirm('להסיר את הרילס / הסטורי?') && act(async () => { await api.adminRemovePost(r.target_id, 'בעקבות דיווח'); await api.adminCloseReport(r.id, 'handled', 'הפוסט הוסר') }, 'הפוסט הוסר והדיווח טופל')}>הסרת הפוסט</button>}
             </> : <button className="btn ghost sm" onClick={() => act(() => api.adminCloseReport(r.id, 'open'), 'הדיווח נפתח מחדש')}>פתיחה מחדש</button>}
             {r.target_talent && <button className="linkb" onClick={() => openTalent(r.target_talent)}>לכישרון</button>}
