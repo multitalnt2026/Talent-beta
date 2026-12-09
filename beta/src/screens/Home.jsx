@@ -6,6 +6,12 @@ import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { useTalents } from '../lib/talents.js'
 import TalentCard from '../components/TalentCard.jsx'
+import { findPlace } from '../lib/places.js'
+
+const BOOST_KM = 30
+const live = d => d && new Date(d) > new Date()
+const where = (lat, lng, name) => lat && lng ? [lat, lng] : (p => p ? [p[1], p[2]] : null)(findPlace(name))
+const km = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371 }
 
 const R = [1.3, 1.25, 1.35, 1.2, 1.3, 1.4]
 
@@ -26,10 +32,15 @@ export default function Home({ onNeedJoin, onCreate }) {
     let l = list
     if (cat === 'near') l = l.filter(t => t.settlement && t.settlement === me?.settlement)
     else if (cat) l = l.filter(t => t.category_id === cat)
-    // Talents in categories you liked come first
+    // A boost (bought with tokens) puts the talent first for people in its category (the chip) and area (30 km);
+    // then talents in categories you liked
     const likedCats = new Set(list.filter(t => marks.likes.has(t.id)).map(t => t.category_id))
-    return [...l].sort((a, b) => likedCats.has(b.category_id) - likedCats.has(a.category_id))
+    const mine = where(null, null, me?.settlement)
+    const boosted = t => live(t.boost_until) && (!mine || !(p => p && km(mine, p) > BOOST_KM)(where(t.lat, t.lng, t.settlement)))
+    return [...l].map(t => ({ ...t, boosted: boosted(t) }))
+      .sort((a, b) => (b.boosted - a.boosted) || (likedCats.has(b.category_id) - likedCats.has(a.category_id)))
   }, [list, cat, me?.settlement, marks.likes])
+  const week = useMemo(() => (list || []).filter(t => live(t.week_until)), [list])
   const top = useMemo(() => (list || []).filter(t => t.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count).slice(0, 8), [list])
 
   return (
@@ -52,6 +63,10 @@ export default function Home({ onNeedJoin, onCreate }) {
         {err && <p className="empty" role="alert">לא הצלחנו לטעון כישרונות. {err}</p>}
         {!list && !err && <p className="empty" aria-busy="true">טוען כישרונות…</p>}
 
+        {!cat && week.length > 0 && <>
+          <div className="sec"><h2>🏆 כישרונות השבוע</h2><span>מקודם</span></div>
+          <div className="rail hide-sb" id="week">{week.map(t => <TalentCard key={t.id} t={t} kind="card" onNeedJoin={onNeedJoin} />)}</div>
+        </>}
         {!cat && top.length > 0 && <>
           <div className="sec"><h2>נבחרים השבוע</h2><span>הדירוג הכי גבוה</span></div>
           <div className="rail hide-sb" id="rail">{top.map(t => <TalentCard key={t.id} t={t} kind="card" onNeedJoin={onNeedJoin} />)}</div>

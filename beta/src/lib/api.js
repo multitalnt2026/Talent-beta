@@ -104,13 +104,19 @@ function supabaseApi() {
       const list = ok(await q)
       if (!list.length) return list
       const items = ok(await sb.from('catalog_items').select('talent_id, price_nis, unit').in('talent_id', list.map(t => t.id)).eq('active', true))
-      return list.map(t => withPrice(t, items.filter(i => i.talent_id === t.id)))
+      const promo = ok(await sb.from('promoted_talents').select('*'))
+      return list.map(t => withPromo(withPrice(t, items.filter(i => i.talent_id === t.id)), promo))
     },
+    // ── tokens: earned on finished deals and reviews (all on the server), spent in the feature store
+    async myTokens() { return ok(await sb.rpc('my_tokens')) },
+    async tokenFeatures() { return ok(await sb.from('token_features').select('*').eq('active', true).order('sort')) },
+    async buyFeature(kind, postId) { return ok(await sb.rpc('buy_feature', { p_kind: kind, p_post: postId || null })) },
+    async scoutBadges(ids) { if (!ids.length) return {}; return Object.fromEntries(ok(await sb.rpc('scout_badges', { p_ids: ids })).map(r => [r.scout_id, r.level])) },
     async talent(id) {
       const t = ok(await sb.from('talent_cards').select('*').eq('id', id).maybeSingle())
       if (!t) return null
       t.items = ok(await sb.from('catalog_items').select('*').eq('talent_id', id).eq('active', true).order('created_at'))
-      t.reviews = ok(await sb.from('reviews').select('id, rating, body, created_at, deal_done_at').eq('talent_id', id).order('created_at', { ascending: false }))
+      t.reviews = ok(await sb.from('reviews').select('id, scout_id, rating, body, created_at, deal_done_at').eq('talent_id', id).order('created_at', { ascending: false }))
       return withPrice(t, t.items)
     },
     // likes + saves (both roles can mark a talent)
@@ -246,12 +252,22 @@ async function shrink(file, max = 1600) {
 }
 const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
 // "החל מ־₪X": the cheapest active catalog item
+// boost (24 hours) and "talents of the week", bought with tokens
+function withPromo(t, promo) {
+  const p = k => promo.find(x => x.talent_id === t.id && x.kind === k)?.until || null
+  return { ...t, boost_until: p('boost'), week_until: p('week') }
+}
 function withPrice(t, items) {
   const m = (items || []).filter(i => i.price_nis != null).sort((a, b) => a.price_nis - b.price_nis)[0]
   return { ...t, min_price: m ? m.price_nis : null, min_unit: m?.unit || null }
 }
 
 // ───────────── Demo backend ─────────────
+const DEMO_FEATURES = [
+  { kind: 'boost', title: '🚀 בוסט ל־24 שעות', details: 'הכישרון שלכם בראש הגילוי, לסקאוטים מהקטגוריה ומהאזור שלכם', cost: 20 },
+  { kind: 'reel', title: '🎬 שמירת רילס', details: 'רילס אחד שלא נמחק אחרי 7 ימים, ונשאר חודשיים', cost: 15 },
+  { kind: 'week', title: '🏆 „כישרונות השבוע”', details: 'מקום בשורת כישרונות השבוע בגילוי, לשבוע', cost: 60 }
+]
 // demo only: a QR-like picture (not scannable) for the two-step setup screen
 function demoQr() {
   const n = 25, c = []
@@ -269,7 +285,7 @@ function demoApi() {
   const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
   const inv = code => invites[String(code).trim().toUpperCase()]
   const T = (id, name, settlement, category, headline, items, rating) =>
-    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ id: 'rv-' + id, rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
+    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ id: 'rv-' + id, scout_id: 'u8', rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
   const db = {
     talents: [
       T('t1', 'נועה כהן', 'מושב בית שערים', 'beauty', 'איפור לאירועים ולכלות', [{ id: 'i1', title: 'איפור ערב', price_nis: 250, unit: 'לאירוע' }, { id: 'i2', title: 'איפור כלה', price_nis: 650, unit: 'לאירוע' }], 5),
@@ -300,6 +316,17 @@ function demoApi() {
       { id: 'cm2', post_id: 'r1', user_id: 't4', display_name: 'עומר דהן', parent_id: 'cm1', body: 'ב-6:30 בבוקר, מוזמנת 🙂', created_at: new Date(Date.now() - 2e6).toISOString(), like_count: 1, liked: false },
       { id: 'cm3', post_id: 'r2', user_id: 'u8', display_name: 'רון', parent_id: null, body: 'מהמם 😍', created_at: new Date(Date.now() - 1e6).toISOString(), like_count: 0, liked: false }
     ],
+    // tokens: the demo talent starts with a few, so the store can be tried
+    tokens: [
+      { user_id: 'me', delta: 5, kind: 'talent_deal', reason: 'עסקה', with: 'רון לוי', at: '2026-11-20T10:00:00Z', expires_at: '2027-05-20T10:00:00Z' },
+      { user_id: 'me', delta: 10, kind: 'talent_deal', reason: 'לקוח חוזר, כפול', with: 'רון לוי', at: '2026-12-01T10:00:00Z', expires_at: '2027-06-01T10:00:00Z' },
+      { user_id: 'me', delta: 25, kind: 'talent_deal', reason: 'עסקה', with: 'דנה', at: '2026-12-05T10:00:00Z', expires_at: '2027-06-05T10:00:00Z' },
+      { user_id: 'me', delta: 2, kind: 'scout_deal', reason: 'לקוח חוזר, כפול', with: 'נועה כהן', at: '2026-12-02T10:00:00Z' },
+      { user_id: 'me', delta: 1, kind: 'scout_review', reason: 'ביקורת', with: 'נועה כהן', at: '2026-12-02T12:00:00Z' },
+      { user_id: 'me', delta: 4, kind: 'scout_deal', reason: 'עסקה', with: 'יואב לוי', at: '2026-12-04T10:00:00Z' }
+    ],
+    feats: [], promo: [{ talent_id: 't5', kind: 'week', until: '2099-01-01' }, { talent_id: 't3', kind: 'boost', until: '2099-01-01' }],
+    badges: { u7: 'pro', u8: 'leading', s1: 'pro' },
     convs: [], myItems: [{ id: 'my1', title: 'שירות לדוגמה', price_nis: 150, unit: 'לשעה' }], myPay: null
   }
   const subs = {}
@@ -343,7 +370,25 @@ function demoApi() {
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
     async removeMedia() { return wait() },
     async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability, media: f.media || [] }); persist(); return wait() },
-    async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPrice(t, t.items))) },
+    async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPromo(withPrice(t, t.items), db.promo))) },
+    async myTokens() {
+      const mine = db.tokens.filter(l => l.user_id === 'me')
+      const earned = mine.filter(l => l.kind === 'talent_deal').reduce((a, l) => a + l.delta, 0), spent = mine.filter(l => l.kind === 'spend').reduce((a, l) => a + l.delta, 0)
+      const scout = mine.filter(l => l.kind.startsWith('scout')).reduce((a, l) => a + l.delta, 0)
+      return wait({ balance: Math.max(0, earned + spent), next_expiry: mine.find(l => l.expires_at)?.expires_at || null, scout_tokens: scout, scout_rank: scout ? 3 : null, scouts_ranked: 12,
+        scout_level: scout >= 30 ? 'leading' : scout >= 10 ? 'pro' : null, history: [...mine].reverse(), features: db.feats.filter(f => new Date(f.until) > new Date()) }, 120)
+    },
+    async tokenFeatures() { return wait(DEMO_FEATURES) },
+    async buyFeature(kind, postId) {
+      const f = DEMO_FEATURES.find(x => x.kind === kind); const bal = (await this.myTokens()).balance
+      if (bal < f.cost) throw new Error('not enough tokens')
+      if (kind === 'reel' && !postId) throw new Error('pick one of your live reels')
+      const until = new Date(Date.now() + { boost: 864e5, reel: 61 * 864e5, week: 7 * 864e5 }[kind]).toISOString()
+      db.feats.push({ kind, until, post_id: postId }); db.tokens.push({ user_id: 'me', delta: -f.cost, kind: 'spend', reason: f.title, at: new Date().toISOString() })
+      if (kind !== 'reel') db.promo.push({ talent_id: 'me', kind, until })
+      return wait('f' + Date.now())
+    },
+    async scoutBadges(ids) { return wait(Object.fromEntries(ids.filter(i => db.badges[i]).map(i => [i, db.badges[i]])), 50) },
     async talent(id) { const t = db.talents.find(t => t.id === id); return wait(t ? withPrice(t, t.items) : null) },
     async marks() { return wait({ likes: new Set(db.likes), saves: new Set(db.saves) }, 50) },
     async setMark(kind, talentId, on) { const s = db[kind]; on ? s.add(talentId) : s.delete(talentId); return wait(null, 50) },

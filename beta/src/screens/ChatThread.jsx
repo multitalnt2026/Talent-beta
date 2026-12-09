@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
 import ReviewModal from '../components/ReviewModal.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
+import { ScoutBadge } from '../components/Tokens.jsx'
 
 const tm = d => d ? new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''
 const fmtDate = d => d ? new Date(d).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
@@ -22,11 +23,14 @@ export default function ChatThread() {
   const [reviewDeal, setReviewDeal] = useState(null)
   const [reporting, setReporting] = useState(false)
   const log = useRef(null)
+  const [badge, setBadge] = useState(null) // the talent sees the scout's ranking badge
 
   const box = useRef(null)
   // opening the chat (and every new message while it's open) marks it as read
   const load = useCallback(() => api.thread(id).then(t => { setTh(t); if (t) api.markRead(id).catch(() => {}) }).catch(e => { toast(e.message); setTh(t => t ?? null) }), [id, toast])
   useEffect(() => { load(); return api.subscribe(id, load) }, [id, load])
+  const scoutId = th?.conv.talent_id === me.id ? th.conv.scout_id : null
+  useEffect(() => { if (scoutId) api.scoutBadges([scoutId]).then(m => setBadge(m[scoutId] || null)).catch(() => {}) }, [scoutId])
   useEffect(() => { const l = log.current; if (l) l.scrollTop = l.scrollHeight }, [th])
   // when the talent confirms after the scout did, the review window opens once by itself ("לא עכשיו" keeps the button)
   useEffect(() => {
@@ -62,7 +66,7 @@ export default function ChatThread() {
         <button className="icon-btn" id="back" aria-label="חזרה" onClick={() => nav('/chat')}><Svg name="back" /></button>
         <button className="who" id="c-who" aria-label={isTalent ? `שיחה עם ${other}` : `פרטי הכישרון ${other}`} onClick={() => !isTalent && nav(`/t/${th.conv.talent_id}`)}>
           <Av name={other} cls="sm" seed={isTalent ? th.conv.scout_id : th.conv.talent_id} />
-          <div className="tx"><strong id="cn">{other}</strong><small id="ct">{isTalent ? 'סקאוט/ית' : 'כישרון · לחצו לפרופיל'}</small></div>
+          <div className="tx"><strong id="cn">{other}</strong><small id="ct">{isTalent ? <>סקאוט/ית <ScoutBadge level={badge} small /></> : 'כישרון · לחצו לפרופיל'}</small></div>
         </button>
         <button className="icon-btn" id="c-rep" aria-label="דיווח על השיחה" style={{ marginInlineStart: 'auto' }} onClick={() => setReporting(true)}><Svg name="flag" /></button>
       </div>

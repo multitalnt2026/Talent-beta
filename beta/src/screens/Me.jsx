@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { loadTalents } from '../lib/talents.js'
 import { getTheme, setTheme } from '../lib/theme.js'
+import { ScoutRank, TalentTokens } from '../components/Tokens.jsx'
 import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
 import MediaPicker from '../components/MediaPicker.jsx'
 import { loadPosts, timeLeft } from '../lib/posts.js'
@@ -122,6 +123,7 @@ function Scout({ top, children }) {
             <p>כשאתם פונים לכישרון, זה כל מה שהוא רואה:</p>
             <div className="seen-list"><span>✓ שם</span><span>✓ ההודעות שלכם</span><span className="off">טלפון</span><span className="off">מיקום מדויק</span></div>
           </div>
+          <ScoutRank />
           <div className="box">
             <h3>הפעילות שלכם</h3>
             <div className="mini-stats" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
@@ -186,11 +188,7 @@ function Mine({ top, onCreate, children }) {
           <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} />
           <Payment me={me} />
 
-          <div className="box">
-            <div className="hrow"><h3>🪙 טוקנים וחנות פיצ׳רים</h3></div>
-            <p>טוקנים על כל עסקה, ובוסטים בחנות הפיצ׳רים.</p>
-            <div className="lock" role="note"><span aria-hidden="true">🔒</span><span><b>נפתח בשלב הבא של הבטא</b><small>בינתיים כל עסקה נספרת</small></span></div>
-          </div>
+          <TalentTokens me={me} approved={t.status === 'approved'} />
 
           {children}
         </div>

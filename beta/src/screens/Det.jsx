@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { Art, Av, Sheet, Svg, catEmoji, mediaList, nis, useToast } from '../lib/ui.jsx'
 import ReportSheet, { REVIEW_REASONS } from '../components/ReportSheet.jsx'
+import { ScoutBadge } from '../components/Tokens.jsx'
 
 export const WORK = { home: 'מקבל/ת אצלי', travel: 'מגיע/ה אליכם', both: 'אצלי או אצלכם' }
 const WORK_SHORT = { home: 'אצלי', travel: 'מגיע/ה', both: 'גמיש' }
@@ -24,9 +25,11 @@ export default function Det({ onNeedJoin }) {
   const [layer, setLayer] = useState(null) // 'reels' | 'story'
   const [badReview, setBadReview] = useState(null) // a review the talent reports
   const [seen, setSeen] = useState(seenStories)
+  const [badges, setBadges] = useState({}) // scout ranking badge of each reviewer
   const loc = useLocation()
   const { list: posts } = usePosts()
   useEffect(() => { setT(undefined); setLayer(null); api.talent(id).then(setT).catch(() => setT(null)) }, [id])
+  useEffect(() => { const ids = [...new Set((t?.reviews || []).map(r => r.scout_id).filter(Boolean))]; if (ids.length) api.scoutBadges(ids).then(setBadges).catch(() => {}) }, [t])
   const reelCount = useMemo(() => (posts || []).filter(p => p.kind === 'reel' && p.talent_id === id).length, [posts, id])
   const story = useMemo(() => t ? storyGroup(posts, t, me?.id) : null, [posts, t, me?.id])
   const storySeen = story?.f.every(p => seen.has(p.id))
@@ -128,7 +131,7 @@ export default function Det({ onNeedJoin }) {
           <div id="d-rv">
             {t.reviews?.length ? t.reviews.map((r, k) => (
               <div key={k} className="rv">
-                <div className="rt"><b>סקאוט/ית</b><small aria-label={`${r.rating} מתוך 5`}>{'★'.repeat(Math.round(r.rating))}</small></div>
+                <div className="rt"><b>סקאוט/ית <ScoutBadge level={badges[r.scout_id]} small /></b><small aria-label={`${r.rating} מתוך 5`}>{'★'.repeat(Math.round(r.rating))}</small></div>
                 {r.body && <p>{r.body}</p>}
                 <div className="rvf">
                   <span className="rvv">✓ ביקורת מאומתת{r.deal_done_at ? ` · עסקה מ־${new Date(r.deal_done_at).toLocaleDateString('he-IL')}` : ''}</span>

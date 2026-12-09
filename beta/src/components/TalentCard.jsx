@@ -37,6 +37,7 @@ export default function TalentCard({ t, kind = 'pin', r = 1.3, onNeedJoin }) {
           {t.rating ? <><span className="rate">{Number(t.rating).toFixed(1)}</span><span>({t.review_count})</span></> : <span>חדש בטאלנט</span>}
           {t.settlement && <span>· {t.settlement}</span>}
         </div>
+        {t.boosted && <span className="tag promo">🚀 מקודם</span>}
         {t.shabbat_keeper && <span className="tag shb">🕯️ שומר שבת ומועדים</span>}
         {t.is_demo && <span className="tag demo-tag">🎭 כישרון לדוגמה</span>}
       </div>

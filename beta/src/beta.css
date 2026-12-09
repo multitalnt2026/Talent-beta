@@ -131,3 +131,13 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .rv .rvf{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-top:.2rem}
 .rv .rvv{color:var(--brand-t,var(--brand));font-size:.78rem;font-weight:500}
 .rv .rvf .linkb{min-height:36px;font-size:.78rem;color:var(--muted)}
+/* tokens: scout badges, ranking progress, talent token box */
+.sbadge{display:inline-flex;align-items:center;gap:.2rem;font-size:.75rem;font-weight:600;padding:.1rem .5rem;border-radius:99px;vertical-align:middle;white-space:nowrap}
+.sbadge.pro{background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand)}
+.sbadge.leading{background:#fdf1d2;color:#8a5a00}
+:root[data-theme="dark"] .sbadge.leading{background:#463813;color:#ffd77a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sbadge.leading{background:#463813;color:#ffd77a}}
+.sbadge.sm{font-size:.68rem;padding:0 .4rem;font-weight:500}
+.tbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--brand) 14%,transparent);overflow:hidden;margin:.5rem 0 .3rem}
+.tbar i{display:block;height:100%;border-radius:inherit;background:var(--brand);transition:width .4s}
+.tokbox .fs .btn{min-width:4.4rem}
