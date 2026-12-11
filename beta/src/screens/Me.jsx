@@ -6,6 +6,7 @@ import { useMarks } from '../lib/marks.jsx'
 import { loadTalents } from '../lib/talents.js'
 import { getTheme, setTheme } from '../lib/theme.js'
 import { ScoutRank, TalentTokens } from '../components/Tokens.jsx'
+import { Inquiries, MyLinks, Performance } from '../components/MyTalent.jsx'
 import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
 import MediaPicker from '../components/MediaPicker.jsx'
 import { TERMS } from '../lib/terms.js'
@@ -125,6 +126,7 @@ function Scout({ top, children }) {
             <div className="seen-list"><span>✓ שם</span><span>✓ ההודעות שלכם</span><span className="off">טלפון</span><span className="off">מיקום מדויק</span></div>
           </div>
           <ScoutRank />
+          <MyLinks />
           <div className="box">
             <h3>הפעילות שלכם</h3>
             <div className="mini-stats" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
@@ -184,6 +186,10 @@ function Mine({ top, onCreate, children }) {
             <button className="btn" onClick={() => setEditing(true)}>עריכת הכישרון</button>
             <button className="btn ghost" onClick={() => t.status === 'approved' ? nav(`/t/${me.id}`) : toast('אחרי האישור תוכלו לראות איך סקאוטים רואים אתכם')}>איך סקאוטים רואים אותי</button>
           </div>
+
+          {t.status === 'approved' && <Performance />}
+          {t.status === 'approved' && <Inquiries me={me} />}
+          <MyLinks talent />
 
           <MyPosts me={me} onCreate={onCreate} />
           <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} />

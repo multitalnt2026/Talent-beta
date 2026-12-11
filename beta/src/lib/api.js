@@ -247,6 +247,19 @@ function supabaseApi() {
     async chatImage(path) { return ok(await sb.storage.from('chat').createSignedUrl(path, 3600)).signedUrl },
     async sendItem(conv, itemId) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'item', item_id: itemId })) },
     async dealReceipt(dealId) { return ok(await sb.rpc('deal_receipt', { p_deal: dealId })) },
+    // ── my talent: views, numbers, inquiries; my deals, reviews and calendar
+    async logView(talentId, postId) { const s = await this.session(); if (s) await sb.rpc('log_view', { p_talent: talentId, p_post: postId || null }) },
+    async talentStats() { return ok(await sb.rpc('my_talent_stats')) },
+    async scoutCard(id) { return ok(await sb.rpc('scout_card', { p_scout: id })) },
+    async myDeals() { return ok(await sb.rpc('my_deals')) },
+    async myCalendar(from, to) { return ok(await sb.rpc('my_calendar', { p_from: from.toISOString(), p_to: to.toISOString() })) },
+    async myReviews(asTalent) {
+      const uid = (await this.session()).user.id
+      const l = ok(await sb.from('reviews').select('id, talent_id, scout_id, rating, body, created_at, deal_done_at').eq(asTalent ? 'talent_id' : 'scout_id', uid).order('created_at', { ascending: false }))
+      if (asTalent || !l.length) return l
+      const names = byKey(ok(await sb.from('talent_cards').select('id, display_name').in('id', [...new Set(l.map(r => r.talent_id))])), 'id')
+      return l.map(r => ({ ...r, talent_name: names[r.talent_id]?.display_name }))
+    },
     async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null, pay_link: o.pay_link || null, bit_phone: o.bit_phone || null })) },
     async acceptOffer(id) { ok(await sb.rpc('accept_offer', { p_offer: id })) },
     async closeOffer(id) { ok(await sb.rpc('close_offer', { p_offer: id })) },
@@ -502,6 +515,20 @@ function demoApi() {
         offer(c, it.title, it.price_nis)
       })
     },
+    async logView() { return wait(null, 10) },
+    async talentStats() { return wait({ page_views: 128, page_views_30: 41, reel_views: 310, reel_views_30: 96, likes: 23, saves: 11, post_likes: 57, comments: 9, inquiries: db.convs.filter(c => c.talent_id === 'me').length + 4, deals_done: 6 }, 120) },
+    async scoutCard(id) { const c = db.convs.find(c => c.scout_id === id && c.talent_id === 'me'); return wait(c ? { id, name: (c.scout_name || 'סקאוט').split(' ')[0], settlement: c.scout_settlement || 'נהלל', since: '2026-11-20T10:00:00Z', level: db.badges[id] || null, deals_with_me: Object.keys(c.deals).length, first_contact: c.messages[0]?.created_at || now() } : null, 100) },
+    async myDeals() {
+      return wait(db.convs.flatMap(c => Object.values(c.deals).map(d => { const o = c.offers[d.offer_id]; const t = c.talent_id === 'me'
+        return { ...d, conversation_id: c.id, title: o.title, scheduled_for: o.scheduled_for, created_at: o.created_at, i_am: t ? 'talent' : 'scout', other_name: t ? c.scout_name : c.talent_name, reviewed: new Set(c.reviewed).has(d.id) } })).reverse(), 120)
+    },
+    async myCalendar(from, to) {
+      const soon = (d, h) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString() }
+      const demo = [{ offer_id: 'k1', title: 'שיעור תופים', price_nis: 150, scheduled_for: soon(2, 17), status: 'accepted', other_name: 'רון לוי' }, { offer_id: 'k2', title: 'סדנת קרמיקה', price_nis: 220, scheduled_for: soon(6, 10), status: 'sent', other_name: 'מאיה' }]
+      const mine = db.convs.flatMap(c => Object.values(c.offers).filter(o => o.scheduled_for && ['sent', 'accepted'].includes(o.status)).map(o => ({ offer_id: o.id, conversation_id: c.id, title: o.title, price_nis: o.price_nis, scheduled_for: o.scheduled_for, status: o.status, other_name: c.talent_id === 'me' ? c.scout_name : c.talent_name })))
+      return wait([...demo, ...mine].filter(e => new Date(e.scheduled_for) >= from && new Date(e.scheduled_for) < to), 120)
+    },
+    async myReviews(asTalent) { return wait(asTalent ? (db.talents[0]?.reviews || []) : [{ id: 'rv1', talent_id: 't1', talent_name: 'נועה כהן', rating: 5, body: 'מקצועית ונעימה!', created_at: '2026-12-01T10:00:00Z', deal_done_at: '2026-11-30T10:00:00Z' }], 120) },
     async sendImage(conv, file) { const c = get(conv); c.messages.push({ id: 'm' + Math.random(), sender_id: 'me', kind: 'image', media_path: globalThis.URL.createObjectURL(file), created_at: now() }); emit(c); later(() => { c.other_read_at = now(); emit(c) }); return wait(null, 300) },
     async chatImage(path) { return path },
     async sendItem(conv, itemId) { const c = get(conv); c.messages.push({ id: 'm' + Math.random(), sender_id: 'me', kind: 'item', item_id: itemId, created_at: now() }); emit(c); return wait() },

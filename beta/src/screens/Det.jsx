@@ -30,6 +30,7 @@ export default function Det({ onNeedJoin }) {
   const loc = useLocation()
   const { list: posts } = usePosts()
   useEffect(() => { setT(undefined); setLayer(null); api.talent(id).then(setT).catch(() => setT(null)) }, [id])
+  useEffect(() => { if (t?.id && me?.role && me.id !== t.id) api.logView(t.id).catch(() => {}) }, [t?.id, me?.role, me?.id])
   useEffect(() => { const ids = [...new Set((t?.reviews || []).map(r => r.scout_id).filter(Boolean))]; if (ids.length) api.scoutBadges(ids).then(setBadges).catch(() => {}) }, [t])
   const reelCount = useMemo(() => (posts || []).filter(p => p.kind === 'reel' && p.talent_id === id).length, [posts, id])
   const story = useMemo(() => t ? storyGroup(posts, t, me?.id) : null, [posts, t, me?.id])

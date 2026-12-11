@@ -15,13 +15,14 @@ import { SearchSheet, FavSheet } from './screens/Sheets.jsx'
 import MapSheet from './screens/MapSheet.jsx'
 import CreateSheet from './screens/Create.jsx'
 import { PLACE_NAMES } from './lib/places.js'
+import { Calendar, Deals, Reviews } from './screens/MyLists.jsx'
 
 const PEEK = 'talent-peek'
 const peeking = () => { try { return sessionStorage.getItem(PEEK) === '1' } catch { return false } }
 
 // Which prototype view is on screen (drives #app[data-view] styling)
 function viewOf(path) {
-  if (matchPath('/chat/:id', path)) return 'chat'
+  if (matchPath('/chat/:id', path) || /^\/me\/(deals|reviews|calendar)/.test(path)) return 'chat'
   if (path.startsWith('/chat')) return 'chats'
   if (path.startsWith('/reels')) return 'reels'
   if (path.startsWith('/me')) return 'mine'
@@ -93,6 +94,9 @@ export default function App() {
         {/* talent details open over the reels, so closing them returns to the same reel */}
         <Route path="/reels/*" element={<><Reels onNeedJoin={needJoin} /><Routes><Route path="t/:id" element={<Det onNeedJoin={needJoin} />} /></Routes></>} />
         <Route path="/me" element={<Me onNeedJoin={needJoin} onCreate={setCreate} />} />
+        <Route path="/me/deals" element={me?.role ? <Deals /> : <Me onNeedJoin={needJoin} onCreate={setCreate} />} />
+        <Route path="/me/reviews" element={me?.role ? <Reviews /> : <Me onNeedJoin={needJoin} onCreate={setCreate} />} />
+        <Route path="/me/calendar" element={me?.role ? <Calendar /> : <Me onNeedJoin={needJoin} onCreate={setCreate} />} />
         <Route path="*" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
       </Routes>
 

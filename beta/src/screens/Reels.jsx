@@ -14,6 +14,8 @@ export function useReelPlayback(feed, deps, paused) {
     const f = feed.current; if (!f) return
     const io = new IntersectionObserver(es => es.forEach(e => {
       e.target.classList.toggle('play', e.isIntersecting)
+      // a reel on screen counts as a view (once a day per person, counted on the server)
+      if (e.isIntersecting && e.target.dataset.post) api.logView(e.target.dataset.talent, e.target.dataset.post).catch(() => {})
       const v = e.target.querySelector('video')
       if (v) { if (e.isIntersecting && !f.dataset.paused) playVideo(v); else stopVideo(v) }
     }), { root: f, threshold: 0.6 })
@@ -122,7 +124,7 @@ export function Reel({ p, t, head, onNeedJoin, onDetails }) {
   const dbl = e => { if (e.target.closest('button')) return; if (!me?.role) return likePost(); likePost(true); setBurst(Date.now()) }
 
   return (
-    <article className="reel" aria-label={`רילס של ${p.display_name}`} onDoubleClick={dbl}>
+    <article className="reel" data-post={p.id} data-talent={p.talent_id} aria-label={`רילס של ${p.display_name}`} onDoubleClick={dbl}>
       <div className="bg" style={p.url ? undefined : { backgroundImage: `linear-gradient(160deg,${g[0]},${g[1]} 45%,${G[((CAT[p.category_id]?.g ?? 0) + 3) % 6][1]})` }}>
         {p.url
           ? (p.media_type === 'video'
