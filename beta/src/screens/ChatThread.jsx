@@ -23,6 +23,7 @@ export default function ChatThread() {
   const [reviewDeal, setReviewDeal] = useState(null)
   const [reporting, setReporting] = useState(false)
   const log = useRef(null)
+  const [sending, setSending] = useState(false)
   const [badge, setBadge] = useState(null) // the talent sees the scout's ranking badge
 
   const box = useRef(null)
@@ -57,8 +58,17 @@ export default function ChatThread() {
     setReporting(false)
     try { await api.report(me.id, 'conversation', id, reason); toast('הדיווח נשלח. תודה, נבדוק אותו.') } catch (x) { toast(x.message) }
   }
-  const hasOffer = Object.keys(th.offers).length > 0
-  const quick = isTalent ? [] : hasOffer ? ['תודה!', 'מתי נוח לך?'] : ['כמה זה עולה?', 'מתי יש לך זמן פנוי?', 'אפשר להגיע אליי?']
+  const quick = QUICK[stage(th)][isTalent ? 1 : 0]
+  // ✓ sent · ✓✓ read (the other side opened the chat after it was sent)
+  const seen = m => m.sender_id === me.id && <i className={`rd${th.conv.other_read_at && new Date(th.conv.other_read_at) >= new Date(m.created_at) ? ' on' : ''}`}
+    aria-label={th.conv.other_read_at && new Date(th.conv.other_read_at) >= new Date(m.created_at) ? 'נקרא' : 'נשלח'}>{th.conv.other_read_at && new Date(th.conv.other_read_at) >= new Date(m.created_at) ? '✓✓' : '✓'}</i>
+  const sendPhoto = async e => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (!/^image\//.test(f.type)) return toast('אפשר לצרף רק תמונות')
+    if (f.size > 20 * 1024 * 1024) return toast('התמונה גדולה מדי')
+    setSending(true); try { await api.sendImage(id, f); await load() } catch (x) { toast(x.message) } finally { setSending(false) }
+  }
 
   return (
     <section id="chat" className="view on" aria-label="צ׳אט">
@@ -83,9 +93,11 @@ export default function ChatThread() {
               {i ? <div className="ic"><div className="e">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={th.conv.category_id} />}</div>
                 <div className="tx"><b>{i.title}</b><span>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}</span></div></div>
                 : <p className="hint" style={{ margin: 0 }}>הפריט כבר לא בקטלוג</p>}
-              <span className="tm">{tm(m.created_at)}</span>
+              <span className="tm">{tm(m.created_at)}{seen(m)}</span>
             </div>
           }
+          if (m.kind === 'image') return <div key={m.id} className={`m pic ${m.sender_id === me.id ? 'me' : 'them'}`}>
+            <ChatPhoto path={m.media_path} /><span className="tm">{tm(m.created_at)}{seen(m)}</span></div>
           if (m.kind === 'offer') {
             const o = th.offers[m.offer_id]; if (!o) return null
             // payment details saved on this offer win; older offers use the talent's profile details
@@ -96,7 +108,7 @@ export default function ChatThread() {
               onReceived={confirmReceipt} onReview={setReviewDeal} toast={toast} />
           }
           const mine = m.sender_id === me.id
-          return <div key={m.id} className={`m txt ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}</span></div>
+          return <div key={m.id} className={`m txt ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}{seen(m)}</span></div>
         })}
       </div>
 
@@ -105,6 +117,8 @@ export default function ChatThread() {
         {quick.map(q => <button key={q} className="chip" onClick={() => send(q)}>{q}</button>)}
       </div>
       <form className="send" id="send" onSubmit={e => { e.preventDefault(); send() }}>
+        <label className="attach" aria-label="צירוף תמונה" aria-busy={sending}>
+          <input type="file" accept="image/*" onChange={sendPhoto} disabled={sending} hidden /><Svg name="clip" /></label>
         <label className="sr" htmlFor="msg">כתבו הודעה</label>
         {/* the keyboard's return key adds a new line; only the round button sends.
             With a real keyboard (computer), Enter sends and Shift+Enter adds a line. */}
@@ -177,6 +191,30 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
       </>}
     </div>
   )
+}
+
+// Quick replies fit the deal's stage: [scout, talent]
+const QUICK = {
+  start: [['כמה זה עולה?', 'מתי יש לך זמן פנוי?', 'אפשר להגיע אליי?'], ['היי! איך אפשר לעזור?', 'מתי נוח לך?', 'אשלח לך הצעת מחיר']],
+  offer: [['אפשר מחיר אחר?', 'אפשר מועד אחר?', 'מה כלול במחיר?'], ['ההצעה מחכה לך כאן למטה', 'אפשר לשנות את המועד', 'יש שאלות על ההצעה?']],
+  pay: [['שילמתי, אפשר לבדוק?', 'איך משלמים?'], ['פרטי התשלום בכרטיס ההצעה', 'תודה! מחכה לתשלום']],
+  work: [['מתי מתאים לך?', 'איפה נפגשים?', 'תודה!'], ['קיבלתי את התשלום, תודה!', 'מתי נוח לך?', 'נתראה!']],
+  done: [['תודה רבה!', 'אשמח לחזור שוב'], ['תודה רבה! אשמח לביקורת', 'מוזמנים לחזור']]
+}
+function stage(th) {
+  const o = Object.values(th.offers).filter(o => o.status === 'sent' || o.status === 'accepted').sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))[0]
+  if (!o) return 'start'
+  if (o.status === 'sent') return 'offer'
+  const d = th.deals[o.id]; if (!d) return 'offer'
+  if (d.talent_done_at && d.scout_received_at) return 'done'
+  return d.talent_paid_at ? 'work' : 'pay'
+}
+
+// a chat photo: private, opened with a link that lasts an hour
+function ChatPhoto({ path }) {
+  const [url, setUrl] = useState(null)
+  useEffect(() => { let on = true; api.chatImage(path).then(u => on && setUrl(u)).catch(() => {}); return () => { on = false } }, [path])
+  return url ? <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="תמונה בצ׳אט" loading="lazy" /></a> : <div className="ph" aria-busy="true" />
 }
 
 // After the talent confirms the payment: a deal confirmation with its number

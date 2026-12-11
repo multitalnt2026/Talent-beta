@@ -161,3 +161,15 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .rcpt2{margin-top:.5rem;border-top:1px dashed var(--line);padding-top:.4rem}
 .rcpt2 .linkb{font-weight:600;color:var(--brand);min-height:36px}
 .rcpt2 a{color:var(--brand)}
+/* chat: read marks, photos, attach button */
+.m.me .tm::after{content:none}
+.m .tm .rd{font-style:normal;margin-inline-start:.25rem;letter-spacing:-2px;opacity:.75}
+.m .tm .rd.on{color:#7fe3ff;opacity:1}
+.m.icard .tm .rd.on,.m.pic .tm .rd.on{color:var(--brand)}
+.m.pic{padding:.3rem;max-width:72%;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.m.pic img{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:.8rem}
+.m.pic .ph{width:200px;height:150px;border-radius:.8rem;background:var(--tint)}
+.m.pic .tm{display:block;padding:.2rem .3rem 0;color:var(--muted)}
+.send .attach{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
+.send .attach svg{width:22px;height:22px}
+.send .attach[aria-busy="true"]{opacity:.4}

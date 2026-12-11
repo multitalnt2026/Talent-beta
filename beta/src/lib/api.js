@@ -237,6 +237,14 @@ function supabaseApi() {
       return () => sb.removeChannel(ch)
     },
     async sendText(conv, body) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, body })) },
+    // photos in the chat: a private bucket, opened with links that work for an hour
+    async sendImage(conv, file) {
+      const uid = (await this.session()).user.id
+      const path = `${conv}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+      ok(await sb.storage.from('chat').upload(path, await shrink(file), { contentType: 'image/jpeg', upsert: false }))
+      ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'image', media_path: path }))
+    },
+    async chatImage(path) { return ok(await sb.storage.from('chat').createSignedUrl(path, 3600)).signedUrl },
     async sendItem(conv, itemId) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'item', item_id: itemId })) },
     async dealReceipt(dealId) { return ok(await sb.rpc('deal_receipt', { p_deal: dealId })) },
     async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null, pay_link: o.pay_link || null, bit_phone: o.bit_phone || null })) },
@@ -494,6 +502,8 @@ function demoApi() {
         offer(c, it.title, it.price_nis)
       })
     },
+    async sendImage(conv, file) { const c = get(conv); c.messages.push({ id: 'm' + Math.random(), sender_id: 'me', kind: 'image', media_path: globalThis.URL.createObjectURL(file), created_at: now() }); emit(c); later(() => { c.other_read_at = now(); emit(c) }); return wait(null, 300) },
+    async chatImage(path) { return path },
     async sendItem(conv, itemId) { const c = get(conv); c.messages.push({ id: 'm' + Math.random(), sender_id: 'me', kind: 'item', item_id: itemId, created_at: now() }); emit(c); return wait() },
     async dealReceipt(dealId) {
       const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId); const o = c.offers[d.offer_id]
@@ -532,9 +542,9 @@ function demoApi() {
   function emit(c) { (subs[c.id] || []).forEach(f => f()); fire2() }
   function fire2() { inbox.forEach(f => f()) }
   function unread(c) { return c.messages.filter(m => m.sender_id && m.sender_id !== 'me' && (!c.read_at || m.created_at > c.read_at)).length }
-  function say(c, sender, kind, body, offer_id) { c.messages.push({ id: 'm' + Math.random(), sender_id: sender, kind, body, offer_id, created_at: now() }); emit(c) }
+  function say(c, sender, kind, body, offer_id) { if (sender && sender !== 'me') c.other_read_at = now(); c.messages.push({ id: 'm' + Math.random(), sender_id: sender, kind, body, offer_id, created_at: now() }); emit(c) }
   function sys(c, body) { say(c, null, 'system', body) }
-  function offer(c, title, price, when, pay) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
+  function offer(c, title, price, when, pay) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), created_at: now(), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
   function accept(c, id) {
     const o = c.offers[id]; o.status = 'accepted'
     c.deals[id] = { id: 'd' + id, number: 1000 + (db.dealNo = (db.dealNo || 0) + 1), offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }
