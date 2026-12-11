@@ -4,7 +4,7 @@ import { CATEGORIES } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useTalents } from '../lib/talents.js'
 import { Art, Sheet, Svg, catEmoji, cover, nis } from '../lib/ui.jsx'
-import { OUT, SEA, REDSEA, DEADSEA, JORDAN, GREEN, ROADS, PLACES, px, py } from '../lib/geo.js'
+import { OUT, SEA, REDSEA, DEADSEA, JORDAN, GREEN, ROADS, PLACES, px, py, KINNERET, HULA, NEGEV, CRATER, GREEN2, ROADS2, REGIONS, WATERS } from '../lib/geo.js'
 import { findPlace } from '../lib/places.js'
 
 // The prototype's drawn map, with every settlement in Israel.
@@ -45,11 +45,21 @@ export default function MapSheet({ onClose }) {
     const pts = l => l.map(p => px(p[1]) + ',' + py(p[0])).join(' ') // [lat,lon]
     const lin = l => 'M' + l.map(p => px(p[1]) + ',' + py(p[0])).join('L')
     s.append(mk('polygon', { class: 'water', points: ptsLL(SEA) }), mk('polygon', { class: 'water', points: ptsLL(REDSEA) }))
-    s.append(mk('polygon', { class: 'land', points: ptsLL(OUT) }))
-    GREEN.forEach(([la, lo, rla, rlo]) => s.append(mk('ellipse', { class: 'green', cx: px(lo), cy: py(la), rx: rlo / 1.75 * 200, ry: rla / 3.9 * 440 })))
-    s.append(mk('ellipse', { class: 'water', cx: px(35.59), cy: py(32.82), rx: .055 / 1.75 * 200, ry: .1 / 3.9 * 440 }), mk('polygon', { class: 'water', points: pts(DEADSEA) }))
+    const ell = (cls, [la, lo, rla, rlo]) => mk('ellipse', { class: cls, cx: px(lo), cy: py(la), rx: rlo / 1.75 * 200, ry: rla / 3.9 * 440 })
+    // green areas fade out at the edges (no hard blobs when zoomed in)
+    const defs = mk('defs'), gr = mk('radialGradient', { id: 'gfade' })
+    ;[['0%', 1], ['55%', .9], ['100%', 0]].forEach(([o, op]) => gr.append(mk('stop', { offset: o, style: `stop-color:var(--green);stop-opacity:${op}` })))
+    defs.append(gr); s.append(defs)
+    s.append(mk('polygon', { class: 'coast', points: ptsLL(OUT) }), mk('polygon', { class: 'land', points: ptsLL(OUT) }))
+    s.append(mk('polygon', { class: 'desert', points: pts(NEGEV) }), ell('crater', CRATER))
+    ;[...GREEN, ...GREEN2].forEach(g => s.append(ell('green', g)))
+    s.append(mk('polygon', { class: 'water lake', points: pts(KINNERET) }), mk('polygon', { class: 'water lake', points: pts(HULA) }), mk('polygon', { class: 'water lake', points: pts(DEADSEA) }))
     JORDAN.forEach(l => s.append(mk('path', { class: 'river', d: lin(l) })))
+    // region names when zoomed out, under everything else
+    if (k > .35) REGIONS.forEach(([n, la, lo]) => s.append(mk('text', { class: 'region', x: px(lo), y: py(la), 'font-size': 8 * k, 'text-anchor': 'middle' }, n)))
     s.append(mk('text', { class: 'sea', x: px(34.35), y: py(32.3), 'font-size': 9 * k, 'text-anchor': 'middle' }, 'הים התיכון'))
+    WATERS.forEach(([n, la, lo]) => s.append(mk('text', { class: 'sea sm', x: px(lo), y: py(la), 'font-size': 5.2 * k, 'text-anchor': 'middle' }, n)))
+    ROADS2.forEach(([, l]) => s.append(mk('path', { class: 'rd minor', d: lin(l) })))
     ROADS.forEach(([hw, l]) => { if (hw) s.append(mk('path', { class: 'rdc', d: lin(l) })); s.append(mk('path', { class: 'rd' + (hw ? ' hw' : ''), d: lin(l) })) })
 
     // Settlement names: big places first, then the rest as you zoom in.
