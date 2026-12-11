@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api } from '../lib/api.js'
-import { Av, Sheet, Svg, useToast } from '../lib/ui.jsx'
+import { api, catName } from '../lib/api.js'
+import { Av, Sheet, Svg, catEmoji, useToast } from '../lib/ui.jsx'
 import { ScoutBadge } from './Tokens.jsx'
 
 const fdate = d => d ? new Date(d).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }) : ''
@@ -62,8 +62,9 @@ function ScoutCard({ conv, onClose, onChat }) {
         {s === undefined ? <p className="hint" aria-busy="true">טוען…</p> : !s ? <p className="hint">הסקאוט כבר לא בטאלנט.</p> : <>
           <div className="scard">
             <Av name={s.name} url={s.avatar_url} cls="lg" seed={s.id} />
-            <div><h2>{s.name} <ScoutBadge level={s.level} small /></h2><p>{s.settlement || ''}</p></div>
+            <div><h2>{s.name} <ScoutBadge level={s.level} small /></h2><p>{[s.settlement, s.age_range && `גיל ${s.age_range}`].filter(Boolean).join(' · ')}</p></div>
           </div>
+          {s.interests?.length > 0 && <div className="seen-list" aria-label="תחומי עניין">{s.interests.map(i => <span key={i}>{catEmoji(i)} {catName(i)}</span>)}</div>}
           <div className="osum">
             <div className="kv"><span>בטאלנט מאז</span><b>{fdate(s.since)}</b></div>
             <div className="kv"><span>פנה/תה אליכם לראשונה</span><b>{fdate(s.first_contact)}</b></div>

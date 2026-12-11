@@ -8,7 +8,8 @@ const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'ריל�
 const ACTION = {
   talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
   report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי', review_removed: 'הסיר/ה ביקורת',
-  admin_signed_in: 'נכנס/ה לממשק הניהול'
+  admin_signed_in: 'נכנס/ה לממשק הניהול',
+  user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const url = p => p ? api.mediaUrl(p) : null
@@ -150,15 +151,17 @@ function Login({ onDone }) {
         <p className="logo">Talent<i /><small>ניהול</small></p>
         <p className="step">שלב 1 מתוך 2</p>
         <h1>כניסת מנהלים</h1>
-        <p>{sms ? 'כניסה חד־פעמית עם קוד ב־SMS. אחריה בחרו קוד קבוע באפליקציית הבטא.' : 'אותו מספר טלפון וקוד בן 6 ספרות שאיתם נכנסים לבטא.'}</p>
+        <p>{sms ? 'כניסה חד־פעמית עם קוד ב־SMS. אחריה בחרו קוד קבוע באפליקציית הבטא.' : 'אותו מספר טלפון וסיסמה שאיתם נכנסים לבטא (או הקוד בן 6 הספרות, אם עוד לא החלפתם).'}</p>
         <label className="field">מספר טלפון<input type="tel" inputMode="tel" dir="ltr" autoComplete="tel-national" placeholder="050-123-4567" value={phone} onChange={e => setPhone(e.target.value)} autoFocus disabled={sms && sent} /></label>
-        {needCode && <label className="field">{sms ? 'הקוד מה־SMS' : 'הקוד בן 6 הספרות'}
-          <input type={sms ? 'text' : 'password'} inputMode="numeric" autoComplete={sms ? 'one-time-code' : 'current-password'} dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus={sms && sent} />
+        {needCode && <label className="field">{sms ? 'הקוד מה־SMS' : 'סיסמה'}
+          {sms || DEMO
+            ? <input type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus={sms && sent} />
+            : <input type="password" autoComplete="current-password" dir="ltr" value={code} onChange={e => setCode(e.target.value)} />}
         </label>}
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn" disabled={busy || !phone.trim() || (needCode && code.length !== 6)}>{sms && !sent ? 'שלחו לי קוד' : 'המשך'}</button>
-        {!DEMO && <button type="button" className="linkb" onClick={toggle}>{sms ? 'חזרה לכניסה עם הקוד הקבוע' : 'נרשמתם לפני שהיה קוד קבוע? כניסה עם SMS'}</button>}
-        {!DEMO && !sms && <p className="muted small">שכחתם את הקוד? פנו לצוות, והקוד יאופס.</p>}
+        <button className="btn" disabled={busy || !phone.trim() || (needCode && (sms || DEMO ? code.length !== 6 : code.length < 6))}>{sms && !sent ? 'שלחו לי קוד' : 'המשך'}</button>
+        {!DEMO && <button type="button" className="linkb" onClick={toggle}>{sms ? 'חזרה לכניסה עם סיסמה' : 'נרשמתם לפני שהיה קוד קבוע? כניסה עם SMS'}</button>}
+        {!DEMO && !sms && <p className="muted small">שכחתם את הסיסמה? פנו לצוות, והיא תאופס.</p>}
         {DEMO && <p className="muted small">מצב דמו: כל מספר, והקוד הוא 123456.</p>}
       </form>
     </div>
@@ -174,18 +177,19 @@ function Shell({ me, onSignOut }) {
   const [reports, setReports] = useState(null)
   const [stats, setStats] = useState(null)
   const [log, setLog] = useState(null)
+  const [people, setPeople] = useState(null) // scouts waiting for entry approval
   const [open, setOpen] = useState(null) // talent id in the drawer
   const [msg, toast] = useToast()
   const load = useCallback(() => Promise.all([
-    api.adminTalents().then(setTalents), api.adminReports().then(setReports), api.adminStats().then(setStats), api.adminLog().then(setLog)
+    api.adminTalents().then(setTalents), api.adminReports().then(setReports), api.adminStats().then(setStats), api.adminLog().then(setLog), api.adminPeople('pending').then(setPeople)
   ]).catch(e => toast(e.message)), [toast])
   useEffect(() => { load() }, [load])
   useEffect(() => { location.hash = tab }, [tab])
   const pending = (talents || []).filter(t => t.status === 'pending')
   const openReports = (reports || []).filter(r => r.status === 'open')
   const act = async (fn, done) => { try { await fn(); toast(done); await load() } catch (x) { toast(x.message) } }
-  const ctx = { me, talents, reports, stats, log, act, toast, openTalent: setOpen }
-  const badge = k => k === 'pending' ? pending.length : k === 'reports' ? openReports.length : 0
+  const ctx = { me, talents, reports, stats, log, people, act, toast, openTalent: setOpen }
+  const badge = k => k === 'pending' ? pending.length + (people || []).length : k === 'reports' ? openReports.length : 0
   const go = k => { setTab(k); scrollTo(0, 0) }
 
   return <>
@@ -230,9 +234,27 @@ function Shell({ me, onSignOut }) {
   </>
 }
 
-function Pending({ list, loading, act, openTalent }) {
+function Pending({ list, loading, act, openTalent, people }) {
   return <>
-    <div className="ph"><div><h2>ממתינים לאישור</h2><p>כישרון מופיע בגילוי רק אחרי אישור, ורק אם יש לו לפחות תמונה אחת.</p></div></div>
+    <div className="ph"><div><h2>סקאוטים שממתינים לכניסה</h2><p>נרשמו בלי קוד הזמנה. עד האישור הם רק מציצים: בלי לייקים, מועדפים או צ׳אט (נאכף בשרת).</p></div></div>
+    {!people && <p className="empty" aria-busy="true">טוען…</p>}
+    {people && !people.length && <p className="empty">אין סקאוטים שממתינים. 🎉</p>}
+    <div className="grid">
+      {(people || []).map(p => (
+        <article key={p.id} className="card tc" data-person={p.id}>
+          <div className="top">
+            <Av name={p.display_name} seed={p.id} src={p.avatar_url} />
+            <div style={{ flex: 1, minWidth: 0 }}><b>{p.display_name || 'בלי שם'}</b><small>{[p.settlement, p.age_range && `גיל ${p.age_range}`, `נרשם/ה ${when(p.created_at)}`].filter(Boolean).join(' · ')}</small></div>
+          </div>
+          {(p.interests || []).length > 0 && <div className="muted" style={{ fontSize: '.9rem' }}>מתעניין/ת ב: {p.interests.map(i => `${catEmoji(i)} ${catName(i)}`).join(' · ')}</div>}
+          <div className="row">
+            <button className="btn brand" onClick={() => act(() => api.adminSetAccess(p.id, 'approved'), `${p.display_name} אושר/ה`)}>אישור כניסה</button>
+            <button className="btn ghost" onClick={() => confirm(`לדחות את ${p.display_name}?`) && act(() => api.adminSetAccess(p.id, 'rejected'), `${p.display_name} נדחה/תה`)}>דחייה</button>
+          </div>
+        </article>
+      ))}
+    </div>
+    <div className="ph" style={{ marginTop: '1.5rem' }}><div><h2>כישרונות שממתינים לאישור</h2><p>כישרון מופיע בגילוי רק אחרי אישור, ורק אם יש לו לפחות תמונה אחת. בינתיים הוא משתמש באפליקציה כסקאוט.</p></div></div>
     {loading && <p className="empty" aria-busy="true">טוען…</p>}
     {!loading && !list.length && <p className="empty">אין כרגע כישרונות שממתינים. 🎉</p>}
     <div className="grid">
@@ -330,7 +352,7 @@ function Stats({ stats }) {
     <div className="ph"><div><h2>מספרים</h2><p>מספרים בסיסיים בינתיים. את המדדים הקבועים נקבע יחד ונוסיף כאן.</p></div></div>
     <div className="stats">
       <C v={s.talents} l="כישרונות (בלי מנהלים)" /><C v={s.scouts} l="סקאוטים (בלי מנהלים)" /><C v={s.admins} l="מנהלים" /><C v={s.signups_7d} l="נרשמו ב־7 הימים האחרונים" />
-      <C v={s.pending} l="ממתינים לאישור" hot /><C v={s.approved} l="כישרונות מאושרים" /><C v={s.in_discover} l="מופיעים בגילוי (מאושר + תמונה)" /><C v={s.open_reports} l="דיווחים פתוחים" hot />
+      <C v={s.waiting_entry ?? 0} l="סקאוטים שממתינים לכניסה" hot /><C v={s.pending} l="כישרונות שממתינים לאישור" hot /><C v={s.approved} l="כישרונות מאושרים" /><C v={s.in_discover} l="מופיעים בגילוי (מאושר + תמונה)" /><C v={s.open_reports} l="דיווחים פתוחים" hot />
       <C v={s.live_reels} l="רילס באוויר" /><C v={s.live_stories} l="סטוריז באוויר" /><C v={s.invites_left} l="שימושים שנשארו בקודי הזמנה" />
     </div>
     <h3>משפך עסקאות</h3>
@@ -345,7 +367,7 @@ function Log({ log, talents }) {
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
       <div className="tbl-wrap"><table className="cards log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>

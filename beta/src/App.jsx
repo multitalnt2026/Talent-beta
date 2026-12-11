@@ -4,7 +4,7 @@ import { useAuth } from './lib/auth.jsx'
 import { DEMO, api } from './lib/api.js'
 import { Svg, useToast } from './lib/ui.jsx'
 import { useMarks } from './lib/marks.jsx'
-import Gate from './screens/Gate.jsx'
+import Gate, { Privacy } from './screens/Gate.jsx'
 import Home from './screens/Home.jsx'
 import Det from './screens/Det.jsx'
 import Me from './screens/Me.jsx'
@@ -39,7 +39,10 @@ export default function App() {
   const [sheet, setSheet] = useState(null) // search | fav | map
   const [create, setCreate] = useState(null) // reel | story: the orange + (talents)
 
-  useEffect(() => { if (me?.role) { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } } }, [me?.role])
+  // a scout waiting for entry approval may still peek; everyone else stops peeking once signed in
+  const waiting = !!me?.role && me.access === 'pending'
+  const rejected = !!me?.role && me.access === 'rejected'
+  useEffect(() => { if (me?.role && !waiting) { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } } }, [me?.role, waiting])
 
   // number of unread messages on the chats button; refreshed on every new message and screen change
   const [unread, setUnread] = useState(0)
@@ -63,21 +66,23 @@ export default function App() {
 
   // not signed up yet, or signed up by SMS before codes existed and must choose a code
   const needsProfile = (!!me && !me.role) || (!!me?.role && !me.pin_set)
-  const showGate = needsProfile || loc.pathname.startsWith('/join') || (!me && !peek)
+  const showGate = needsProfile || (loc.pathname.startsWith('/join') && !waiting) || (!me && !peek)
+  const showWait = !showGate && (rejected || (waiting && !peek))
   const view = viewOf(loc.pathname)
   const guest = !me?.role
 
   const startPeek = () => { try { sessionStorage.setItem(PEEK, '1') } catch { /* ignore */ } setPeek(true); nav('/') }
   // Guests who try to like / save / message are sent to sign-up
-  const needJoin = why => { toast(why); nav('/join') }
+  const needJoin = why => { if (waiting) return toast('החשבון שלכם ממתין לאישור צוות הבטא. אחרי האישור אפשר לשמור, לעשות לייק ולכתוב לכישרונות.'); toast(why); nav('/join') }
 
   const go = (to, v) => () => { if (v === 'chats' && guest) return needJoin('כדי לדבר עם כישרונות, נרשמים עם קוד הזמנה'); nav(to) }
 
   return (
     <div id="app" data-view={view} data-role={me?.role === 'talent' ? 'talent' : 'scout'}>
       {DEMO && !showGate && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
+      {waiting && peek && !showGate && <div className="wait-bar" role="status">⏳ החשבון ממתין לאישור. בינתיים אפשר להציץ. <button className="linkb" onClick={() => { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } setPeek(false) }}>מה הסטטוס?</button></div>}
 
-      {!showGate && <>
+      {!showGate && !showWait && <>
         <button className="fab" id="f-search" aria-label="חיפוש" title="חיפוש" onClick={() => setSheet('search')}><Svg name="search" /></button>
         <button className="fab" id="f-bot" aria-label="העוזר החכם של טאלנט: בקרוב" title="העוזר החכם" onClick={() => toast('🤖 העוזר החכם של טאלנט יגיע בקרוב')}><Svg name="spark" /></button>
         <button className="fab" id="f-fav" aria-label="מועדפים" title="מועדפים" onClick={() => guest ? needJoin('כדי לשמור למועדפים, נרשמים עם קוד הזמנה') : setSheet('fav')}>
@@ -100,7 +105,7 @@ export default function App() {
         <Route path="*" element={<Home onNeedJoin={needJoin} onCreate={setCreate} />} />
       </Routes>
 
-      {!showGate && (
+      {!showGate && !showWait && (
         <nav className="nav" id="nav" aria-label="ניווט ראשי">
           <button id="n-home" aria-current={view === 'home' ? 'page' : undefined} onClick={go('/')}><Svg name="compass" />גילוי</button>
           <button id="n-chats" aria-current={view === 'chats' ? 'page' : undefined} aria-label={unread ? `צ׳אטים, ${unread} הודעות שלא נקראו` : undefined} onClick={go('/chat', 'chats')}><Svg name="chat" />צ׳אטים{unread > 0 && <span className="badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}</button>
@@ -116,8 +121,33 @@ export default function App() {
       {create && me?.role === 'talent' && <CreateSheet kind={create} onClose={() => setCreate(null)} />}
 
       {showGate && <Gate onPeek={startPeek} />}
+      {showWait && <Waiting rejected={rejected} onPeek={startPeek} />}
       {/* every settlement in Israel, for the settlement fields */}
       <datalist id="places">{PLACE_NAMES.map(n => <option key={n} value={n} />)}</datalist>
+    </div>
+  )
+}
+
+// A scout who signed up without a code waits for the beta team (5.1)
+function Waiting({ rejected, onPeek }) {
+  const { me, refresh } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const check = async () => { setBusy(true); try { await refresh() } finally { setBusy(false) } }
+  return (
+    <div className="gate" id="wait">
+      <section className="gs on waitp" aria-labelledby="w-h">
+        <p className="logo">Talent<i /></p>
+        <div className="big-e" aria-hidden="true">{rejected ? '🙏' : '⏳'}</div>
+        <h1 id="w-h">{rejected ? 'הפעם לא אישרנו את ההצטרפות' : `תודה, ${me.display_name?.split(' ')[0] || ''}! קיבלנו`}</h1>
+        <p className="lede">{rejected ? 'הבטא סגורה וקטנה בינתיים. אם זו טעות, כתבו לנו ונבדוק שוב.' : 'הבטא סגורה, אז צוות טאלנט מאשר כל מצטרף בעצמו. בדרך כלל זה לוקח עד יום. ברגע שתאושרו, כל האפליקציה נפתחת: לייקים, מועדפים וצ׳אט עם כישרונות.'}</p>
+        {!rejected && <Privacy />}
+        <div className="gfoot">
+          {!rejected && <button className="btn big" onClick={onPeek}>בינתיים, להציץ בכישרונות</button>}
+          {!rejected && <button className="btn ghost big" disabled={busy} onClick={check}>{busy ? 'בודקים…' : 'בדיקה אם אושרתי'}</button>}
+          {DEMO && !rejected && <button className="linkb" onClick={() => api.demoApprove()}>בדמו: לאשר אותי עכשיו</button>}
+          <button className="linkb" style={{ minHeight: 44 }} onClick={() => api.signOut()}>התנתקות</button>
+        </div>
+      </section>
     </div>
   )
 }

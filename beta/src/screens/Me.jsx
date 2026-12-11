@@ -13,6 +13,8 @@ import { TERMS } from '../lib/terms.js'
 import { loadPosts, timeLeft } from '../lib/posts.js'
 import { findPlace } from '../lib/places.js'
 import { WORK } from './Det.jsx'
+import { Privacy } from './Gate.jsx'
+import { FREQ, POLICIES } from '../lib/cancel.js'
 
 const STATUS = {
   pending: { tag: '⏳ ממתין לאישור', t: 'הכישרון ממתין לאישור', d: 'צוות הבטא בודק כל כישרון חדש. עד האישור הכישרון לא מופיע בגילוי, אבל אפשר כבר למלא הכל.' },
@@ -59,7 +61,7 @@ export default function Me({ onNeedJoin, onCreate }) {
   </>
 
   const top = me.is_admin ? <ViewSwitch /> : null
-  return me.role === 'talent' ? <Mine top={top} onCreate={onCreate}>{common}</Mine> : <Scout top={top}>{common}</Scout>
+  return me.role === 'talent' ? <Mine top={top} onCreate={onCreate}>{common}</Mine> : <Scout top={top} setSheet={setSheet}>{common}</Scout>
 }
 
 // Light / dark / like the phone: the user's choice, saved on this phone
@@ -103,7 +105,7 @@ function ViewSwitch() {
   )
 }
 
-function Scout({ top, children }) {
+function Scout({ top, setSheet, children }) {
   const { me } = useAuth()
   const marks = useMarks()
   const [chats, setChats] = useState(null)
@@ -120,11 +122,11 @@ function Scout({ top, children }) {
             <p>{me.is_admin ? 'מנהל/ת · סקאוט' : 'סקאוט'} · {me.settlement}</p>
             <span className="ptag"><i>✓</i>חבר/ה בבטא</span>
           </div>
-          <div className="box">
-            <h3>מה כישרונות רואים עליכם</h3>
-            <p>כשאתם פונים לכישרון, זה כל מה שהוא רואה:</p>
-            <div className="seen-list"><span>✓ שם</span><span>✓ ההודעות שלכם</span><span className="off">טלפון</span><span className="off">מיקום מדויק</span></div>
-          </div>
+          <Privacy />
+          {(me.interests || []).length > 0
+            ? <div className="box"><h3>תחומי העניין שלכם</h3><p style={{ margin: 0 }}>הגילוי מציג קודם כישרונות בתחומים האלה.</p>
+                <div className="seen-list">{me.interests.map(i => <span key={i}>{catEmoji(i)} {catName(i)}</span>)}</div></div>
+            : <button className="box boxbtn" onClick={() => setSheet('details')}><h3>✨ ספרו לנו מה מעניין אתכם</h3><p style={{ margin: 0 }}>לא חובה. עם תחומי עניין הגילוי מותאם לכם.</p></button>}
           <ScoutRank />
           <MyLinks />
           <div className="box">
@@ -312,7 +314,8 @@ function TalentSheet({ onClose }) {
   const [f, setF] = useState({
     name: me.display_name || '', settlement: me.settlement || '', bio: me.bio || '', shabbat: !!me.shabbat_keeper,
     category: t.category_id || '', headline: t.headline || '', workMode: t.work_mode || 'home',
-    travelKm: t.travel_km || 10, availability: t.availability || '', media: t.media || []
+    travelKm: t.travel_km || 10, availability: t.availability || '', media: t.media || [],
+    frequency: t.frequency || '', startPrice: t.start_price_nis ? String(t.start_price_nis) : '', priceNote: t.price_note || '', cancelPolicy: t.cancel_policy || ''
   })
   const [busy, setBusy] = useState(false)
   const hasPhoto = f.media.some(m => m.type === 'image')
@@ -323,6 +326,8 @@ function TalentSheet({ onClose }) {
     if (!hasPhoto) return toast('צריך לפחות תמונה אחת. הכישרונות הם האומנות, והתמונה היא הבמה.')
     if (!f.category) return toast('בחרו קטגוריה')
     if (!findPlace(f.settlement)) return toast('בחרו יישוב מהרשימה, כדי שתופיעו במפה')
+    if (f.startPrice && +f.startPrice < 50) return toast('המחיר המינימלי בטאלנט הוא ₪50')
+    if (!f.cancelPolicy && !t.headline) return toast('בחרו מדיניות ביטול') // new talents; existing ones aren't forced (5.5ב)
     setBusy(true)
     try {
       await api.saveTalent(me.id, f)
@@ -356,7 +361,20 @@ function TalentSheet({ onClose }) {
         {f.workMode !== 'home' && <label className="field"><span>עד כמה רחוק אתם מגיעים?</span>
           <select value={f.travelKm} onChange={set('travelKm')}>{[5, 10, 20, 30, 50].map(k => <option key={k} value={k}>עד {k} ק״מ</option>)}</select>
         </label>}
+        <div className="row2">
+          <label className="field"><span>מחיר התחלתי (₪)</span><input value={f.startPrice} onChange={e => setF({ ...f, startPrice: e.target.value.replace(/\D/g, '').slice(0, 6) })} inputMode="numeric" placeholder="מ־50" /></label>
+          <label className="field"><span>תדירות</span>
+            <select value={f.frequency} onChange={set('frequency')}><option value="">בחרו</option>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          </label>
+        </div>
+        <label className="field"><span>מה המחיר ההתחלתי כולל?</span><input value={f.priceNote} onChange={set('priceNote')} maxLength={120} placeholder="למשל: שעה, כולל חומרים" /></label>
         <label className="field"><span>זמינות</span><input value={f.availability} onChange={set('availability')} placeholder="למשל: ערבים וימי שישי" /></label>
+        <div className="field"><span id="f-pol">מדיניות ביטול</span>
+          <div className="pol" role="group" aria-labelledby="f-pol">
+            {Object.entries(POLICIES).map(([k, p]) => <button type="button" key={k} className="opt" aria-pressed={f.cancelPolicy === k} onClick={() => setF({ ...f, cancelPolicy: k })}><b>{p.name}</b><small>{p.rules.join(' · ')}</small></button>)}
+          </div>
+          <small>מופיעה בעמוד שלכם ובכל הצעה. כשמבטלים, האפליקציה מחשבת את ההחזר לפיה.</small>
+        </div>
         <div className="field"><span id="f-shh">להציג אתכם כשומרי שבת ומועדים?</span>
           <div className="seg2" role="group" aria-labelledby="f-shh">
             <button type="button" aria-pressed={f.shabbat} onClick={() => setF({ ...f, shabbat: true })}>כן</button>
@@ -364,7 +382,7 @@ function TalentSheet({ onClose }) {
           </div>
           <small>אם כן, יופיע התג „שומר שבת ומועדים”, וסקאוטים יידעו שלא תענו בשבת ובחג.</small>
         </div>
-        <label className="field"><span>ספרו בשתי שורות (לא חובה)</span><textarea rows={3} value={f.bio} onChange={set('bio')} /></label>
+        <label className="field"><span>תיאור: ספרו על הכישרון בכמה שורות</span><textarea rows={3} value={f.bio} onChange={set('bio')} /></label>
         <div className="srow"><button className="btn" disabled={busy || !hasPhoto}>{hasPhoto ? 'שמירה' : 'צריך תמונה'}</button><button type="button" className="btn ghost" onClick={onClose}>ביטול</button></div>
       </form>
     </Sheet>
@@ -374,10 +392,12 @@ function TalentSheet({ onClose }) {
 function DetailsSheet({ onClose }) {
   const { me, refresh } = useAuth()
   const toast = useToast()
-  const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '' })
+  const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '', age: me.age ? String(me.age) : '', interests: me.interests || [] })
+  const toggle = id => setF(x => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter(i => i !== id) : [...x.interests, id] }))
   const save = async e => {
     e.preventDefault()
     if (!findPlace(f.settlement)) return toast('בחרו יישוב מהרשימה')
+    if (f.age && !(+f.age >= 18 && +f.age <= 110)) return toast('גיל: 18 ומעלה')
     try { await api.saveProfile(me.id, f); await refresh(); toast('נשמר'); onClose() } catch (x) { toast(x.message) }
   }
   return (
@@ -387,6 +407,13 @@ function DetailsSheet({ onClose }) {
       <form className="sbody" onSubmit={save}>
         <label className="field"><span>שם</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></label>
         <label className="field"><span>יישוב</span><input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} required list="places" autoComplete="off" /></label>
+        <label className="field"><span>גיל (לא חובה)</span><input value={f.age} onChange={e => setF({ ...f, age: e.target.value.replace(/\D/g, '').slice(0, 3) })} inputMode="numeric" />
+          <small>כישרונות רואים רק טווח גיל, למשל 25–34.</small></label>
+        <div className="field"><span id="dt-i">תחומי עניין (לא חובה)</span>
+          <div className="ints" role="group" aria-labelledby="dt-i">
+            {CATEGORIES.map(c => <button type="button" key={c.id} className="chip" aria-pressed={f.interests.includes(c.id)} onClick={() => toggle(c.id)}>{catEmoji(c.id)} {c.name}</button>)}
+          </div>
+        </div>
         <button className="btn big">שמירה</button>
       </form>
     </Sheet>

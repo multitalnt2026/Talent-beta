@@ -6,6 +6,7 @@ import { Art, Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
 import ReviewModal from '../components/ReviewModal.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
 import { ScoutBadge } from '../components/Tokens.jsx'
+import { POLICIES, policyName } from '../lib/cancel.js'
 
 const tm = d => d ? new Date(d).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : ''
 const fmtDate = d => d ? new Date(d).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
@@ -54,6 +55,15 @@ export default function ChatThread() {
   const send = act(async b => { b = (b ?? text).trim(); if (!b) return; setText(''); await api.sendText(id, b) })
   // the review opens only when both sides confirmed: the talent gave the service and the scout got it
   const confirmReceipt = act(async d => { await api.confirmDeal(d.id) })
+  // cancelling: the server says what the refund is by the talent's policy; ask before doing it
+  const cancelDeal = act(async d => {
+    const q = await api.cancelQuote(d.id)
+    if (!q.can_cancel) throw new Error('אי אפשר לבטל עסקה שכבר בוצעה או בוטלה')
+    const why = q.side === 'talent' ? 'כשהכישרון מבטל, הסקאוט/ית מקבל/ת החזר מלא.' : q.policy ? `לפי מדיניות הביטול (${policyName(q.policy)}).` : 'לכישרון אין מדיניות ביטול, אז ההחזר מלא.'
+    const money = q.paid ? `החזר: ₪${q.refund_nis} מתוך ₪${q.price_nis} (${q.pct}%). ${why}\nההחזר עובר ישירות ביניכם, מחוץ לאפליקציה.` : 'עוד לא סומן תשלום, אז אין מה להחזיר.'
+    if (!confirm(`לבטל את העסקה?\n\n${money}`)) return
+    await api.cancelDeal(d.id)
+  })
   const report = async reason => {
     setReporting(false)
     try { await api.report(me.id, 'conversation', id, reason); toast('הדיווח נשלח. תודה, נבדוק אותו.') } catch (x) { toast(x.message) }
@@ -105,7 +115,7 @@ export default function ChatThread() {
             return <OfferCard key={m.id} o={o} deal={th.deals[o.id]} pay={pay} isTalent={isTalent} other={other} reviewed={th.reviewed}
               onAccept={act(() => api.acceptOffer(o.id))} onClose={act(() => api.closeOffer(o.id))}
               onPaid={act(d => api.markPaid(d.id))} onDone={act(d => api.confirmDeal(d.id))}
-              onReceived={confirmReceipt} onReview={setReviewDeal} toast={toast} />
+              onReceived={confirmReceipt} onReview={setReviewDeal} onCancel={cancelDeal} toast={toast} />
           }
           const mine = m.sender_id === me.id
           return <div key={m.id} className={`m txt ${mine ? 'me' : 'them'}`}>{m.body}<span className="tm">{tm(m.created_at)}{seen(m)}</span></div>
@@ -138,11 +148,11 @@ export default function ChatThread() {
 
 // The offer card. In the beta the money goes straight to the talent (pay link or Bit),
 // and both sides tick the four confirmations here.
-function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose, onPaid, onDone, onReceived, onReview, toast }) {
+function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose, onPaid, onDone, onReceived, onReview, onCancel, toast }) {
   const copy = async () => {
     try { await navigator.clipboard.writeText(pay.bit_phone.replace(/\D/g, '')); toast('המספר הועתק. פתחו את ביט והדביקו.') } catch { toast(pay.bit_phone) }
   }
-  const closed = o.status === 'declined' || o.status === 'cancelled'
+  const closed = o.status === 'declined' || o.status === 'cancelled' || !!deal?.cancelled_at
   const steps = deal && [
     ['💳 הסקאוט/ית שילם/ה', deal.scout_paid_at],
     ['✅ הכישרון קיבל/ה את התשלום', deal.talent_paid_at],
@@ -156,6 +166,7 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
       <ul>
         <li>{o.title}</li>
         <li>{o.scheduled_for ? `מועד: ${fmtDate(o.scheduled_for)}` : 'מועד: נתאם בצ׳אט'}</li>
+        {POLICIES[o.cancel_policy] && <li className="opol">מדיניות ביטול {POLICIES[o.cancel_policy].name}: {POLICIES[o.cancel_policy].short}</li>}
       </ul>
       <div className="osum">
         <div className="kv"><span>מחיר</span><b>{nis(o.price_nis)}</b></div>
@@ -169,7 +180,8 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
         : <><div className="row"><button className="btn" onClick={onAccept} aria-label="אישור ההצעה">אישור</button><button className="btn ghost" onClick={onClose}>דחייה</button></div>
           <p className="pay">אחרי האישור תקבלו את פרטי התשלום לכישרון</p></>)}
 
-      {deal && <>
+      {deal?.cancelled_at && <p className="pay">❌ העסקה בוטלה{deal.refund_nis ? ` · החזר של ${nis(deal.refund_nis)}` : ''}</p>}
+      {deal && !deal.cancelled_at && <>
         <div className="osum" aria-label="אישורי העסקה">
           {steps.map(([t, done]) => <div key={t} className="kv"><span>{t}</span><b aria-label={done ? 'בוצע' : 'עוד לא'}>{done ? '✓' : '○'}</b></div>)}
         </div>
@@ -188,6 +200,7 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
         {!isTalent && deal.scout_received_at && !deal.talent_done_at && <p className="pay">⭐ הביקורת תיפתח אחרי שגם {first(other)} יאשר/תאשר שנתן/ה את השירות</p>}
         {deal.scout_received_at && deal.talent_done_at && (isTalent || reviewed.has(deal.id)) && <p className="done">✓ העסקה הושלמה</p>}
         {deal.talent_paid_at && <Receipt deal={deal} isTalent={isTalent} />}
+        {!deal.talent_done_at && !deal.scout_received_at && <button type="button" className="linkb cxl" onClick={() => onCancel(deal)}>ביטול העסקה</button>}
       </>}
     </div>
   )
@@ -206,6 +219,7 @@ function stage(th) {
   if (!o) return 'start'
   if (o.status === 'sent') return 'offer'
   const d = th.deals[o.id]; if (!d) return 'offer'
+  if (d.cancelled_at) return 'start'
   if (d.talent_done_at && d.scout_received_at) return 'done'
   return d.talent_paid_at ? 'work' : 'pay'
 }

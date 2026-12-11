@@ -34,12 +34,14 @@ export default function Home({ onNeedJoin, onCreate }) {
     else if (cat) l = l.filter(t => t.category_id === cat)
     // A boost (bought with tokens) puts the talent first for people in its category (the chip) and area (30 km);
     // then talents in categories you liked
+    // then the interests chosen at sign-up, then categories you liked
     const likedCats = new Set(list.filter(t => marks.likes.has(t.id)).map(t => t.category_id))
+    const wants = new Set(me?.interests || [])
     const mine = where(null, null, me?.settlement)
     const boosted = t => live(t.boost_until) && (!mine || !(p => p && km(mine, p) > BOOST_KM)(where(t.lat, t.lng, t.settlement)))
     return [...l].map(t => ({ ...t, boosted: boosted(t) }))
-      .sort((a, b) => (b.boosted - a.boosted) || (likedCats.has(b.category_id) - likedCats.has(a.category_id)))
-  }, [list, cat, me?.settlement, marks.likes])
+      .sort((a, b) => (b.boosted - a.boosted) || (wants.has(b.category_id) - wants.has(a.category_id)) || (likedCats.has(b.category_id) - likedCats.has(a.category_id)))
+  }, [list, cat, me?.settlement, me?.interests, marks.likes])
   const week = useMemo(() => (list || []).filter(t => live(t.week_until)), [list])
   const top = useMemo(() => (list || []).filter(t => t.rating).sort((a, b) => b.rating - a.rating || b.review_count - a.review_count).slice(0, 8), [list])
 

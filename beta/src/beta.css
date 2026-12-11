@@ -230,3 +230,39 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 #app[data-view="home"] #f-search{bottom:calc(290px + env(safe-area-inset-bottom,0px))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--green:#21503a}}
 :root[data-theme="dark"]{--green:#21503a}
+
+/* ── Round 5: sign-up */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.2rem 0 .4rem}
+.kind{display:grid;justify-items:center;text-align:center;gap:.15rem;border:1.5px solid var(--line);background:var(--card);border-radius:1.1rem;padding:.9rem .6rem;box-shadow:var(--soft);color:var(--ink);min-height:120px}
+.kind span{font-size:1.6rem}.kind b{font-size:1.05rem}.kind small{color:var(--muted);font-size:.78rem;line-height:1.3}
+.kind:first-child{border-color:var(--brand)}.kind:last-child{border-color:var(--cta)}
+.kind:active{transform:scale(.98)}
+.opts{display:grid;gap:.55rem}
+.opt{border:1.5px solid var(--line);background:var(--card);border-radius:1rem;min-height:56px;text-align:start;padding:0 1rem;color:var(--ink);font-size:1rem}
+.opt:hover,.opt:focus-visible{border-color:var(--brand)}
+.pw{display:flex;align-items:center;gap:.4rem;border:1px solid var(--line);border-radius:1rem;background:var(--card);padding-inline-end:.7rem}
+.pw input{border:0!important;background:none!important;flex:1;min-width:0;box-shadow:none!important}
+.pw .linkb{font-size:.85rem;white-space:nowrap}
+.rules{display:flex;gap:.4rem;flex-wrap:wrap;list-style:none;padding:0;margin:.2rem 0 0}
+.rules li{background:var(--paper);border-radius:999px;padding:.15rem .7rem;font-size:.82rem;color:var(--muted)}
+.rules li.ok{color:var(--brand);font-weight:600}.rules li.ok::before{content:'✓ '}
+.avp{display:flex;align-items:center;gap:.8rem;cursor:pointer}
+.avp img,.avp .ph{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}
+.avp .ph{display:grid;place-items:center;background:var(--paper);color:var(--muted)}
+.avp:focus-within .btn{outline:2px solid var(--brand)}
+.ints{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.35rem}
+.ints .chip[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.privacy{margin-top:.8rem}.privacy h3{margin:0 0 .2rem}.privacy p{margin:0;color:var(--muted);font-size:.88rem}
+/* waiting for entry approval */
+.wait-bar{position:sticky;top:0;z-index:30;background:var(--paper);color:var(--ink);text-align:center;font-size:.82rem;padding:.35rem .8rem;border-bottom:1px solid var(--line)}
+.wait-bar button{font-size:.82rem}
+.waitp .big-e{font-size:3rem;margin:.5rem 0}
+/* cancellation policy */
+.pol{display:grid;gap:.35rem;margin-top:.4rem}
+.pol .opt{min-height:0;padding:.65rem .9rem;display:grid;gap:.1rem}
+.pol .opt[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.pol .opt small{color:var(--muted);font-size:.8rem}
+.polbox ul{margin:.3rem 0 0;padding-inline-start:1.1rem;color:var(--muted);font-size:.88rem}
+.cxl{margin-top:.5rem}
+.dl .st.cxl{background:var(--paper);color:var(--muted)}
+.offer .opol{color:var(--muted);font-size:.88rem}

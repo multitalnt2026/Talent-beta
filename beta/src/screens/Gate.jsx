@@ -1,22 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { api, toE164, DEMO } from '../lib/api.js'
+import { api, toE164, DEMO, CATEGORIES } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
-import { Art, Svg } from '../lib/ui.jsx'
+import { Art, Svg, catEmoji } from '../lib/ui.jsx'
 import { findPlace } from '../lib/places.js'
 import { TERMS } from '../lib/terms.js'
 
-// Landing + sign-up, in the prototype's gate screens.
-// Sign-up:  invite code → phone → choose a 6-digit code (twice) → terms → details
-// Log in:   phone → the 6-digit code (→ invite code → terms → details, if the profile was never finished)
-// No SMS: the phone number and the code the user chose are the sign-in details from then on.
-// Accounts made before this (SMS sign-in) sign in once by SMS and then choose a code ('setpin').
-const KEY = 'talent-invite'
-const remember = c => { try { localStorage.setItem(KEY, c) } catch { /* ignore */ } }
-const recall = () => { try { return localStorage.getItem(KEY) || '' } catch { return '' } }
-const PROG = { code: 15, phone: 30, pin: 45, pin2: 60, otp: 45, terms: 80, profile: 100 }
-// Codes anyone would guess first
-const weak = v => /^(\d)\1{5}$/.test(v) || '0123456789012'.includes(v) || '9876543210987'.includes(v) || /^(\d\d)\1\1$/.test(v) || /^(\d{3})\1$/.test(v)
+// Landing + sign-up (round 5).
+// First: "I'm a scout" or "I'm a talent".
+//   Scout:  phone → password (twice) → terms → short profile (photo optional, first name, age, settlement, 3+ interests)
+//           → waits for the beta team to approve entry (browsing like a guest meanwhile)
+//   Talent: invite code → employees (more than 2 = not a private person: stop) → phone → password (twice)
+//           → terms + declaration → name, photo, settlement, one sentence → enters right away; the talent waits for approval
+// Log in: phone → password. Older accounts keep their 6-digit code (not forced to change).
+// Accounts made before codes existed (SMS) sign in once by SMS and then choose a password ('setpin').
+const KEY = 'talent-invite', KIND = 'talent-kind'
+const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch { /* ignore */ } }
+const recall = k => { try { return localStorage.getItem(k) || '' } catch { return '' } }
+// a strong password: 8+ characters, letters and digits
+export const strong = v => v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)
+const ORDER = {
+  scout: ['land', 'phone', 'pass', 'pass2', 'terms', 'sprofile'],
+  talent: ['land', 'code', 'emp', 'phone', 'pass', 'pass2', 'terms', 'tprofile'],
+  login: ['land', 'phone', 'pass'],
+  sms: ['land', 'phone', 'otp']
+}
 
 const FC = [['crafts', 'עבודות יד ויצירה'], ['lessons', 'שיעורים פרטיים'], ['sport', 'אימון בטבע'], ['activity', 'הפעלות לילדים']]
 
@@ -25,42 +33,55 @@ export default function Gate({ onPeek }) {
   const nav = useNavigate()
   const loc = useLocation()
   const half = !!me && !me.role // signed in, profile not finished
-  const noPin = !!me?.role && !me.pin_set // signed up before codes: choose one now
+  const noPin = !!me?.role && !me.pin_set // signed up before codes: choose a password now
+  const [kind, setKind] = useState(() => recall(KIND) || null) // scout | talent
   const [mode, setMode] = useState(noPin ? 'setpin' : 'signup')
-  const [step, setStep] = useState(noPin ? 'pin' : half ? (recall() ? 'terms' : 'code') : loc.pathname.startsWith('/join') ? 'code' : 'land')
-  const [code, setCode] = useState(recall())
-  const [role, setRole] = useState(null)
+  const [step, setStep] = useState(() => noPin ? 'pass' : half ? (recall(KIND) === 'scout' ? 'terms' : recall(KIND) === 'talent' ? 'code' : 'land') : 'land')
+  const [code, setCode] = useState(recall(KEY))
+  const [role, setRole] = useState(null) // what the code makes: talent | scout | admin
+  const [emp, setEmp] = useState(null)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
   const [totp, setTotp] = useState('')
   const [factor, setFactor] = useState(null)
-  const [agree, setAgree] = useState({ terms: false, age: false, marketing: false })
-  const [f, setF] = useState({ name: '', settlement: '' })
+  const [agree, setAgree] = useState({ terms: false, age: false, marketing: false, declare: false })
+  const [f, setF] = useState({ name: '', settlement: '', age: '', interests: [], bio: '' })
+  const [photo, setPhoto] = useState(null) // { file, url }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const top = useRef(null)
   useEffect(() => { top.current?.scrollTo?.(0, 0); setErr('') }, [step])
+  useEffect(() => () => photo && URL.revokeObjectURL(photo.url), [photo])
+
+  const flow = mode === 'signup' ? ORDER[kind || 'scout'] : ORDER[mode] || []
+  const prog = Math.round(100 * Math.max(1, flow.indexOf(step)) / Math.max(1, flow.length - 1))
+  const talentCode = role === 'talent'
 
   const run = fn => async (e, ...a) => {
     e?.preventDefault?.(); setErr(''); setBusy(true)
     try { await fn(...a) } catch (x) { setErr(x.message || 'משהו השתבש. נסו שוב.') } finally { setBusy(false) }
   }
+  const pick = k => () => {
+    setKind(k); store(KIND, k); setMode('signup')
+    if (half) return setStep(k === 'scout' ? 'terms' : 'code')
+    setStep(k === 'scout' ? 'phone' : 'code')
+  }
   const back = () => {
-    const order = mode === 'login' ? ['land', 'phone', 'pin', 'code', 'terms', 'profile']
-      : mode === 'sms' ? ['land', 'phone', 'otp'] : ['land', 'code', 'phone', 'pin', 'pin2', 'terms', 'profile']
-    const i = order.indexOf(step)
-    if (noPin) return step === 'pin2' ? (setPin2(''), setStep('pin')) : api.signOut().then(() => { setMode('signup'); setStep('land') })
-    if (half && ['code', 'terms'].includes(step)) return api.signOut().then(() => setStep('land'))
-    if (step === 'pin2') { setPin2(''); return setStep('pin') }
+    if (noPin) return step === 'pass2' ? (setPin2(''), setStep('pass')) : step === 'totp' ? (setPin2(''), setStep('pass2')) : api.signOut().then(() => { setMode('signup'); setStep('land') })
+    if (step === 'land') return onPeek()
+    if (step === 'nope') return setStep('emp')
+    if (step === 'pass2') { setPin2(''); return setStep('pass') }
     if (step === 'otp') return setStep('phone')
-    if (step === 'totp') { setPin2(''); return setStep('pin2') }
-    if (step === 'land' || i <= 0) return onPeek()
-    // Came here from a heart / message button: back means back to browsing
-    if (step === order[1] && loc.pathname.startsWith('/join')) return onPeek()
-    if (step === 'terms' || step === 'profile') return setStep(['pin', 'pin2'].includes(order[i - 1]) ? 'code' : order[i - 1])
-    setStep(order[i - 1])
+    if (half && ['code', 'terms'].includes(step) && (step === 'code' || kind === 'scout')) return setStep('land')
+    const i = flow.indexOf(step)
+    if (i <= 0) return setStep('land')
+    let prev = flow[i - 1]
+    if (['pass', 'pass2'].includes(prev) && (half || me)) prev = kind === 'talent' ? 'emp' : 'land' // the account exists: don't ask for the password again
+    if (prev === 'phone' && half) prev = kind === 'talent' ? 'emp' : 'land'
+    if (prev === 'emp' && !talentCode) prev = 'code'
+    setStep(prev)
   }
 
   const submitCode = run(async () => {
@@ -70,38 +91,39 @@ export default function Gate({ onPeek }) {
     let c = typed, r = await api.checkInvite(typed)
     if (!r && /^[0-9A-F]{6}$/.test(core)) { c = 'TL-' + core; r = await api.checkInvite(c) }
     if (!r) throw new Error('הקוד לא תקף או שכבר נוצל. בדקו שהוא מוקלד בדיוק כמו שקיבלתם (למשל TL-1A2B3C), או בקשו קוד חדש.')
-    setCode(c); remember(c); setRole(r)
+    setCode(c); store(KEY, c); setRole(r)
+    if (r === 'talent') return setStep('emp')
     setStep(half ? 'terms' : 'phone')
   })
+  const submitEmp = n => () => { setEmp(n); if (n > 2) return setStep('nope'); setStep(half ? 'terms' : 'phone') }
   const submitPhone = run(async () => {
     const e164 = toE164(phone)
     if (!e164) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
     if (mode === 'sms') { await api.sendOtp(e164); setOtp(''); return setStep('otp') }
-    setPin(''); setPin2(''); setStep('pin')
+    setPin(''); setPin2(''); setStep('pass')
   })
   // after signing in: home, or finish the profile if it was never finished
   const afterSignIn = async () => {
     const m = await api.me()
-    if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pin') } // signed in by SMS: choose a code now
+    if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass') } // signed in by SMS: choose a password now
     else if (m?.role) { await refresh(); nav('/') }
-    else { await refresh(); setStep(code ? 'terms' : 'code') }
+    else { await refresh(); setMode('signup'); setStep(kind === 'talent' ? (code ? 'terms' : 'code') : kind === 'scout' ? 'terms' : 'land') }
   }
   const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })
-  // log in: phone + code
-  const submitLogin = run(async (val = pin) => {
-    try { await api.signInPhone(toE164(phone), val) } catch (x) { setPin(''); throw x }
+  const submitLogin = run(async () => {
+    try { await api.signInPhone(toE164(phone), pin) } catch (x) { setPin(''); throw x }
     await afterSignIn()
   })
-  // sign-up / set a code: first choose, then type again
-  const choosePin = run(async (val = pin) => {
-    if (val.length !== 6) return
-    if (weak(val)) { setPin(''); throw new Error('קוד קל מדי לניחוש. בחרו 6 ספרות אחרות, לא רצף ולא אותה ספרה.') }
-    setPin2(''); setStep('pin2')
+  // sign-up / new password: first choose, then type again
+  const choosePin = run(async () => {
+    if (!strong(pin)) throw new Error('סיסמה חזקה: לפחות 8 תווים, עם אותיות וגם ספרות.')
+    if (phone && pin.replace(/\D/g, '').includes(phone.replace(/\D/g, '').slice(-7))) throw new Error('בלי מספר הטלפון בתוך הסיסמה')
+    setPin2(''); setStep('pass2')
   })
-  const confirmPin = run(async (val = pin2) => {
-    if (val !== pin) { setPin2(''); throw new Error('הקודים לא זהים. הקלידו שוב את הקוד שבחרתם.') }
+  const confirmPin = run(async () => {
+    if (pin2 !== pin) { setPin2(''); throw new Error('הסיסמאות לא זהות. הקלידו שוב את הסיסמה שבחרתם.') }
     if (noPin) {
-      // accounts with an authenticator app (admins): Supabase asks for its code before a new code can be saved
+      // accounts with an authenticator app (admins): Supabase asks for its code before a new password can be saved
       const st = await api.mfaStatus()
       if (st.factor && st.level !== 'aal2') { setFactor(st.factor.id); setTotp(''); return setStep('totp') }
       await api.setPin(pin); await refresh(); nav('/'); return
@@ -113,23 +135,61 @@ export default function Gate({ onPeek }) {
     try { await api.mfaVerify(factor, val) } catch (x) { setTotp(''); throw x }
     await api.setPin(pin); await refresh(); nav('/')
   })
-  const submitProfile = run(async () => {
-    if (!f.name.trim()) throw new Error('איך קוראים לכם?')
+  const toggleInterest = id => setF(x => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter(i => i !== id) : [...x.interests, id] }))
+  const choosePhoto = e => {
+    const file = e.target.files?.[0]; e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setErr('רק תמונה')
+    setPhoto({ file, url: URL.createObjectURL(file) })
+  }
+  const checkPlace = () => {
     if (!f.settlement.trim()) throw new Error('באיזה יישוב אתם גרים?')
     if (!findPlace(f.settlement)) throw new Error('בחרו את היישוב מהרשימה שנפתחת כשמקלידים')
-    const r = await api.redeem(code || recall(), { ...f, marketing: agree.marketing })
+  }
+  const submitScout = run(async () => {
+    if (f.name.trim().length < 2) throw new Error('מה השם הפרטי שלכם?')
+    if (!(+f.age >= 18)) throw new Error('טאלנט פתוחה מגיל 18')
+    if (+f.age > 110) throw new Error('בדקו את הגיל')
+    checkPlace()
+    if (f.interests.length < 3) throw new Error('בחרו לפחות 3 תחומי עניין')
+    await api.registerScout({ ...f, name: f.name.trim(), marketing: agree.marketing })
+    const m = await api.me()
+    if (photo && m?.id) await api.setAvatar(m.id, photo.file).catch(() => {})
+    store(KIND, null)
+    await refresh(); nav('/')
+  })
+  const submitTalent = run(async () => {
+    if (f.name.trim().split(/\s+/).length < 2 && talentCode) throw new Error('שם מלא: שם פרטי ושם משפחה')
+    if (f.name.trim().length < 2) throw new Error('איך קוראים לכם?')
+    checkPlace()
+    if (talentCode && !photo) throw new Error('הוסיפו תמונה שלכם. סקאוטים אוהבים לראות עם מי הם מדברים.')
+    if (talentCode && f.bio.trim().length < 5) throw new Error('משפט אחד עליכם')
+    const r = await api.registerTalent(code || recall(KEY), { ...f, name: f.name.trim(), bio: f.bio.trim(), marketing: agree.marketing, employees: emp ?? 0, declared: agree.declare })
+    const m = await api.me()
+    if (photo && m?.id) await api.setAvatar(m.id, photo.file).catch(() => {})
+    store(KIND, null)
     await refresh()
     nav(r === 'talent' ? '/me' : '/', r === 'talent' ? { state: { edit: Date.now() } } : undefined)
   })
 
-  const Top = ({ prog = true }) => (
+  const Top = ({ prog: show = true }) => (
     <div className="gtop">
       <button className="icon-btn gback" aria-label="חזרה" onClick={back}><Svg name="back" /></button>
-      {prog && <div className="prog"><i style={{ width: PROG[step] + '%' }} /></div>}
+      {show && <div className="prog"><i style={{ width: prog + '%' }} /></div>}
     </div>
   )
   const Err = () => <p className="err" role="alert">{err}</p>
-  const roleName = role === 'talent' ? 'ככישרון' : role === 'admin' ? 'כמנהל/ת' : role ? 'כסקאוט' : ''
+  const PhotoPick = ({ required }) => (
+    <div className="field avpick">
+      <span>{required ? 'תמונה שלכם' : 'תמונת פרופיל (לא חובה)'}</span>
+      <label className="avp">
+        {photo ? <img src={photo.url} alt="התמונה שבחרתם" /> : <span className="ph" aria-hidden="true"><Svg name="user" /></span>}
+        <span className="btn soft mini">{photo ? 'החלפה' : 'בחירת תמונה'}</span>
+        <input type="file" accept="image/*" onChange={choosePhoto} className="sr" />
+      </label>
+    </div>
+  )
+  const isNewPass = mode !== 'login'
 
   return (
     <div className="gate" id="gate" ref={top}>
@@ -143,10 +203,13 @@ export default function Gate({ onPeek }) {
             <p className="logo">Talent<i /></p>
             <h1>כישרונות אמיתיים.<br />קרוב אליכם.</h1>
             <p className="lede">שיעורים, פעילויות, עבודות יד ויצירה מאנשים מוכשרים. גוללים, מתאהבים, וסוגרים בצ׳אט.</p>
-            <div className="feat"><span>🎟️ בטא בהזמנה</span><span>✓ ביקורות מאומתות</span><span>💬 צ׳אט ישיר</span><span>📍 לפי יישוב</span></div>
-            <div className="gfoot" style={{ paddingTop: 0 }}>
-              <button className="btn big" id="l-start" onClick={() => { setMode('signup'); setStep('code') }}>בואו נתחיל</button>
-              <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setPhone(''); setStep('phone') }}>כבר יש לי חשבון</button>
+            <div className="kinds" role="group" aria-label="איך נרשמים?">
+              <button className="kind" id="l-scout" onClick={pick('scout')}><span aria-hidden="true">🔎</span><b>אני סקאוט</b><small>מחפשים כישרונות קרוב לבית</small></button>
+              <button className="kind" id="l-talent" onClick={pick('talent')}><span aria-hidden="true">✨</span><b>אני כישרון</b><small>מציעים שירות או יצירה (עם קוד הזמנה)</small></button>
+            </div>
+            <div className="gfoot" style={{ paddingTop: '.4rem' }}>
+              {!half && <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setPhone(''); setPin(''); setStep('phone') }}>כבר יש לי חשבון</button>}
+              {half && <button className="btn ghost big" onClick={() => api.signOut()}>התנתקות</button>}
               <button className="linkb" id="l-guest" style={{ minHeight: 44 }} onClick={onPeek}>להציץ בלי הרשמה ›</button>
             </div>
           </div>
@@ -156,16 +219,43 @@ export default function Gate({ onPeek }) {
       {step === 'code' && (
         <section className="gs on" id="g-code" aria-labelledby="gc-h">
           <Top />
-          <h1 id="gc-h">יש לכם קוד הזמנה?</h1>
-          <p className="lede">הבטא סגורה. הקוד מגיע ממי שהזמין אתכם, והוא קובע אם נרשמים ככישרון או כסקאוט.</p>
+          <h1 id="gc-h">קוד ההזמנה שלכם</h1>
+          <p className="lede">כישרונות מצטרפים לבטא עם קוד הזמנה מהצוות. עם הקוד נכנסים מיד, והכישרון מופיע בגילוי אחרי אישור.</p>
           <form onSubmit={submitCode} noValidate style={{ display: 'contents' }}>
             <label className="field"><span>קוד הזמנה</span>
               <input value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} dir="ltr" placeholder="TL-1A2B3C" style={{ letterSpacing: '.08em', textAlign: 'center', fontWeight: 700 }} />
             </label>
             <Err />
-            {DEMO && <p className="note">בדמו: DEMO (סקאוט) · TALENT (כישרון) · ADMIN</p>}
+            {DEMO && <p className="note">בדמו: TALENT (כישרון) · ADMIN · DEMO (סקאוט עם קוד)</p>}
             <div className="gfoot"><button className="btn big" disabled={busy || !code.trim()}>המשך</button></div>
           </form>
+          <p className="note" style={{ textAlign: 'center' }}>אין לכם קוד? <button className="linkb" onClick={pick('scout')}>הירשמו כסקאוט</button>, ובקשו קוד מהצוות.</p>
+        </section>
+      )}
+
+      {step === 'emp' && (
+        <section className="gs on" id="g-emp" aria-labelledby="ge-h">
+          <Top />
+          <h1 id="ge-h">כמה עובדים יש לכם?</h1>
+          <p className="lede">טאלנט מיועדת לאנשים פרטיים עם כישרון, לא לעסקים. לא כולל אתכם.</p>
+          <div className="opts" role="group" aria-labelledby="ge-h">
+            <button className="opt" onClick={submitEmp(0)}><b>אין, רק אני</b></button>
+            <button className="opt" onClick={submitEmp(1)}><b>עובד/ת אחד/ת</b></button>
+            <button className="opt" onClick={submitEmp(2)}><b>שני עובדים</b></button>
+            <button className="opt" onClick={submitEmp(3)}><b>3 ומעלה</b></button>
+          </div>
+        </section>
+      )}
+
+      {step === 'nope' && (
+        <section className="gs on" id="g-nope" aria-labelledby="gn-h">
+          <Top prog={false} />
+          <h1 id="gn-h">טאלנט מיועדת לאנשים פרטיים</h1>
+          <p className="lede">עסק עם יותר משני עובדים לא יכול להציע שירותים בבטא. אפשר עדיין להצטרף כסקאוט ולגלות כישרונות.</p>
+          <div className="gfoot">
+            <button className="btn big" onClick={pick('scout')}>הצטרפות כסקאוט</button>
+            <button className="btn ghost big" onClick={() => setStep('emp')}>טעיתי, חזרה</button>
+          </div>
         </section>
       )}
 
@@ -173,7 +263,7 @@ export default function Gate({ onPeek }) {
         <section className="gs on" id="g-phone" aria-labelledby="gp-h">
           <Top prog={mode === 'signup'} />
           <h1 id="gp-h">{mode === 'signup' ? 'מה מספר הטלפון שלכם?' : 'טוב לראות אתכם שוב'}</h1>
-          <p className="lede">{mode === 'login' ? 'המספר שנרשמתם איתו. אחר כך הקוד בן 6 הספרות שבחרתם.' : mode === 'sms' ? 'נשלח קוד ב־SMS. אחרי הכניסה תבחרו קוד קבוע.' : `נרשמים ${roleName}. מיד תבחרו קוד בן 6 ספרות: הטלפון והקוד הם פרטי הכניסה שלכם. הטלפון לא מוצג לאף אחד.`}</p>
+          <p className="lede">{mode === 'login' ? 'המספר שנרשמתם איתו. אחר כך הסיסמה.' : mode === 'sms' ? 'נשלח קוד ב־SMS. אחרי הכניסה תבחרו סיסמה.' : 'מיד תבחרו סיסמה: הטלפון והסיסמה הם פרטי הכניסה שלכם. הטלפון לא מוצג לאף אחד.'}</p>
           <form onSubmit={submitPhone} noValidate style={{ display: 'contents' }}>
             <div className="field"><span>טלפון נייד</span>
               <div className="phone"><span className="cc">🇮🇱 ‎+972</span>
@@ -189,7 +279,7 @@ export default function Gate({ onPeek }) {
 
       {step === 'otp' && (
         <section className="gs on" id="g-otp" aria-labelledby="go-h">
-          <Top prog={mode === 'signup'} />
+          <Top prog={false} />
           <h1 id="go-h">הזינו את הקוד</h1>
           <p className="lede">שלחנו קוד בן 6 ספרות ל־<span dir="ltr">{phone}</span>.</p>
           <Otp value={otp} onChange={setOtp} onDone={v => submitOtp(null, v)} disabled={busy} />
@@ -200,36 +290,46 @@ export default function Gate({ onPeek }) {
         </section>
       )}
 
-      {step === 'pin' && (
+      {step === 'pass' && (
         <section className="gs on" id="g-pin" aria-labelledby="gpin-h">
           <Top prog={mode === 'signup'} />
-          {mode === 'login' ? <>
-            <h1 id="gpin-h">הקוד שלכם</h1>
-            <p className="lede">6 הספרות שבחרתם כשנרשמתם, למספר <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{phone}</span>.</p>
-            <Otp secret value={pin} onChange={setPin} onDone={v => submitLogin(null, v)} disabled={busy} label="הקוד בן 6 הספרות" />
-            <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
-            <div className="demo"><span>שכחתם את הקוד?</span><span>פנו לצוות הבטא, ונאפס לכם אותו.</span></div>
-            {DEMO && <p className="note">בדמו: נרשמים עם כל קוד, ונכנסים עם הקוד שבחרתם.</p>}
-            <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6} onClick={() => submitLogin(null, pin)}>כניסה</button></div>
+          {!isNewPass ? <>
+            <h1 id="gpin-h">הסיסמה שלכם</h1>
+            <p className="lede">הסיסמה שבחרתם כשנרשמתם (או הקוד בן 6 הספרות, אם נרשמתם לפני שהיו סיסמאות), למספר <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{phone}</span>.</p>
+            <form onSubmit={submitLogin} noValidate style={{ display: 'contents' }}>
+              <Pass value={pin} onChange={setPin} label="סיסמה" auto="current-password" />
+              <Err />
+              <div className="demo"><span>שכחתם?</span><span>פנו לצוות הבטא, ונאפס לכם.</span></div>
+              {DEMO && <p className="note">בדמו: נרשמים עם כל סיסמה חזקה, ונכנסים איתה.</p>}
+              <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6}>כניסה</button></div>
+            </form>
           </> : <>
-            <h1 id="gpin-h">{noPin ? 'בחרו קוד כניסה' : 'בחרו קוד בן 6 ספרות'}</h1>
-            <p className="lede">{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וקוד בן 6 ספרות שתבחרו. ' : ''}זה הקוד שלכם לכניסה לטאלנט, יחד עם מספר הטלפון. בחרו משהו שתזכרו ושאחרים לא ינחשו.</p>
-            <Otp secret value={pin} onChange={setPin} onDone={v => choosePin(null, v)} disabled={busy} label="קוד חדש בן 6 ספרות" />
-            <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
-            <p className="note" style={{ textAlign: 'center' }}>לא רצף (123456) ולא אותה ספרה (111111).</p>
-            <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6} onClick={() => choosePin(null, pin)}>המשך</button></div>
+            <h1 id="gpin-h">בחרו סיסמה</h1>
+            <p className="lede">{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וסיסמה שתבחרו. ' : ''}יחד עם מספר הטלפון, זו הכניסה שלכם לטאלנט.</p>
+            <form onSubmit={choosePin} noValidate style={{ display: 'contents' }}>
+              <Pass value={pin} onChange={setPin} label="סיסמה חדשה" auto="new-password" />
+              <ul className="rules" aria-label="דרישות הסיסמה">
+                <li className={pin.length >= 8 ? 'ok' : ''}>לפחות 8 תווים</li>
+                <li className={/\p{L}/u.test(pin) ? 'ok' : ''}>אותיות</li>
+                <li className={/\d/.test(pin) ? 'ok' : ''}>ספרות</li>
+              </ul>
+              <Err />
+              <div className="gfoot"><button className="btn big" disabled={busy || !strong(pin)}>המשך</button></div>
+            </form>
           </>}
         </section>
       )}
 
-      {step === 'pin2' && (
+      {step === 'pass2' && (
         <section className="gs on" id="g-pin2" aria-labelledby="gpin2-h">
           <Top prog={mode === 'signup'} />
-          <h1 id="gpin2-h">הקלידו שוב את הקוד</h1>
+          <h1 id="gpin2-h">הקלידו שוב את הסיסמה</h1>
           <p className="lede">רק כדי לוודא שאין טעות הקלדה.</p>
-          <Otp secret value={pin2} onChange={setPin2} onDone={v => confirmPin(null, v)} disabled={busy} label="אותו קוד שוב" />
-          <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
-          <div className="gfoot"><button className="btn big" disabled={busy || pin2.length < 6} onClick={() => confirmPin(null, pin2)}>{noPin ? 'שמירת הקוד' : 'המשך'}</button></div>
+          <form onSubmit={confirmPin} noValidate style={{ display: 'contents' }}>
+            <Pass value={pin2} onChange={setPin2} label="אותה סיסמה שוב" auto="new-password" />
+            <Err />
+            <div className="gfoot"><button className="btn big" disabled={busy || !pin2}>{noPin ? 'שמירת הסיסמה' : 'המשך'}</button></div>
+          </form>
         </section>
       )}
 
@@ -237,10 +337,10 @@ export default function Gate({ onPeek }) {
         <section className="gs on" id="g-totp" aria-labelledby="gtotp-h">
           <Top prog={false} />
           <h1 id="gtotp-h">קוד מאפליקציית האימות</h1>
-          <p className="lede">לחשבון שלכם מחוברת אפליקציית אימות (של אתר הניהול). כדי לשמור את הקוד החדש, הקלידו את הקוד שמופיע בה עכשיו.</p>
+          <p className="lede">לחשבון שלכם מחוברת אפליקציית אימות (של אתר הניהול). כדי לשמור את הסיסמה החדשה, הקלידו את הקוד שמופיע בה עכשיו.</p>
           <Otp value={totp} onChange={setTotp} onDone={v => submitTotp(null, v)} disabled={busy} label="הקוד מאפליקציית האימות" />
           <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
-          <div className="gfoot"><button className="btn big" disabled={busy || totp.length < 6} onClick={() => submitTotp(null, totp)}>שמירת הקוד</button></div>
+          <div className="gfoot"><button className="btn big" disabled={busy || totp.length < 6} onClick={() => submitTotp(null, totp)}>שמירת הסיסמה</button></div>
         </section>
       )}
 
@@ -252,30 +352,92 @@ export default function Gate({ onPeek }) {
           <div className="terms" tabIndex={0}>{TERMS.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}</div>
           <label className="check"><input type="checkbox" checked={agree.terms} onChange={e => setAgree({ ...agree, terms: e.target.checked })} /><span>קראתי ואני מסכים/ה לתנאי הבטא</span></label>
           <label className="check"><input type="checkbox" checked={agree.age} onChange={e => setAgree({ ...agree, age: e.target.checked })} /><span>אני בן/בת 18 ומעלה</span></label>
+          {kind === 'talent' && talentCode && <label className="check"><input type="checkbox" checked={agree.declare} onChange={e => setAgree({ ...agree, declare: e.target.checked })} /><span>אני מצהיר/ה שהפרטים שאמסור נכונים, שאני אדם פרטי (עד שני עובדים), ושאכבד כל הזמנה שאאשר</span></label>}
           <label className="check"><input type="checkbox" checked={agree.marketing} onChange={e => setAgree({ ...agree, marketing: e.target.checked })} /><span>אפשר לשלוח לי עדכונים על הבטא (לא חובה)</span></label>
-          <div className="gfoot"><button className="btn big" disabled={!agree.terms || !agree.age} onClick={() => setStep('profile')}>מאשר/ת וממשיכים</button></div>
+          <div className="gfoot"><button className="btn big" disabled={!agree.terms || !agree.age || (kind === 'talent' && talentCode && !agree.declare)} onClick={() => setStep(kind === 'talent' ? 'tprofile' : 'sprofile')}>מאשר/ת וממשיכים</button></div>
         </section>
       )}
 
-      {step === 'profile' && (
+      {step === 'sprofile' && (
         <section className="gs on" id="g-sprof" aria-labelledby="gs-h">
           <Top />
-          <h1 id="gs-h">הפרופיל שלכם</h1>
-          <p className="lede">{role === 'talent' ? 'עוד רגע מקימים את הכישרון שלכם. קודם, מי אתם?' : 'רק מה שכישרון צריך לדעת כשאתם פונים אליו.'}</p>
-          <form onSubmit={submitProfile} noValidate style={{ display: 'contents' }}>
-            <label className="field"><span>{role === 'talent' ? 'השם שיופיע בכישרון' : 'שם פרטי'}</span>
-              <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete={role === 'talent' ? 'name' : 'given-name'} placeholder={role === 'talent' ? 'למשל: נועה כהן' : 'למשל: נועם'} />
+          <h1 id="gs-h">קצת עליכם</h1>
+          <p className="lede">כדי שנראה לכם כישרונות שמתאימים לכם.</p>
+          <form onSubmit={submitScout} noValidate style={{ display: 'contents' }}>
+            <PhotoPick />
+            <div className="row2">
+              <label className="field"><span>שם פרטי</span>
+                <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="given-name" placeholder="למשל: נועם" maxLength={40} />
+              </label>
+              <label className="field"><span>גיל</span>
+                <input value={f.age} onChange={e => setF({ ...f, age: e.target.value.replace(/\D/g, '').slice(0, 3) })} inputMode="numeric" placeholder="למשל: 34" />
+              </label>
+            </div>
+            <label className="field"><span>איפה אתם גרים?</span>
+              <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: נהלל" list="places" autoComplete="off" />
+              <small>לפי יישוב בלבד, בלי כתובת.</small>
+            </label>
+            <div className="field"><span id="gi-h">מה מעניין אתכם? (לפחות 3)</span>
+              <div className="ints" role="group" aria-labelledby="gi-h">
+                {CATEGORIES.map(c => <button type="button" key={c.id} className="chip" aria-pressed={f.interests.includes(c.id)} onClick={() => toggleInterest(c.id)}>{catEmoji(c.id)} {c.name}</button>)}
+              </div>
+            </div>
+            <Privacy />
+            <Err />
+            <div className="gfoot"><button className="btn big" disabled={busy}>שליחה לאישור</button></div>
+          </form>
+        </section>
+      )}
+
+      {step === 'tprofile' && (
+        <section className="gs on" id="g-tprof" aria-labelledby="gtp-h">
+          <Top />
+          <h1 id="gtp-h">{talentCode ? 'מי אתם?' : 'הפרופיל שלכם'}</h1>
+          <p className="lede">{talentCode ? 'עוד רגע מעלים את הכישרון. קודם, הפרטים שלכם.' : 'רק מה שכישרון צריך לדעת כשאתם פונים אליו.'}</p>
+          <form onSubmit={submitTalent} noValidate style={{ display: 'contents' }}>
+            <PhotoPick required={talentCode} />
+            <label className="field"><span>{talentCode ? 'שם מלא' : 'שם'}</span>
+              <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" placeholder="למשל: נועה כהן" maxLength={40} />
             </label>
             <label className="field"><span>איפה אתם גרים?</span>
               <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: נהלל" list="places" autoComplete="off" />
               <small>מופיע לפי יישוב בלבד, בלי כתובת.</small>
             </label>
+            {talentCode && <label className="field"><span>משפט אחד עליכם</span>
+              <input value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} maxLength={120} placeholder="למשל: מורה לגיטרה כבר 10 שנים, אוהבת מתחילים" />
+            </label>}
             <Err />
-            <div className="gfoot"><button className="btn big" disabled={busy}>{role === 'talent' ? 'המשך להקמת הכישרון' : 'כניסה לטאלנט'}</button></div>
+            <div className="gfoot"><button className="btn big" disabled={busy}>{talentCode ? 'המשך להעלאת הכישרון' : 'כניסה לטאלנט'}</button></div>
           </form>
         </section>
       )}
     </div>
+  )
+}
+
+// 9ב: what a talent sees about a scout
+export function Privacy() {
+  return (
+    <div className="box privacy" role="note">
+      <h3>🔒 מה כישרונות רואים עליכם</h3>
+      <p>רק כשאתם פונים לכישרון, והוא רואה רק:</p>
+      <div className="seen-list"><span>✓ שם פרטי</span><span>✓ תמונה</span><span>✓ טווח גיל (לא הגיל המדויק)</span><span>✓ יישוב</span><span>✓ תחומי עניין</span><span className="off">טלפון</span><span className="off">כתובת</span></div>
+    </div>
+  )
+}
+
+// A password field with a show / hide button
+function Pass({ value, onChange, label, auto }) {
+  const [show, setShow] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  return (
+    <label className="field pass"><span>{label}</span>
+      <span className="pw">
+        <input ref={ref} type={show ? 'text' : 'password'} dir="ltr" value={value} onChange={e => onChange(e.target.value)} autoComplete={auto} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+        <button type="button" className="linkb" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'הסתרה' : 'הצגה'}</button>
+      </span>
+    </label>
   )
 }
 

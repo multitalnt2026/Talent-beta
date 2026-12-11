@@ -22,7 +22,8 @@ function Page({ id, title, sub, children }) {
   )
 }
 
-const dealState = d => d.talent_done_at && d.scout_received_at ? ['done', '✓ הושלמה']
+const dealState = d => d.cancelled_at ? ['cxl', '❌ בוטלה' + (d.refund_nis ? ` · החזר ₪${d.refund_nis}` : '')]
+  : d.talent_done_at && d.scout_received_at ? ['done', '✓ הושלמה']
   : d.talent_paid_at ? ['paid', '💳 שולמה, בביצוע'] : d.scout_paid_at ? ['wait', '⏳ ממתין לאישור תשלום'] : ['new', '📄 אושרה, ממתין לתשלום']
 
 export function Deals() {
@@ -30,11 +31,12 @@ export function Deals() {
   const [l, setL] = useState(null)
   const [f, setF] = useState('all')
   useEffect(() => { api.myDeals().then(setL).catch(() => setL([])) }, [])
-  const shown = (l || []).filter(d => f === 'all' || (f === 'open') === !(d.talent_done_at && d.scout_received_at))
+  const closed = d => d.cancelled_at || (d.talent_done_at && d.scout_received_at)
+  const shown = (l || []).filter(d => f === 'all' || (f === 'open') === !closed(d))
   return (
     <Page id="deals" title="העסקאות שלי" sub={l ? `${l.length} עסקאות` : ''}>
       <div className="seg2 seg3" role="group" aria-label="סינון">
-        {[['all', 'הכול'], ['open', 'פתוחות'], ['done', 'הושלמו']].map(([k, t]) => <button key={k} aria-pressed={f === k} onClick={() => setF(k)}>{t}</button>)}
+        {[['all', 'הכול'], ['open', 'פתוחות'], ['done', 'נסגרו']].map(([k, t]) => <button key={k} aria-pressed={f === k} onClick={() => setF(k)}>{t}</button>)}
       </div>
       {!l ? <p className="empty" aria-busy="true">טוען…</p> : !shown.length ? <p className="empty">אין עסקאות כאן עדיין. עסקה נוצרת כשסקאוט מאשר הצעת מחיר בצ׳אט.</p> :
         shown.map(d => { const [k, s] = dealState(d); return (

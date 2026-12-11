@@ -2,6 +2,7 @@
 //  - Supabase, when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are set
 //  - Demo (in-memory, fake data) otherwise, so the app can be clicked through before accounts exist
 import { createClient } from '@supabase/supabase-js'
+import { policyName, refundPct } from './cancel.js'
 
 const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
@@ -50,7 +51,11 @@ function authMsg(e) {
 function supabaseApi() {
   const sb = createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } })
   // server messages the app can say in Hebrew
-  const HE = [[/price_min/, 'המחיר המינימלי בטאלנט הוא ₪50'], [/not enough tokens/, 'אין מספיק טוקנים'], [/payment not confirmed/, 'הכישרון עוד לא אישר/ה את התשלום']]
+  const HE = [[/price_min|start_price/, 'המחיר המינימלי בטאלנט הוא ₪50'], [/not enough tokens/, 'אין מספיק טוקנים'], [/payment not confirmed/, 'הכישרון עוד לא אישר/ה את התשלום'],
+    [/approved users write/, 'החשבון שלכם ממתין לאישור צוות הבטא. אחרי האישור אפשר לשמור, לעשות לייק ולכתוב לכישרונות.'],
+    [/three interests/, 'בחרו לפחות 3 תחומי עניין'], [/under 18/, 'טאלנט פתוחה מגיל 18'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
+    [/declaration needed/, 'צריך לאשר את ההצהרה'], [/deal cancelled/, 'העסקה בוטלה'], [/cannot cancel/, 'אי אפשר לבטל עסקה שכבר בוצעה או בוטלה'], [/not your deal/, 'זו לא עסקה שלכם'],
+    [/invalid invite/, 'הקוד לא תקף או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?']]
   const he = m => (HE.find(([r]) => r.test(m)) || [])[1] || m
   const ok = ({ data, error }) => { if (error) throw new Error(he(error.message)); return data }
   return {
@@ -77,15 +82,33 @@ function supabaseApi() {
       const s = await this.session(); if (!s) return null
       const p = ok(await sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle())
       if (p?.role === 'talent') p.talent = ok(await sb.from('talents').select('*').eq('id', s.user.id).single())
+      if (p) { const d = ok(await sb.from('scout_details').select('birth_year, interests').eq('id', s.user.id).maybeSingle()); p.interests = d?.interests || []; p.age = d?.birth_year ? new Date().getFullYear() - d.birth_year : null }
       const pin_set = !!s.user.user_metadata?.pin_set
       return p ? { ...p, pin_set } : { id: s.user.id, role: null, pin_set }
     },
     async redeem(code, f) {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
     },
+    // scouts: no code, wait for approval. talents: a code, the employees answer and the declaration
+    async registerScout(f) {
+      return ok(await sb.rpc('register_scout', { p_name: f.name, p_settlement: f.settlement, p_age: Number(f.age), p_interests: f.interests, p_marketing: !!f.marketing }))
+    },
+    async registerTalent(code, f) {
+      return ok(await sb.rpc('register_talent', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing, p_employees: Number(f.employees), p_declared: !!f.declared }))
+    },
+    async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_age: f.age ? Number(f.age) : null, p_interests: f.interests || [] })) },
+    async setAvatar(id, file) {
+      const { path } = await this.uploadMedia(id, file)
+      ok(await sb.from('profiles').update({ avatar_url: this.mediaUrl(path) }).eq('id', id))
+    },
+    async cancelQuote(deal) { return ok(await sb.rpc('cancel_quote', { p_deal: deal })) },
+    async cancelDeal(deal) { return ok(await sb.rpc('cancel_deal', { p_deal: deal })) },
     // admins switch between the scout view and the talent view
     async switchView(role) { return ok(await sb.rpc('switch_view', { p_role: role })) },
-    async saveProfile(id, f) { ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement }).eq('id', id)) },
+    async saveProfile(id, f) {
+      ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement }).eq('id', id))
+      if (f.interests) await this.saveScoutDetails(f)
+    },
     // ── photos and videos (storage bucket "media", folder = user id)
     mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
     async uploadMedia(uid, file) {
@@ -99,7 +122,8 @@ function supabaseApi() {
     async removeMedia(paths) { if (paths.length) await sb.storage.from('media').remove(paths) },
     async saveTalent(id, f) {
       ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: !!f.shabbat }).eq('id', id))
-      ok(await sb.from('talents').update({ category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm || null, availability: f.availability, media: f.media || [] }).eq('id', id))
+      ok(await sb.from('talents').update({ category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm || null, availability: f.availability, media: f.media || [],
+        frequency: f.frequency || null, start_price_nis: f.startPrice ? Number(f.startPrice) : null, price_note: f.priceNote?.trim() || null, cancel_policy: f.cancelPolicy || null }).eq('id', id))
     },
     async talents(cat) {
       let q = sb.from('talent_cards').select('*').order('display_name')
@@ -147,6 +171,8 @@ function supabaseApi() {
     async adminReports() { return ok(await sb.rpc('admin_reports')) },
     async adminStats() { return ok(await sb.rpc('admin_stats')) },
     async adminLog() { return ok(await sb.from('admin_actions').select('*, profiles(display_name)').order('at', { ascending: false }).limit(200)).map(a => ({ ...a, admin_name: a.profiles?.display_name })) },
+    async adminPeople(access = 'pending') { return ok(await sb.rpc('admin_people', { p_access: access })) },
+    async adminSetAccess(id, access, note) { ok(await sb.rpc('admin_set_access', { p_user: id, p_access: access, p_note: note || null })) },
     async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
     async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
@@ -286,7 +312,9 @@ function withPromo(t, promo) {
   return { ...t, boost_until: p('boost'), week_until: p('week') }
 }
 function withPrice(t, items) {
-  const m = (items || []).filter(i => i.price_nis != null).sort((a, b) => a.price_nis - b.price_nis)[0]
+  // the lowest of the catalog prices and the starting price the talent set
+  const m = [...(items || []), ...(t.start_price_nis ? [{ price_nis: t.start_price_nis, unit: t.price_note }] : [])]
+    .filter(i => i.price_nis != null).sort((a, b) => a.price_nis - b.price_nis)[0]
   return { ...t, min_price: m ? m.price_nis : null, min_unit: m?.unit || null }
 }
 
@@ -313,7 +341,7 @@ function demoApi() {
   const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
   const inv = code => invites[String(code).trim().toUpperCase()]
   const T = (id, name, settlement, category, headline, items, rating) =>
-    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, reviews: rating ? [{ id: 'rv-' + id, scout_id: 'u8', rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
+    ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, cancel_policy: ['flexible', 'moderate', 'strict'][id.charCodeAt(1) % 3], frequency: 'flexible', reviews: rating ? [{ id: 'rv-' + id, scout_id: 'u8', rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
   const db = {
     talents: [
       T('t1', 'נועה כהן', 'מושב בית שערים', 'beauty', 'איפור לאירועים ולכלות', [{ id: 'i1', title: 'איפור ערב', price_nis: 250, unit: 'לאירוע' }, { id: 'i2', title: 'איפור כלה', price_nis: 650, unit: 'לאירוע' }], 5),
@@ -323,6 +351,8 @@ function demoApi() {
       T('t5', 'שירה פרץ', 'מושב נהלל', 'activity', 'הפעלות ימי הולדת לילדים', [{ id: 'i6', title: 'הפעלה של שעתיים', price_nis: 700, unit: 'לאירוע' }], null)
     ],
     pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
+    people: [{ id: 'u21', display_name: 'שירה אברהם', settlement: 'מושב נהלל', role: 'scout', access: 'pending', age_range: '25–34', interests: ['crafts', 'beauty', 'activity'], created_at: '2026-12-10T09:00:00Z' },
+      { id: 'u22', display_name: 'דניאל פרץ', settlement: 'קריית טבעון', role: 'scout', access: 'pending', age_range: '35–44', interests: ['sport', 'lessons', 'activity'], created_at: '2026-12-11T07:30:00Z' }],
     me: null, phone: null, likes: new Set(), saves: new Set(),
     // sample reels and stories (no file: the app draws the category art instead)
     posts: [
@@ -380,6 +410,41 @@ function demoApi() {
     async session() { return db.me ? { user: { id: db.me.id } } : null },
     onAuth(cb) { listeners.push(cb); return { unsubscribe: () => { listeners = listeners.filter(f => f !== cb) } } },
     async me() { return wait(db.me && { ...db.me }, 50) },
+    async registerScout(f) {
+      if ((f.interests || []).length < 3) throw new Error('בחרו לפחות 3 תחומי עניין')
+      if (!(+f.age >= 18)) throw new Error('טאלנט פתוחה מגיל 18')
+      db.me = { id: 'me', role: 'scout', access: 'pending', display_name: f.name, settlement: f.settlement, age: +f.age, interests: f.interests, marketing_consent: !!f.marketing, pin_set: !!db.me?.pin_set }
+      persist(); return wait('scout')
+    },
+    async registerTalent(code, f) {
+      const i = inv(code)
+      if (i?.role === 'talent' && !i.admin && !(+f.employees <= 2)) throw new Error('טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.')
+      const r = await this.redeem(code, f); if (db.me.talent) db.me.talent.employees = +f.employees; persist(); return r
+    },
+    async saveScoutDetails(f) { Object.assign(db.me, { age: f.age ? +f.age : null, interests: f.interests || [] }); persist(); return wait() },
+    async setAvatar(id, file) { db.me.avatar_url = globalThis.URL.createObjectURL(file); persist(); return wait() },
+    // demo only: the admin approves the pending scout
+    async demoApprove() { if (db.me) { db.me.access = 'approved'; persist(); fire() } return wait() },
+    async cancelQuote(dealId) {
+      const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId); const o = c.offers[d.offer_id]
+      const side = c.talent_id === 'me' ? 'talent' : 'scout'
+      const pct = side === 'talent' ? 100 : refundPct(o.cancel_policy, o.scheduled_for ? (new Date(o.scheduled_for) - Date.now()) / 36e5 : null)
+      const paid = !!(d.scout_paid_at || d.talent_paid_at)
+      return wait({ side, policy: o.cancel_policy, pct, paid, refund_nis: paid ? Math.round(d.price_nis * pct / 100) : 0, price_nis: d.price_nis, scheduled_for: o.scheduled_for, can_cancel: !d.cancelled_at && !d.talent_done_at && !d.scout_received_at }, 80)
+    },
+    async cancelDeal(dealId) {
+      const q = await this.cancelQuote(dealId); if (!q.can_cancel) throw new Error('אי אפשר לבטל עסקה שכבר בוצעה או בוטלה')
+      const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId)
+      Object.assign(d, { cancelled_at: now(), cancelled_by: q.side, refund_nis: q.refund_nis })
+      sys(c, `❌ עסקה #${d.number} בוטלה על ידי ${q.side === 'talent' ? 'הכישרון' : 'הסקאוט/ית'}. ` + (!q.paid ? 'לא סומן תשלום, אין מה להחזיר.'
+        : `לפי ${q.policy ? 'מדיניות ביטול ' + policyName(q.policy) : 'התנאים'}: החזר של ₪${q.refund_nis} (${q.pct}%). ההחזר עובר ישירות בין הצדדים.`))
+      return q
+    },
+    async adminPeople(access = 'pending') { return wait(db.people.filter(p => !access || p.access === access)) },
+    async adminSetAccess(id, access, note) {
+      const p = db.people.find(p => p.id === id); if (p) p.access = access
+      db.log.unshift({ id: Date.now(), action: 'user_' + access, target_type: 'user', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    },
     async redeem(code, f) {
       const i = inv(code)
       if (!i) throw new Error('קוד הזמנה לא תקף')
@@ -393,11 +458,11 @@ function demoApi() {
       persist(); return wait(role)
     },
     async switchView(role) { if (!db.me?.is_admin) throw new Error('admins only'); db.me.role = role; db.me.talent ||= { status: 'pending' }; persist(); fire(); return wait(role) },
-    async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); persist(); return wait() },
+    async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); if (f.interests) Object.assign(db.me, { age: f.age ? +f.age : null, interests: f.interests }); persist(); return wait() },
     mediaUrl(path) { return path },
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
     async removeMedia() { return wait() },
-    async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability, media: f.media || [] }); persist(); return wait() },
+    async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); if (f.startPrice && +f.startPrice < 50) throw new Error('המחיר המינימלי בטאלנט הוא ₪50'); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability, media: f.media || [], frequency: f.frequency || null, start_price_nis: f.startPrice ? +f.startPrice : null, price_note: f.priceNote || null, cancel_policy: f.cancelPolicy || null }); persist(); return wait() },
     async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPromo(withPrice(t, t.items), db.promo))) },
     async myTokens() {
       const mine = db.tokens.filter(l => l.user_id === 'me')
@@ -517,7 +582,7 @@ function demoApi() {
     },
     async logView() { return wait(null, 10) },
     async talentStats() { return wait({ page_views: 128, page_views_30: 41, reel_views: 310, reel_views_30: 96, likes: 23, saves: 11, post_likes: 57, comments: 9, inquiries: db.convs.filter(c => c.talent_id === 'me').length + 4, deals_done: 6 }, 120) },
-    async scoutCard(id) { const c = db.convs.find(c => c.scout_id === id && c.talent_id === 'me'); return wait(c ? { id, name: (c.scout_name || 'סקאוט').split(' ')[0], settlement: c.scout_settlement || 'נהלל', since: '2026-11-20T10:00:00Z', level: db.badges[id] || null, deals_with_me: Object.keys(c.deals).length, first_contact: c.messages[0]?.created_at || now() } : null, 100) },
+    async scoutCard(id) { const c = db.convs.find(c => c.scout_id === id && c.talent_id === 'me'); return wait(c ? { id, name: (c.scout_name || 'סקאוט').split(' ')[0], settlement: c.scout_settlement || 'נהלל', since: '2026-11-20T10:00:00Z', age_range: '25–34', interests: ['crafts', 'lessons', 'activity'], level: db.badges[id] || null, deals_with_me: Object.keys(c.deals).length, first_contact: c.messages[0]?.created_at || now() } : null, 100) },
     async myDeals() {
       return wait(db.convs.flatMap(c => Object.values(c.deals).map(d => { const o = c.offers[d.offer_id]; const t = c.talent_id === 'me'
         return { ...d, conversation_id: c.id, title: o.title, scheduled_for: o.scheduled_for, created_at: o.created_at, i_am: t ? 'talent' : 'scout', other_name: t ? c.scout_name : c.talent_name, reviewed: new Set(c.reviewed).has(d.id) } })).reverse(), 120)
@@ -571,7 +636,8 @@ function demoApi() {
   function unread(c) { return c.messages.filter(m => m.sender_id && m.sender_id !== 'me' && (!c.read_at || m.created_at > c.read_at)).length }
   function say(c, sender, kind, body, offer_id) { if (sender && sender !== 'me') c.other_read_at = now(); c.messages.push({ id: 'm' + Math.random(), sender_id: sender, kind, body, offer_id, created_at: now() }); emit(c) }
   function sys(c, body) { say(c, null, 'system', body) }
-  function offer(c, title, price, when, pay) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), created_at: now(), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
+  function offer(c, title, price, when, pay) { const pol = c.talent_id === 'me' ? db.me?.talent?.cancel_policy : db.talents.find(t => t.id === c.talent_id)?.cancel_policy
+    const o = { id: 'o' + Math.random().toString(36).slice(2, 8), created_at: now(), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null, cancel_policy: pol || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
   function accept(c, id) {
     const o = c.offers[id]; o.status = 'accepted'
     c.deals[id] = { id: 'd' + id, number: 1000 + (db.dealNo = (db.dealNo || 0) + 1), offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }

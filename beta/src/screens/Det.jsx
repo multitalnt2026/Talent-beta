@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FREQ, POLICIES } from '../lib/cancel.js'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { usePosts, seenStories } from '../lib/posts.js'
 import { StoryViewer, storyGroup } from '../components/Stories.jsx'
@@ -116,6 +117,8 @@ export default function Det({ onNeedJoin }) {
             <div className="fact"><b>{t.review_count || 0}</b><span>ביקורות</span></div>
           </div>
           {t.bio && <p id="d-d" style={{ whiteSpace: 'pre-line' }}>{t.bio}</p>}
+          {(t.start_price_nis || t.frequency) && <p className="hint" id="d-price">{[t.start_price_nis && `החל מ־${nis(t.start_price_nis)}${t.price_note ? ` (${t.price_note})` : ''}`, t.frequency && FREQ[t.frequency]].filter(Boolean).join(' · ')}</p>}
+          {t.cancel_policy && POLICIES[t.cancel_policy] && <div className="box polbox" id="d-pol"><h3>מדיניות ביטול: {POLICIES[t.cancel_policy].name}</h3><ul>{POLICIES[t.cancel_policy].rules.map(r => <li key={r}>{r}</li>)}</ul></div>}
 
           {t.items?.length > 0 && <div id="d-shop">
             <h3>קטלוג</h3>
