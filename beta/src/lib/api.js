@@ -80,7 +80,8 @@ function supabaseApi() {
     onAuth(cb) { return sb.auth.onAuthStateChange(() => cb()).data.subscription },
     async me() {
       const s = await this.session(); if (!s) return null
-      const p = ok(await sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle())
+      // the full own profile (other people's profiles expose only the public columns)
+      const r = ok(await sb.rpc('my_profile')); const p = r?.id ? r : null
       if (p?.role === 'talent') p.talent = ok(await sb.from('talents').select('*').eq('id', s.user.id).single())
       if (p) { const d = ok(await sb.from('scout_details').select('birth_year, interests').eq('id', s.user.id).maybeSingle()); p.interests = d?.interests || []; p.age = d?.birth_year ? new Date().getFullYear() - d.birth_year : null }
       const pin_set = !!s.user.user_metadata?.pin_set
