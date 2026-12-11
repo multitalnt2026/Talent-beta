@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
-import { Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
+import { Art, Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
 import ReviewModal from '../components/ReviewModal.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
 import { ScoutBadge } from '../components/Tokens.jsx'
@@ -76,6 +76,16 @@ export default function ChatThread() {
         {!th.messages.length && <div className="m sys">{isTalent ? 'כתבו לסקאוט, או שלחו הצעת מחיר' : `כתבו ל${first(other)} מה אתם מחפשים`}</div>}
         {th.messages.map(m => {
           if (m.kind === 'system') return <div key={m.id} className="m sys">{m.body}</div>
+          if (m.kind === 'item') {
+            const i = th.items?.[m.item_id]
+            return <div key={m.id} className={`m icard ${m.sender_id === me.id ? 'me' : 'them'}`}>
+              <small>🛍️ {m.sender_id === me.id ? 'שאלתם על פריט מהקטלוג' : 'פנייה על פריט מהקטלוג'}</small>
+              {i ? <div className="ic"><div className="e">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={th.conv.category_id} />}</div>
+                <div className="tx"><b>{i.title}</b><span>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}</span></div></div>
+                : <p className="hint" style={{ margin: 0 }}>הפריט כבר לא בקטלוג</p>}
+              <span className="tm">{tm(m.created_at)}</span>
+            </div>
+          }
           if (m.kind === 'offer') {
             const o = th.offers[m.offer_id]; if (!o) return null
             // payment details saved on this offer win; older offers use the talent's profile details
@@ -163,9 +173,32 @@ function OfferCard({ o, deal, pay, isTalent, other, reviewed, onAccept, onClose,
         {!isTalent && deal.scout_received_at && deal.talent_done_at && !reviewed.has(deal.id) && <div className="row"><button className="btn" onClick={() => onReview(deal)}>★ כתיבת ביקורת</button></div>}
         {!isTalent && deal.scout_received_at && !deal.talent_done_at && <p className="pay">⭐ הביקורת תיפתח אחרי שגם {first(other)} יאשר/תאשר שנתן/ה את השירות</p>}
         {deal.scout_received_at && deal.talent_done_at && (isTalent || reviewed.has(deal.id)) && <p className="done">✓ העסקה הושלמה</p>}
+        {deal.talent_paid_at && <Receipt deal={deal} isTalent={isTalent} />}
       </>}
     </div>
   )
+}
+
+// After the talent confirms the payment: a deal confirmation with its number
+// (and the talent's phone, only if the talent allowed it in "איך משלמים לי")
+function Receipt({ deal, isTalent }) {
+  const [r, setR] = useState(null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => { if (open && !r) api.dealReceipt(deal.id).then(setR).catch(() => setR({ error: true })) }, [open, r, deal.id])
+  return <div className="rcpt2">
+    <button type="button" className="linkb" aria-expanded={open} onClick={() => setOpen(!open)}>🧾 אישור עסקה{deal.number ? ` מס׳ ${deal.number}` : ''} {open ? '▴' : '▾'}</button>
+    {open && (!r ? <p className="hint" aria-busy="true">טוען…</p> : r.error ? <p className="hint">לא הצלחנו לטעון את האישור</p> :
+      <div className="osum">
+        <div className="kv"><span>מספר עסקה</span><b dir="ltr">#{r.number}</b></div>
+        <div className="kv"><span>מה</span><b>{r.title}</b></div>
+        <div className="kv"><span>סכום ששולם</span><b>{nis(r.price)}</b></div>
+        <div className="kv"><span>תאריך התשלום</span><b>{new Date(r.paid_at).toLocaleDateString('he-IL')}</b></div>
+        <div className="kv"><span>הכישרון</span><b>{r.talent}</b></div>
+        <div className="kv"><span>הסקאוט/ית</span><b>{r.scout}</b></div>
+        {r.phone ? <div className="kv"><span>הטלפון של הכישרון</span><b><a href={`tel:${r.phone}`} dir="ltr">{r.phone.replace(/^\+972/, '0')}</a></b></div>
+          : !isTalent && <p className="hint" style={{ margin: '.3rem 0 0' }}>הכישרון בחר/ה לא להציג טלפון. ממשיכים לדבר כאן בצ׳אט.</p>}
+      </div>)}
+  </div>
 }
 
 function OfferSheet({ me, other, onSend, onClose }) {
@@ -202,7 +235,7 @@ function OfferSheet({ me, other, onSend, onClose }) {
         </label>}
         <label className="field"><span>מה כלול?</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור של שעה" /></label>
         <div className="row2">
-          <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
+          <label className="field"><span>מחיר (₪, לפחות 50)</span><input type="number" min={50} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
           <label className="field"><span>מועד (לא חובה)</span><input type="datetime-local" value={f.when} onChange={e => setF({ ...f, when: e.target.value })} /></label>
         </div>
         <div className="opay">

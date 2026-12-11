@@ -49,7 +49,10 @@ function authMsg(e) {
 
 function supabaseApi() {
   const sb = createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } })
-  const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data }
+  // server messages the app can say in Hebrew
+  const HE = [[/price_min/, 'המחיר המינימלי בטאלנט הוא ₪50'], [/not enough tokens/, 'אין מספיק טוקנים'], [/payment not confirmed/, 'הכישרון עוד לא אישר/ה את התשלום']]
+  const he = m => (HE.find(([r]) => r.test(m)) || [])[1] || m
+  const ok = ({ data, error }) => { if (error) throw new Error(he(error.message)); return data }
   return {
     async checkInvite(code) { return ok(await sb.rpc('check_invite', { p_code: code })) },
     async sendOtp(phone) { ok(await sb.auth.signInWithOtp({ phone })) },
@@ -177,10 +180,10 @@ function supabaseApi() {
 
     // ── catalog (talent's own)
     async myItems(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
-    async addItem(id, i) { ok(await sb.from('catalog_items').insert({ talent_id: id, title: i.title, price_nis: +i.price, unit: i.unit || null, kind: i.kind || 'service', photos: i.photos || [] })) },
+    async addItem(id, i) { ok(await sb.from('catalog_items').insert({ talent_id: id, title: i.title, price_nis: +i.price, unit: i.unit || null, description: i.description?.trim() || null, kind: i.kind || 'service', photos: i.photos || [] })) },
     async removeItem(itemId) { ok(await sb.from('catalog_items').delete().eq('id', itemId)) },
     async payment(id) { return ok(await sb.from('talent_payment').select('*').eq('talent_id', id).maybeSingle()) },
-    async savePayment(id, p) { ok(await sb.from('talent_payment').upsert({ talent_id: id, pay_link: p.pay_link || null, bit_phone: p.bit_phone || null, updated_at: new Date().toISOString() })) },
+    async savePayment(id, p) { ok(await sb.from('talent_payment').upsert({ talent_id: id, pay_link: p.pay_link || null, bit_phone: p.bit_phone || null, show_phone: !!p.show_phone, updated_at: new Date().toISOString() })) },
 
     // ── reels: likes and comments. Only the reel's talent can reply (checked on the server).
     async likePost(postId, on) {
@@ -214,7 +217,9 @@ function supabaseApi() {
       const dids = deals.map(d => d.id)
       const reviews = dids.length ? ok(await sb.from('reviews').select('deal_id').in('deal_id', dids)) : []
       const pay = ok(await sb.from('talent_payment').select('*').eq('talent_id', conv.talent_id).maybeSingle())
-      return { conv, messages, offers: byKey(offers, 'id'), deals: byKey(deals, 'offer_id'), reviewed: new Set(reviews.map(r => r.deal_id)), pay }
+      const iids = [...new Set(messages.filter(m => m.item_id).map(m => m.item_id))]
+      const items = iids.length ? byKey(ok(await sb.from('catalog_items').select('id, title, price_nis, unit, photos').in('id', iids)), 'id') : {}
+      return { conv, messages, items, offers: byKey(offers, 'id'), deals: byKey(deals, 'offer_id'), reviewed: new Set(reviews.map(r => r.deal_id)), pay }
     },
     async markRead(id) { ok(await sb.rpc('mark_read', { p_conv: id })) },
     async unreadTotal() { return ok(await sb.from('my_conversations').select('unread')).reduce((a, r) => a + (r.unread || 0), 0) },
@@ -232,6 +237,8 @@ function supabaseApi() {
       return () => sb.removeChannel(ch)
     },
     async sendText(conv, body) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, body })) },
+    async sendItem(conv, itemId) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'item', item_id: itemId })) },
+    async dealReceipt(dealId) { return ok(await sb.rpc('deal_receipt', { p_deal: dealId })) },
     async sendOffer(conv, o) { ok(await sb.from('offers').insert({ conversation_id: conv, title: o.title, price_nis: +o.price, item_id: o.item_id || null, scheduled_for: o.when || null, pay_link: o.pay_link || null, bit_phone: o.bit_phone || null })) },
     async acceptOffer(id) { ok(await sb.rpc('accept_offer', { p_offer: id })) },
     async closeOffer(id) { ok(await sb.rpc('close_offer', { p_offer: id })) },
@@ -451,7 +458,7 @@ function demoApi() {
 
     // ── catalog + payment (talent's own)
     async myItems() { return wait(db.myItems) },
-    async addItem(id, i) { db.myItems.push({ id: 'my' + Date.now(), title: i.title, price_nis: +i.price, unit: i.unit, kind: i.kind || 'service', photos: i.photos || [] }); return wait() },
+    async addItem(id, i) { if (+i.price < 50) throw new Error('המחיר המינימלי בטאלנט הוא ₪50'); db.myItems.push({ id: 'my' + Date.now(), title: i.title, price_nis: +i.price, unit: i.unit, description: i.description || null, kind: i.kind || 'service', photos: i.photos || [] }); return wait() },
     async removeItem(itemId) { db.myItems = db.myItems.filter(i => i.id !== itemId); return wait() },
     async payment() { return wait(db.myPay) },
     async savePayment(id, p) { db.myPay = { ...p }; return wait() },
@@ -473,7 +480,8 @@ function demoApi() {
     subscribeAll(cb) { inbox.push(cb); return () => { inbox = inbox.filter(f => f !== cb) } },
     async thread(id) {
       const c = db.convs.find(c => c.id === id); if (!c) return wait(null)
-      return wait({ conv: c, messages: [...c.messages], offers: { ...c.offers }, deals: { ...c.deals }, reviewed: new Set(c.reviewed),
+      const items = Object.fromEntries(db.talents.flatMap(t => t.items || []).concat(db.myItems).map(i => [i.id, i]))
+      return wait({ conv: c, messages: [...c.messages], items, offers: { ...c.offers }, deals: { ...c.deals }, reviewed: new Set(c.reviewed),
         pay: c.talent_id === 'me' ? db.myPay : { pay_link: 'https://example.com/pay', bit_phone: '050-1234567' } }, 120)
     },
     subscribe(id, cb) { (subs[id] ||= []).push(cb); return () => { subs[id] = subs[id].filter(f => f !== cb) } },
@@ -486,7 +494,16 @@ function demoApi() {
         offer(c, it.title, it.price_nis)
       })
     },
+    async sendItem(conv, itemId) { const c = get(conv); c.messages.push({ id: 'm' + Math.random(), sender_id: 'me', kind: 'item', item_id: itemId, created_at: now() }); emit(c); return wait() },
+    async dealReceipt(dealId) {
+      const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId); const o = c.offers[d.offer_id]
+      if (!d.talent_paid_at) throw new Error('הכישרון עוד לא אישר/ה את התשלום')
+      const mine = c.talent_id === 'me'
+      return wait({ number: d.number, title: o.title, price: d.price_nis, paid_at: d.talent_paid_at, talent: mine ? db.me?.display_name : c.talent_name, scout: mine ? c.scout_name : db.me?.display_name,
+        phone: mine ? (db.myPay?.show_phone ? '+972501234567' : null) : '+972501234567' }, 120)
+    },
     async sendOffer(conv, o) {
+      if (+o.price < 50) throw new Error('המחיר המינימלי בטאלנט הוא ₪50')
       const c = get(conv); const of = offer(c, o.title, +o.price, o.when, o)
       if (c.scout_id !== 'me') later(() => accept(c, of.id))       // simulated scout accepts
     },
@@ -520,7 +537,7 @@ function demoApi() {
   function offer(c, title, price, when, pay) { const o = { id: 'o' + Math.random().toString(36).slice(2, 8), title, price_nis: price, scheduled_for: when || null, status: 'sent', pay_link: pay?.pay_link || null, bit_phone: pay?.bit_phone || null }; c.offers[o.id] = o; say(c, c.talent_id, 'offer', null, o.id); return o }
   function accept(c, id) {
     const o = c.offers[id]; o.status = 'accepted'
-    c.deals[id] = { id: 'd' + id, offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }
+    c.deals[id] = { id: 'd' + id, number: 1000 + (db.dealNo = (db.dealNo || 0) + 1), offer_id: id, talent_id: c.talent_id, scout_id: c.scout_id, price_nis: o.price_nis }
     sys(c, 'ההצעה אושרה. נוצר אישור עסקה. התשלום בבטא נעשה מחוץ לאפליקציה.')
     if (c.scout_id !== 'me') later(() => { c.deals[id].scout_paid_at = now(); sys(c, '💳 הסקאוט/ית סימן/ה ששילם/ה') })
   }

@@ -8,6 +8,7 @@ import { getTheme, setTheme } from '../lib/theme.js'
 import { ScoutRank, TalentTokens } from '../components/Tokens.jsx'
 import { Art, Av, SOON, Sheet, Svg, catEmoji, cover, nis, useToast } from '../lib/ui.jsx'
 import MediaPicker from '../components/MediaPicker.jsx'
+import { TERMS } from '../lib/terms.js'
 import { loadPosts, timeLeft } from '../lib/posts.js'
 import { findPlace } from '../lib/places.js'
 import { WORK } from './Det.jsx'
@@ -230,18 +231,19 @@ function MyPosts({ me, onCreate }) {
 
 function Catalog({ me, items, reload, cat, openNow }) {
   const toast = useToast()
-  const [f, setF] = useState({ title: '', price: '', unit: '', photos: [] })
+  const [f, setF] = useState({ title: '', price: '', unit: '', description: '', photos: [] })
   const [open, setOpen] = useState(false)
   useEffect(() => { if (openNow) { setOpen(true); setTimeout(() => document.getElementById('my-cat')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100) } }, [openNow])
   const add = async e => {
     e.preventDefault()
     if (!f.photos.length) return toast('צריך תמונה לפריט')
-    try { await api.addItem(me.id, { ...f, photos: f.photos.map(m => m.path) }); setF({ title: '', price: '', unit: '', photos: [] }); setOpen(false); reload(); loadTalents(true) } catch (x) { toast(x.message) }
+    try { await api.addItem(me.id, { ...f, photos: f.photos.map(m => m.path) }); setF({ title: '', price: '', unit: '', description: '', photos: [] }); setOpen(false); reload(); loadTalents(true) } catch (x) { toast(x.message) }
   }
   const remove = async i => { try { await api.removeItem(i.id); reload(); loadTalents(true) } catch (x) { toast(x.message) } }
   return (
     <div className="box" id="my-cat">
-      <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2">{items.length} פריטים</span></div>
+      <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2">{items.length} פריטים</span>
+        <button type="button" className="addp" aria-label="הוספת פריט לקטלוג" aria-expanded={open} onClick={() => setOpen(true)}><Svg name="plus" /></button></div>
       <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).</p>
       {items.map(i => (
         <div key={i.id} className="fs">
@@ -255,13 +257,14 @@ function Catalog({ me, items, reload, cat, openNow }) {
           <MediaPicker id="ci-ph" value={f.photos} onChange={photos => setF(x => ({ ...x, photos }))} max={1} photosOnly label="תמונה של הפריט" hint="תמונה אחת, חובה" />
           <label className="field"><span>שם הפריט</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור פרטי" /></label>
           <div className="row2">
-            <label className="field"><span>מחיר (₪)</span><input type="number" min={0} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
+            <label className="field"><span>מחיר (₪, לפחות 50)</span><input type="number" min={50} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
             <label className="field"><span>על מה המחיר?</span>
               <select value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })}>
                 <option value="">בלי</option>{['לשיעור', 'לשעה', 'לאדם', 'למוצר', 'לסדנה', 'לאירוע', 'לביקור'].map(u => <option key={u}>{u}</option>)}
               </select>
             </label>
           </div>
+          <label className="field"><span>תיאור (לא חובה)</span><textarea rows={2} maxLength={400} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="מה כולל, כמה זמן, מה מביאים" /></label>
           <div className="srow"><button className="btn" disabled={!f.photos.length}>הוספה לקטלוג</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
         </form>
       ) : <button className="btn soft" style={{ width: '100%', marginTop: '.6rem' }} onClick={() => setOpen(true)}>＋ הוספת פריט</button>}
@@ -271,8 +274,8 @@ function Catalog({ me, items, reload, cat, openNow }) {
 
 function Payment({ me }) {
   const toast = useToast()
-  const [p, setP] = useState({ pay_link: '', bit_phone: '' })
-  useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '' })).catch(() => {}) }, [])
+  const [p, setP] = useState({ pay_link: '', bit_phone: '', show_phone: false })
+  useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '', show_phone: !!x.show_phone })).catch(() => {}) }, [])
   const save = async e => {
     e.preventDefault()
     if (p.pay_link && !/^https:\/\//i.test(p.pay_link)) return toast('הקישור צריך להתחיל ב־https://')
@@ -288,6 +291,8 @@ function Payment({ me }) {
       <label className="field"><span>או מספר נייד לביט</span>
         <input value={p.bit_phone} onChange={e => setP({ ...p, bit_phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="050-1234567" />
       </label>
+      <label className="check"><input type="checkbox" checked={p.show_phone} onChange={e => setP({ ...p, show_phone: e.target.checked })} />
+        <span>להציג את הטלפון שלי באישור העסקה, אחרי שאישרתי שקיבלתי את התשלום (לא חובה)</span></label>
       <button className="btn" style={{ width: '100%' }}>שמירת פרטי התשלום</button>
     </form>
   )
@@ -388,7 +393,7 @@ function TermsSheet({ onClose }) {
       <div className="grab" aria-hidden="true" />
       <div className="shead"><div className="tx"><b id="tr-t">תנאי הבטא ופרטיות</b></div><button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
       <div className="sbody">
-        <p>הבטא סגורה וניסיונית. התשלום עובר ישירות לכישרון, וטאלנט לא מחזיקה את הכסף. ביקורת אפשר לכתוב רק אחרי שהסקאוט אישר/ה קבלה. מספר הטלפון שנרשמתם איתו לא מוצג לאף אחד, וכישרונות מופיעים לפי יישוב בלבד.</p>
+        <div className="terms">{TERMS.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}</div>
         <p>שאלות, תקלות או בקשה למחיקת מידע: כתבו לנו בקבוצת הבטא.</p>
       </div>
     </Sheet>

@@ -4,6 +4,7 @@ import { api, toE164, DEMO } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { Art, Svg } from '../lib/ui.jsx'
 import { findPlace } from '../lib/places.js'
+import { TERMS } from '../lib/terms.js'
 
 // Landing + sign-up, in the prototype's gate screens.
 // Sign-up:  invite code → phone → choose a 6-digit code (twice) → terms → details
@@ -16,16 +17,6 @@ const recall = () => { try { return localStorage.getItem(KEY) || '' } catch { re
 const PROG = { code: 15, phone: 30, pin: 45, pin2: 60, otp: 45, terms: 80, profile: 100 }
 // Codes anyone would guess first
 const weak = v => /^(\d)\1{5}$/.test(v) || '0123456789012'.includes(v) || '9876543210987'.includes(v) || /^(\d\d)\1\1$/.test(v) || /^(\d{3})\1$/.test(v)
-
-const TERMS = [
-  ['בטא סגורה', 'האפליקציה בשלב ניסיון. ייתכנו תקלות ושינויים, ונשמח לשמוע מכם על כל דבר.'],
-  ['תשלום ישיר לכישרון', 'בבטא משלמים לכישרון ישירות, בקישור תשלום או בביט. טאלנט לא מעבירה ולא מחזיקה את הכסף. תשלום באפליקציה יגיע בהמשך.'],
-  ['אישורים בצ׳אט', 'כל עסקה נסגרת בכרטיס הצעה בצ׳אט: שילמתי, קיבלתי את התשלום, אישור ביצוע ואישור קבלה.'],
-  ['ביקורות אמיתיות', 'ביקורת אפשר לכתוב רק אחרי שהסקאוט אישר/ה שקיבל/ה את השירות.'],
-  ['פרטיות', 'מספר הטלפון שנרשמתם איתו לא מוצג לאף אחד. כישרונות מופיעים לפי יישוב, בלי כתובת מדויקת.'],
-  ['דיווחים', 'אפשר לדווח על כישרון או על שיחה. צוות הבטא בודק כל דיווח.'],
-  ['מחיקת חשבון', 'אפשר למחוק את החשבון בכל רגע, מהפרופיל.']
-]
 
 const FC = [['crafts', 'עבודות יד ויצירה'], ['lessons', 'שיעורים פרטיים'], ['sport', 'אימון בטבע'], ['activity', 'הפעלות לילדים']]
 

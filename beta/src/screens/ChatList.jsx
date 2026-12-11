@@ -53,7 +53,7 @@ export default function ChatList() {
                   <div className="tx">
                     <div className="top"><b>{other}{c.last_kind === 'offer' && <span className="dealp">הצעה</span>}</b><time className={c.unread ? 'new' : undefined}>{when(c.last_at)}</time></div>
                     <div className="about">{iAmTalent ? 'סקאוט/ית' : 'כישרון'}</div>
-                    <div className="last"><span>{c.last_kind === 'offer' ? '📄 הצעת מחיר' : c.last_kind === 'system' ? c.last_body : c.last_body || 'שיחה חדשה'}</span>{c.unread > 0 && <i className="un" aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</i>}</div>
+                    <div className="last"><span>{c.last_kind === 'offer' ? '📄 הצעת מחיר' : c.last_kind === 'item' ? '🛍️ פנייה על פריט מהקטלוג' : c.last_kind === 'system' ? c.last_body : c.last_body || 'שיחה חדשה'}</span>{c.unread > 0 && <i className="un" aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</i>}</div>
                   </div>
                 </button>
               )

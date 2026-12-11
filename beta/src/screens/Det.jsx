@@ -25,6 +25,7 @@ export default function Det({ onNeedJoin }) {
   const [layer, setLayer] = useState(null) // 'reels' | 'story'
   const [badReview, setBadReview] = useState(null) // a review the talent reports
   const [seen, setSeen] = useState(seenStories)
+  const [item, setItem] = useState(null) // a catalog item opened from the shop
   const [badges, setBadges] = useState({}) // scout ranking badge of each reviewer
   const loc = useLocation()
   const { list: posts } = usePosts()
@@ -50,7 +51,9 @@ export default function Det({ onNeedJoin }) {
     if (!me?.role) return onNeedJoin('כדי לשלוח הודעה לכישרון, נרשמים עם קוד הזמנה')
     try {
       const conv = await api.openConversation(id)
-      nav(`/chat/${conv}`, { state: item ? { draft: `היי, אשמח לשמוע על „${item.title}”` } : undefined })
+      // asking about a catalog item: its card goes first in the chat, then the scout writes
+      if (item) await api.sendItem(conv, item.id)
+      nav(`/chat/${conv}`, { state: item ? { draft: 'היי, אשמח לשמוע עוד על הפריט' } : undefined })
     } catch (x) { toast(x.message) }
   }
   const mark = kind => async () => {
@@ -115,10 +118,10 @@ export default function Det({ onNeedJoin }) {
 
           {t.items?.length > 0 && <div id="d-shop">
             <h3>קטלוג</h3>
-            <p className="hint">{own ? 'כך סקאוטים רואים את הקטלוג שלכם.' : 'לחצו על פריט כדי לשלוח הודעה עליו.'}</p>
+            <p className="hint">{own ? 'כך סקאוטים רואים את הקטלוג שלכם.' : 'לחצו על פריט לפרטים ולשליחת הודעה עליו.'}</p>
             <div className="shop">
               {t.items.map(i => (
-                <button key={i.id} type="button" className="si" aria-label={`${i.title}, ${nis(i.price_nis)}${i.unit ? ' ' + i.unit : ''}`} onClick={() => !own && contact(i)}>
+                <button key={i.id} type="button" className="si" aria-label={`${i.title}, ${nis(i.price_nis)}${i.unit ? ' ' + i.unit : ''}`} onClick={() => setItem(i)}>
                   <div className="e">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={t.category_id} />}</div>
                   <b>{i.title}</b>
                   <span>{nis(i.price_nis)}{i.unit ? <small style={{ fontWeight: 400, color: 'var(--muted)' }}> {i.unit}</small> : null}</span>
@@ -148,6 +151,18 @@ export default function Det({ onNeedJoin }) {
           <button className="btn" id="d-msg" disabled={own} onClick={() => contact()}>{own ? 'זה הכישרון שלכם' : 'שלחו הודעה'}</button>
         </div>
       </>}
+      {item && <Sheet onClose={() => setItem(null)} labelledBy="it-t">
+        <div className="grab" aria-hidden="true" />
+        <div className="sbody itemv">
+          <div className="ith">{item.photos?.[0] ? <Art src={api.mediaUrl(item.photos[0])} /> : <Art cat={t.category_id} />}</div>
+          <h2 id="it-t">{item.title}</h2>
+          <p className="itp">{nis(item.price_nis)}{item.unit ? <small> {item.unit}</small> : null}</p>
+          {item.description && <p style={{ whiteSpace: 'pre-line' }}>{item.description}</p>}
+          <p className="hint">מאת {t.display_name} · {catName(t.category_id)}</p>
+          <button className="btn big" style={{ width: '100%' }} disabled={own} onClick={() => { const i = item; setItem(null); contact(i) }}>
+            {own ? 'זה פריט מהקטלוג שלכם' : 'שליחת הודעה על הפריט'}</button>
+        </div>
+      </Sheet>}
       {reporting && <ReportSheet what={`הכישרון ${t.display_name}`} onPick={report} onClose={() => setReporting(false)} />}
       {badReview && <ReportSheet what="ביקורת" reasons={REVIEW_REASONS} note="צוות טאלנט בודק כל דיווח. אם הביקורת לא עומדת בכללים, היא תוסר." onPick={reportReview} onClose={() => setBadReview(null)} />}
       {layer === 'reels' && t && <TalentReels t={t} onNeedJoin={onNeedJoin} onClose={() => setLayer(null)} />}
