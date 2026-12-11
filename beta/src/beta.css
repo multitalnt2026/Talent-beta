@@ -222,12 +222,6 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .map .rd.minor{stroke:var(--road);stroke-width:1.8;opacity:.95}
 .map .region{fill:var(--muted);opacity:.55;font-family:Rubik,sans-serif;font-weight:500;letter-spacing:.08em;pointer-events:none}
 .map .sea.sm{opacity:.75;pointer-events:none}
-/* discover: the four openers float as bubbles on the side, above the bottom bar (the map most visible) */
-#app[data-view="home"] .fab{top:auto;right:14px;width:48px;height:48px;min-height:48px}
-#app[data-view="home"] #f-map{bottom:calc(108px + env(safe-area-inset-bottom,0px));background:var(--brand);color:var(--on-brand);border-color:transparent;width:56px;height:56px;min-height:56px;right:10px}
-#app[data-view="home"] #f-fav{bottom:calc(174px + env(safe-area-inset-bottom,0px))}
-#app[data-view="home"] #f-bot{bottom:calc(232px + env(safe-area-inset-bottom,0px))}
-#app[data-view="home"] #f-search{bottom:calc(290px + env(safe-area-inset-bottom,0px))}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--green:#21503a}}
 :root[data-theme="dark"]{--green:#21503a}
 
