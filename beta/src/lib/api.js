@@ -34,6 +34,9 @@ export function toE164(raw) {
   return null
 }
 
+// a random secret that stays on this phone (only its hash goes to the server)
+function resetToken() { const b = new Uint8Array(24); crypto.getRandomValues(b); return Array.from(b, x => x.toString(16).padStart(2, '0')).join('') }
+
 // ───────────── Supabase backend ─────────────
 // Supabase sign-in errors, in Hebrew
 function authMsg(e) {
@@ -55,7 +58,10 @@ function supabaseApi() {
     [/approved users write/, 'החשבון שלכם ממתין לאישור צוות הבטא. אחרי האישור אפשר לשמור, לעשות לייק ולכתוב לכישרונות.'],
     [/three interests/, 'בחרו לפחות 3 תחומי עניין'], [/under 18/, 'טאלנט פתוחה מגיל 18'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
     [/declaration needed/, 'צריך לאשר את ההצהרה'], [/deal cancelled/, 'העסקה בוטלה'], [/cannot cancel/, 'אי אפשר לבטל עסקה שכבר בוצעה או בוטלה'], [/not your deal/, 'זו לא עסקה שלכם'],
-    [/invalid invite/, 'הקוד לא תקף או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?']]
+    [/invalid invite/, 'הקוד לא תקף או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?'],
+    [/too many requests/, 'כבר נשלחו כמה בקשות למספר הזה היום. נסו שוב מחר, או פנו לצוות הבטא.'], [/reset not approved/, 'הבקשה עוד לא אושרה, או שפג תוקפה. אפשר לשלוח בקשה חדשה.'],
+    [/weak password/, 'סיסמה חזקה: לפחות 8 תווים, עם אותיות וגם ספרות, ובלי מספר הטלפון.'], [/bad phone/, 'מספר נייד ישראלי, למשל 050-1234567'],
+    [/number not registered/, 'המספר הזה לא רשום בטאלנט. אפשר רק לדחות את הבקשה.'], [/reset not pending/, 'הבקשה הזאת כבר טופלה']]
   const he = m => (HE.find(([r]) => r.test(m)) || [])[1] || m
   const ok = ({ data, error }) => { if (error) throw new Error(he(error.message)); return data }
   return {
@@ -104,6 +110,10 @@ function supabaseApi() {
     },
     async cancelQuote(deal) { return ok(await sb.rpc('cancel_quote', { p_deal: deal })) },
     async cancelDeal(deal) { return ok(await sb.rpc('cancel_deal', { p_deal: deal })) },
+    // forgot password (no SMS): ask → an admin approves → this phone (it holds the token) sets a new password
+    async requestReset(phone) { const token = resetToken(); const id = ok(await sb.rpc('request_password_reset', { p_phone: phone, p_token: token })); return { id, token } },
+    async resetStatus(id, token) { return ok(await sb.rpc('reset_status', { p_id: id, p_token: token })) },
+    async completeReset(id, token, password) { ok(await sb.rpc('complete_password_reset', { p_id: id, p_token: token, p_password: password })) },
     // admins switch between the scout view and the talent view
     async switchView(role) { return ok(await sb.rpc('switch_view', { p_role: role })) },
     async saveProfile(id, f) {
@@ -173,6 +183,8 @@ function supabaseApi() {
     async adminStats() { return ok(await sb.rpc('admin_stats')) },
     async adminLog() { return ok(await sb.from('admin_actions').select('*, profiles(display_name)').order('at', { ascending: false }).limit(200)).map(a => ({ ...a, admin_name: a.profiles?.display_name })) },
     async adminPeople(access = 'pending') { return ok(await sb.rpc('admin_people', { p_access: access })) },
+    async adminResets() { return ok(await sb.rpc('admin_resets')) },
+    async adminDecideReset(id, approve, note) { ok(await sb.rpc('admin_decide_reset', { p_id: id, p_approve: !!approve, p_note: note || null })) },
     async adminSetAccess(id, access, note) { ok(await sb.rpc('admin_set_access', { p_user: id, p_access: access, p_note: note || null })) },
     async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
@@ -354,6 +366,7 @@ function demoApi() {
     pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
     people: [{ id: 'u21', display_name: 'שירה אברהם', settlement: 'מושב נהלל', role: 'scout', access: 'pending', age_range: '25–34', interests: ['crafts', 'beauty', 'activity'], created_at: '2026-12-10T09:00:00Z' },
       { id: 'u22', display_name: 'דניאל פרץ', settlement: 'קריית טבעון', role: 'scout', access: 'pending', age_range: '35–44', interests: ['sport', 'lessons', 'activity'], created_at: '2026-12-11T07:30:00Z' }],
+    resets: [{ id: 'rs1', token: '-', phone: '+972524445566', user_id: 'u5', display_name: 'נועה לוי', role: 'talent', access: 'approved', status: 'pending', created_at: '2026-12-11T08:10:00Z' }],
     me: null, phone: null, likes: new Set(), saves: new Set(),
     // sample reels and stories (no file: the app draws the category art instead)
     posts: [
@@ -425,6 +438,17 @@ function demoApi() {
     async saveScoutDetails(f) { Object.assign(db.me, { age: f.age ? +f.age : null, interests: f.interests || [] }); persist(); return wait() },
     async setAvatar(id, file) { db.me.avatar_url = globalThis.URL.createObjectURL(file); persist(); return wait() },
     // demo only: the admin approves the pending scout
+    async requestReset(phone) {
+      const r = { id: 'rs' + Date.now(), token: resetToken(), phone, status: 'pending', created_at: new Date().toISOString(), display_name: pins()[phone] ? 'אתם (דמו)' : null }
+      db.resets.push(r); return wait({ id: r.id, token: r.token })
+    },
+    async resetStatus(id, token) { const r = db.resets.find(r => r.id === id && r.token === token); return wait(r ? r.status : 'unknown') },
+    async demoApproveReset(id) { const r = db.resets.find(r => r.id === id); if (r) r.status = 'approved'; return wait() },
+    async completeReset(id, token, password) {
+      const r = db.resets.find(r => r.id === id && r.token === token)
+      if (!r || r.status !== 'approved') throw new Error('הבקשה עוד לא אושרה, או שפג תוקפה. אפשר לשלוח בקשה חדשה.')
+      const p = pins(); p[r.phone] = password; pins(p); r.status = 'used'; return wait()
+    },
     async demoApprove() { if (db.me) { db.me.access = 'approved'; persist(); fire() } return wait() },
     async cancelQuote(dealId) {
       const c = byDeal(dealId); const d = Object.values(c.deals).find(d => d.id === dealId); const o = c.offers[d.offer_id]
@@ -442,6 +466,13 @@ function demoApi() {
       return q
     },
     async adminPeople(access = 'pending') { return wait(db.people.filter(p => !access || p.access === access)) },
+    async adminResets() { return wait(db.resets.filter(r => ['pending', 'approved'].includes(r.status)).map(r => ({ ...r, phone: String(r.phone).replace(/\D/g, ''), asks_24h: 1 }))) },
+    async adminDecideReset(id, approve, note) {
+      const r = db.resets.find(r => r.id === id); if (!r || r.status !== 'pending') throw new Error('הבקשה הזאת כבר טופלה')
+      if (approve && !r.user_id && !r.display_name) throw new Error('המספר הזה לא רשום בטאלנט. אפשר רק לדחות את הבקשה.')
+      r.status = approve ? 'approved' : 'rejected'
+      db.log.unshift({ id: Date.now(), action: approve ? 'reset_approved' : 'reset_rejected', target_type: 'user', target_id: r.user_id || null, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    },
     async adminSetAccess(id, access, note) {
       const p = db.people.find(p => p.id === id); if (p) p.access = access
       db.log.unshift({ id: Date.now(), action: 'user_' + access, target_type: 'user', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()

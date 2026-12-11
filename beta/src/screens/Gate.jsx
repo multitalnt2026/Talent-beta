@@ -14,15 +14,19 @@ import { TERMS } from '../lib/terms.js'
 //           → terms + declaration → name, photo, settlement, one sentence → enters right away; the talent waits for approval
 // Log in: phone → password. Older accounts keep their 6-digit code (not forced to change).
 // Accounts made before codes existed (SMS) sign in once by SMS and then choose a password ('setpin').
-const KEY = 'talent-invite', KIND = 'talent-kind'
+// Forgot password (round 6, no SMS): ask → the beta team calls and approves in the admin site → only this phone
+// (it keeps the request's secret token) chooses a new password, then signs in with it.
+const KEY = 'talent-invite', KIND = 'talent-kind', RESET = 'talent-reset'
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch { /* ignore */ } }
 const recall = k => { try { return localStorage.getItem(k) || '' } catch { return '' } }
+const savedReset = () => { try { return JSON.parse(recall(RESET)) || null } catch { return null } }
 // a strong password: 8+ characters, letters and digits
 export const strong = v => v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)
 const ORDER = {
   scout: ['land', 'phone', 'pass', 'pass2', 'terms', 'sprofile'],
   talent: ['land', 'code', 'emp', 'phone', 'pass', 'pass2', 'terms', 'tprofile'],
   login: ['land', 'phone', 'pass'],
+  reset: ['land', 'rreq', 'rwait', 'pass', 'pass2'],
   sms: ['land', 'phone', 'otp']
 }
 
@@ -35,12 +39,14 @@ export default function Gate({ onPeek }) {
   const half = !!me && !me.role // signed in, profile not finished
   const noPin = !!me?.role && !me.pin_set // signed up before codes: choose a password now
   const [kind, setKind] = useState(() => recall(KIND) || null) // scout | talent
-  const [mode, setMode] = useState(noPin ? 'setpin' : 'signup')
-  const [step, setStep] = useState(() => noPin ? 'pass' : half ? (recall(KIND) === 'scout' ? 'terms' : recall(KIND) === 'talent' ? 'code' : 'land') : 'land')
+  const [reset, setReset] = useState(() => me ? null : savedReset()) // { id, token, phone } of a waiting request
+  const [rst, setRst] = useState('') // its status
+  const [mode, setMode] = useState(noPin ? 'setpin' : reset ? 'reset' : 'signup')
+  const [step, setStep] = useState(() => noPin ? 'pass' : reset ? 'rwait' : half ? (recall(KIND) === 'scout' ? 'terms' : recall(KIND) === 'talent' ? 'code' : 'land') : 'land')
   const [code, setCode] = useState(recall(KEY))
   const [role, setRole] = useState(null) // what the code makes: talent | scout | admin
   const [emp, setEmp] = useState(null)
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState(() => (!me && savedReset()?.local) || '')
   const [otp, setOtp] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
@@ -71,6 +77,8 @@ export default function Gate({ onPeek }) {
   const back = () => {
     if (noPin) return step === 'pass2' ? (setPin2(''), setStep('pass')) : step === 'totp' ? (setPin2(''), setStep('pass2')) : api.signOut().then(() => { setMode('signup'); setStep('land') })
     if (step === 'land') return onPeek()
+    if (step === 'rreq') { setMode('login'); return setStep('phone') }
+    if (step === 'rwait') { setMode('signup'); return setStep('land') }
     if (step === 'nope') return setStep('emp')
     if (step === 'pass2') { setPin2(''); return setStep('pass') }
     if (step === 'otp') return setStep('phone')
@@ -122,6 +130,12 @@ export default function Gate({ onPeek }) {
   })
   const confirmPin = run(async () => {
     if (pin2 !== pin) { setPin2(''); throw new Error('הסיסמאות לא זהות. הקלידו שוב את הסיסמה שבחרתם.') }
+    if (mode === 'reset') {
+      await api.completeReset(reset.id, reset.token, pin)
+      store(RESET, null); setReset(null)
+      await api.signInPhone(reset.phone, pin)
+      await afterSignIn(); return
+    }
     if (noPin) {
       // accounts with an authenticator app (admins): Supabase asks for its code before a new password can be saved
       const st = await api.mfaStatus()
@@ -131,6 +145,19 @@ export default function Gate({ onPeek }) {
     await api.signUpPhone(toE164(phone), pin)
     await refresh(); setStep('terms')
   })
+  // forgot password
+  const askReset = run(async () => {
+    const e164 = toE164(phone)
+    if (!e164) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
+    const r = { ...(await api.requestReset(e164)), phone: e164, local: phone }
+    store(RESET, JSON.stringify(r)); setReset(r); setRst('pending'); setStep('rwait')
+  })
+  const checkReset = run(async () => {
+    const st = await api.resetStatus(reset.id, reset.token); setRst(st)
+    if (st === 'approved') { setPin(''); setPin2(''); setStep('pass') }
+  })
+  const dropReset = () => { store(RESET, null); setReset(null); setRst(''); setStep('rreq') }
+  useEffect(() => { if (step === 'rwait' && reset) checkReset() }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
   const submitTotp = run(async (val = totp) => {
     try { await api.mfaVerify(factor, val) } catch (x) { setTotp(''); throw x }
     await api.setPin(pin); await refresh(); nav('/')
@@ -210,6 +237,7 @@ export default function Gate({ onPeek }) {
             <div className="gfoot" style={{ paddingTop: '.4rem' }}>
               {!half && <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setPhone(''); setPin(''); setStep('phone') }}>כבר יש לי חשבון</button>}
               {half && <button className="btn ghost big" onClick={() => api.signOut()}>התנתקות</button>}
+              {!half && reset && <button className="linkb" id="l-reset" style={{ minHeight: 44 }} onClick={() => { setMode('reset'); setStep('rwait') }}>בקשת איפוס הסיסמה שלכם ›</button>}
               <button className="linkb" id="l-guest" style={{ minHeight: 44 }} onClick={onPeek}>להציץ בלי הרשמה ›</button>
             </div>
           </div>
@@ -277,6 +305,49 @@ export default function Gate({ onPeek }) {
         </section>
       )}
 
+      {step === 'rreq' && (
+        <section className="gs on" id="g-rreq" aria-labelledby="grr-h">
+          <Top prog={false} />
+          <h1 id="grr-h">שכחתם את הסיסמה?</h1>
+          <p className="lede">שלחו בקשה לצוות הבטא. נתקשר אליכם למספר הזה כדי לוודא שזה אתם, ואחרי האישור תקבעו סיסמה חדשה, רק מהטלפון הזה.</p>
+          <form onSubmit={askReset} noValidate style={{ display: 'contents' }}>
+            <div className="field"><span>טלפון נייד</span>
+              <div className="phone"><span className="cc">🇮🇱 ‎+972</span>
+                <input id="grr-n" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="050-123-4567" aria-label="מספר טלפון" value={phone} onChange={e => setPhone(e.target.value)} />
+              </div>
+            </div>
+            <Err />
+            <div className="gfoot"><button className="btn big" disabled={busy || !phone.trim()}>שליחת בקשה</button></div>
+          </form>
+        </section>
+      )}
+
+      {step === 'rwait' && reset && (
+        <section className="gs on" id="g-rwait" aria-labelledby="grw-h">
+          <Top prog={false} />
+          {['rejected', 'expired', 'unknown', 'used'].includes(rst) ? <>
+            <h1 id="grw-h">{rst === 'rejected' ? 'הבקשה לא אושרה' : rst === 'used' ? 'הסיסמה כבר הוחלפה' : 'פג תוקף הבקשה'}</h1>
+            <p className="lede">{rst === 'rejected' ? 'צוות הבטא לא אישר את האיפוס. אם זו טעות, אפשר לשלוח בקשה חדשה או לפנות לצוות.'
+              : rst === 'used' ? 'כבר קבעתם סיסמה חדשה עם הבקשה הזאת. היכנסו איתה.' : 'אישור נשמר 24 שעות, ובקשה ממתינה 7 ימים. אפשר לשלוח בקשה חדשה.'}</p>
+            <Err />
+            <div className="gfoot">
+              {rst === 'used' ? <button className="btn big" onClick={() => { store(RESET, null); setReset(null); setMode('login'); setPin(''); setStep('pass') }}>לכניסה</button>
+                : <button className="btn big" onClick={dropReset}>בקשה חדשה</button>}
+            </div>
+          </> : <>
+            <h1 id="grw-h">הבקשה נשלחה</h1>
+            <p className="lede">צוות הבטא יתקשר אליכם ל־<span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{reset.local || reset.phone}</span> כדי לוודא שזה אתם. אחרי האישור, חזרו למסך הזה מהטלפון הזה ובחרו סיסמה חדשה.</p>
+            <p className="note">אם המספר לא רשום בטאלנט, לא תתקבל שיחה.</p>
+            <Err />
+            {DEMO && <button className="linkb" id="grw-demo" onClick={run(async () => { await api.demoApproveReset(reset.id); await checkReset() })}>בדמו: לאשר את הבקשה</button>}
+            <div className="gfoot">
+              <button className="btn big" id="grw-check" disabled={busy} onClick={checkReset}>בדיקה אם אושר</button>
+              <button className="btn ghost big" onClick={() => { store(RESET, null); setReset(null); setMode('login'); setStep('phone') }}>ביטול הבקשה</button>
+            </div>
+          </>}
+        </section>
+      )}
+
       {step === 'otp' && (
         <section className="gs on" id="g-otp" aria-labelledby="go-h">
           <Top prog={false} />
@@ -299,13 +370,14 @@ export default function Gate({ onPeek }) {
             <form onSubmit={submitLogin} noValidate style={{ display: 'contents' }}>
               <Pass value={pin} onChange={setPin} label="סיסמה" auto="current-password" />
               <Err />
-              <div className="demo"><span>שכחתם?</span><span>פנו לצוות הבטא, ונאפס לכם.</span></div>
+              <div className="demo"><span>שכחתם?</span><button type="button" className="linkb" id="g-forgot" onClick={() => { setMode('reset'); setStep(reset ? 'rwait' : 'rreq') }}>שכחתי סיסמה</button></div>
               {DEMO && <p className="note">בדמו: נרשמים עם כל סיסמה חזקה, ונכנסים איתה.</p>}
               <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6}>כניסה</button></div>
             </form>
           </> : <>
             <h1 id="gpin-h">בחרו סיסמה</h1>
-            <p className="lede">{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וסיסמה שתבחרו. ' : ''}יחד עם מספר הטלפון, זו הכניסה שלכם לטאלנט.</p>
+            <p className="lede">{mode === 'reset' ? 'הבקשה אושרה. בחרו סיסמה חדשה: אחרי השמירה תיכנסו מיד, וכל מכשיר אחר שמחובר לחשבון יתנתק.'
+              : <>{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וסיסמה שתבחרו. ' : ''}יחד עם מספר הטלפון, זו הכניסה שלכם לטאלנט.</>}</p>
             <form onSubmit={choosePin} noValidate style={{ display: 'contents' }}>
               <Pass value={pin} onChange={setPin} label="סיסמה חדשה" auto="new-password" />
               <ul className="rules" aria-label="דרישות הסיסמה">

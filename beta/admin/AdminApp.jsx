@@ -9,7 +9,8 @@ const ACTION = {
   talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
   report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי', review_removed: 'הסיר/ה ביקורת',
   admin_signed_in: 'נכנס/ה לממשק הניהול',
-  user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה'
+  user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה',
+  reset_approved: 'אישר/ה איפוס סיסמה', reset_rejected: 'דחה/תה איפוס סיסמה'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const url = p => p ? api.mediaUrl(p) : null
@@ -178,18 +179,19 @@ function Shell({ me, onSignOut }) {
   const [stats, setStats] = useState(null)
   const [log, setLog] = useState(null)
   const [people, setPeople] = useState(null) // scouts waiting for entry approval
+  const [resets, setResets] = useState(null) // forgot-password requests
   const [open, setOpen] = useState(null) // talent id in the drawer
   const [msg, toast] = useToast()
   const load = useCallback(() => Promise.all([
-    api.adminTalents().then(setTalents), api.adminReports().then(setReports), api.adminStats().then(setStats), api.adminLog().then(setLog), api.adminPeople('pending').then(setPeople)
+    api.adminTalents().then(setTalents), api.adminReports().then(setReports), api.adminStats().then(setStats), api.adminLog().then(setLog), api.adminPeople('pending').then(setPeople), api.adminResets().then(setResets)
   ]).catch(e => toast(e.message)), [toast])
   useEffect(() => { load() }, [load])
   useEffect(() => { location.hash = tab }, [tab])
   const pending = (talents || []).filter(t => t.status === 'pending')
   const openReports = (reports || []).filter(r => r.status === 'open')
   const act = async (fn, done) => { try { await fn(); toast(done); await load() } catch (x) { toast(x.message) } }
-  const ctx = { me, talents, reports, stats, log, people, act, toast, openTalent: setOpen }
-  const badge = k => k === 'pending' ? pending.length + (people || []).length : k === 'reports' ? openReports.length : 0
+  const ctx = { me, talents, reports, stats, log, people, resets, act, toast, openTalent: setOpen }
+  const badge = k => k === 'pending' ? pending.length + (people || []).length + (resets || []).filter(r => r.status === 'pending').length : k === 'reports' ? openReports.length : 0
   const go = k => { setTab(k); scrollTo(0, 0) }
 
   return <>
@@ -234,8 +236,41 @@ function Shell({ me, onSignOut }) {
   </>
 }
 
-function Pending({ list, loading, act, openTalent, people }) {
+const telIL = d => { const s = String(d || '').replace(/\D/g, ''); return /^9725\d{8}$/.test(s) ? `0${s.slice(3, 5)}-${s.slice(5)}` : s }
+const ROLE_HE = { scout: 'סקאוט', talent: 'כישרון', admin: 'מנהל/ת' }
+
+function Resets({ resets, act }) {
+  if (!resets?.length) return null
   return <>
+    <div className="ph"><div><h2>בקשות לאיפוס סיסמה</h2><p>לפני אישור, התקשרו למספר וודאו שזה באמת בעל/ת החשבון. אחרי האישור, רק הטלפון ששלח את הבקשה יכול לקבוע סיסמה חדשה, תוך 24 שעות.</p></div></div>
+    <div className="grid" id="resets">
+      {resets.map(r => (
+        <article key={r.id} className="card tc" data-reset={r.id}>
+          <div className="top">
+            <Av name={r.display_name || '?'} seed={r.user_id || r.id} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <b>{r.display_name || 'מספר לא רשום'}</b>
+              <small>{[r.role && ROLE_HE[r.role], r.access === 'pending' && 'ממתין/ה לכניסה', `ביקש/ה ${when(r.created_at)}`].filter(Boolean).join(' · ')}</small>
+            </div>
+            {r.status === 'approved' && <span className="pill">✓ אושר, מחכה לסיסמה</span>}
+          </div>
+          <div><a href={`tel:+${String(r.phone).replace(/\D/g, '')}`} dir="ltr" style={{ fontWeight: 700, color: 'var(--brand-t, var(--brand))', textDecoration: 'none' }}>📞 {telIL(r.phone)}</a>
+            {r.asks_24h > 1 && <span className="warn" style={{ display: 'block' }}>⚠️ {r.asks_24h} בקשות למספר הזה ביממה האחרונה</span>}</div>
+          {!r.user_id && !r.display_name && <p className="warn">המספר לא רשום בטאלנט. אפשר רק לדחות.</p>}
+          {r.status === 'pending' && <div className="row">
+            {(r.user_id || r.display_name) && <button className="btn brand" onClick={() => confirm(`אישרתם בשיחה שזה באמת ${r.display_name}? אחרי האישור הטלפון שביקש יוכל לקבוע סיסמה חדשה.`) && act(() => api.adminDecideReset(r.id, true, 'אומת בשיחה'), 'האיפוס אושר')}>אומת בשיחה, לאשר</button>}
+            <button className="btn ghost" onClick={() => confirm('לדחות את בקשת האיפוס?') && act(() => api.adminDecideReset(r.id, false), 'הבקשה נדחתה')}>דחייה</button>
+          </div>}
+        </article>
+      ))}
+    </div>
+    <div style={{ height: '1.5rem' }} />
+  </>
+}
+
+function Pending({ list, loading, act, openTalent, people, resets }) {
+  return <>
+    <Resets resets={resets} act={act} />
     <div className="ph"><div><h2>סקאוטים שממתינים לכניסה</h2><p>נרשמו בלי קוד הזמנה. עד האישור הם רק מציצים: בלי לייקים, מועדפים או צ׳אט (נאכף בשרת).</p></div></div>
     {!people && <p className="empty" aria-busy="true">טוען…</p>}
     {people && !people.length && <p className="empty">אין סקאוטים שממתינים. 🎉</p>}
@@ -367,7 +402,7 @@ function Log({ log, talents }) {
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
       <div className="tbl-wrap"><table className="cards log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.action?.startsWith('reset_') ? 'משתמש/ת' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>

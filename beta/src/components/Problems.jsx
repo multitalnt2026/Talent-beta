@@ -26,9 +26,9 @@ export class ErrorBoundary extends Component {
 export function ConfigProblem({ msg }) {
   return (
     <Shell>
-      <h1>צריך לתקן הגדרה ב־Netlify</h1>
+      <h1>צריך לתקן את הגדרות Supabase</h1>
       <p>{msg}</p>
-      <p className="lede">ב־Netlify: Site configuration ← Environment variables. אחרי התיקון: Deploys ← Trigger deploy.</p>
+      <p className="lede">ההגדרות נמצאות בקובץ הפרסום ל־GitHub Pages (‎.github/workflows‎), במשתנים VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY. אחרי התיקון, כל דחיפה מפרסמת מחדש.</p>
     </Shell>
   )
 }
