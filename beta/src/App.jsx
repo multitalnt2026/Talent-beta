@@ -16,6 +16,7 @@ import MapSheet from './screens/MapSheet.jsx'
 import CreateSheet from './screens/Create.jsx'
 import { PLACE_NAMES } from './lib/places.js'
 import { Calendar, Deals, Reviews } from './screens/MyLists.jsx'
+import { splashReady } from './lib/splash.js'
 
 const PEEK = 'talent-peek'
 const peeking = () => { try { return sessionStorage.getItem(PEEK) === '1' } catch { return false } }
@@ -58,16 +59,22 @@ export default function App() {
   }, [me?.role, me?.id])
   useEffect(() => { if (me?.role) api.unreadTotal().then(setUnread).catch(() => {}) }, [loc.pathname, me?.role])
 
+  // not signed up yet, or signed up by SMS before codes existed and must choose a code
+  const needsProfile = (!!me && !me.role) || (!!me?.role && !me.pin_set)
+  const showGate = needsProfile || (loc.pathname.startsWith('/join') && !waiting) || (!me && !peek)
+  const showWait = !showGate && (rejected || (waiting && !peek))
+
+  // the launch animation leaves once we know who is signed in; on the feed, Home also waits for the talents
+  const onFeed = loc.pathname === '/' || loc.pathname.startsWith('/t/')
+  const appReady = me !== undefined && (showGate || showWait || !onFeed)
+  useEffect(() => { if (appReady) splashReady() }, [appReady])
+
   if (me === undefined) return (
     <div id="app" data-view="home" aria-busy="true">
       <div className="gate"><div className="gs on" style={{ justifyContent: 'center', alignItems: 'center' }}><p className="logo" style={{ fontSize: '2.3rem' }}>Talent<i /></p></div></div>
     </div>
   )
 
-  // not signed up yet, or signed up by SMS before codes existed and must choose a code
-  const needsProfile = (!!me && !me.role) || (!!me?.role && !me.pin_set)
-  const showGate = needsProfile || (loc.pathname.startsWith('/join') && !waiting) || (!me && !peek)
-  const showWait = !showGate && (rejected || (waiting && !peek))
   const view = viewOf(loc.pathname)
   const guest = !me?.role
 

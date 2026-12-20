@@ -16,6 +16,10 @@
     <title>טאלנט</title>
   </head>
   <body>
+    <!-- Launch animation: the hand's arcs close into the Talent dot and the word opens from it.
+         It stays until the app calls TalentSplash.ready() (src/lib/splash.js), at most 8 seconds. -->
+    <script>window.TALENT_SPLASH = { manual: true, maxWait: 8000 }</script>
+    <script src="%BASE_URL%talent-splash.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

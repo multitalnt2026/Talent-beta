@@ -1,5 +1,5 @@
 import { StoryRow } from '../components/Stories.jsx'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CATEGORIES } from '../lib/api.js'
 import { catEmoji } from '../lib/ui.jsx'
 import { useAuth } from '../lib/auth.jsx'
@@ -7,6 +7,7 @@ import { useMarks } from '../lib/marks.jsx'
 import { useTalents } from '../lib/talents.js'
 import TalentCard from '../components/TalentCard.jsx'
 import { findPlace } from '../lib/places.js'
+import { splashReady } from '../lib/splash.js'
 
 const BOOST_KM = 30
 const live = d => d && new Date(d) > new Date()
@@ -24,6 +25,7 @@ export default function Home({ onNeedJoin, onCreate }) {
   const { me } = useAuth()
   const marks = useMarks()
   const { list, err } = useTalents()
+  useEffect(() => { if (list || err) splashReady() }, [list, err])
   const [cat, setCat] = useState(null) // null = all, 'near' = my settlement
   const first = me?.display_name?.split(' ')[0]
 
