@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // the admin site lives under /admin on GitHub Pages: the app's offline cache must not answer for it
       workbox: { navigateFallbackDenylist: [/\/admin(\/|$)/] },
-      includeAssets: ['talent-apple-180.png', 'talent-favicon-64.png'],
+      includeAssets: ['talent-apple2-180.png', 'talent-favicon2-64.png'],
       manifest: {
         name: 'טאלנט',
         short_name: 'טאלנט',
@@ -23,9 +23,9 @@ export default defineConfig({
         background_color: '#FFFFFF',
         theme_color: '#0B7F86',
         icons: [
-          { src: 'talent-icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'talent-icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'talent-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: 'talent-icon2-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'talent-icon2-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'talent-maskable2-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       }
     })
