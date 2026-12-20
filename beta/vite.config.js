@@ -20,7 +20,7 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#FFFFFF',
+        background_color: '#FEFEFE',
         theme_color: '#0B7F86',
         icons: [
           { src: 'talent-icon2-192.png', sizes: '192x192', type: 'image/png' },

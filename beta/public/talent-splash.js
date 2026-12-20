@@ -134,7 +134,7 @@
 
   // ---------- run ----------
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var isReady = false, gone = false, t0, raf, safety;
+  var isReady = false, gone = false, raf, safety;
   function finish() {
     if (gone) return; gone = true;
     cancelAnimationFrame(raf); clearTimeout(safety);
@@ -145,9 +145,14 @@
       doneFns.splice(0).forEach(function (f) { try { f(); } catch (e) {} });
     }, 360);
   }
+  // The clock only moves while the screen is actually updating: a long frame (the app's own code
+  // loading on the main thread) advances it by one normal step, so the motion never jumps or stutters.
+  var clock = 0, last, started = false;
   function frame(now) {
-    if (t0 === undefined) t0 = now;
-    var ms = now - t0;
+    if (!started) { raf = requestAnimationFrame(frame); return; }
+    if (last === undefined) last = now;
+    clock += Math.min(now - last, 34); last = now;
+    var ms = clock;
     if (still) ms = T.END;
     if (ms < T.END) { render(ms); raf = requestAnimationFrame(frame); return; }
     if (isReady) { render(T.END); setTimeout(finish, still ? 300 : 280); return; }
@@ -158,6 +163,11 @@
   render(0);
   raf = requestAnimationFrame(frame);
   safety = setTimeout(function () { isReady = true; }, cfg.maxWait);
+  // Hold the first frame (it matches the phone's launch image) until the app's code has run,
+  // then start moving: the animation runs in one smooth go instead of starting and freezing.
+  function go() { if (started) return; requestAnimationFrame(function () { requestAnimationFrame(function () { started = true; }); }); }
+  if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', function () { setTimeout(go, 0); });
+  setTimeout(go, cfg.startBy || 1200);
 
   api.ready = function () { isReady = true; };
   api.hide = finish;
@@ -165,7 +175,7 @@
   // demo helper: run the animation again on the same page
   api.play = function () {
     cancelAnimationFrame(raf); clearTimeout(safety);
-    gone = false; isReady = !cfg.manual && document.readyState === 'complete'; t0 = undefined;
+    gone = false; isReady = !cfg.manual && document.readyState === 'complete'; clock = 0; last = undefined; started = true;
     root.style.opacity = '1'; svg.style.transform = '';
     if (!root.parentNode) document.body.appendChild(root);
     document.documentElement.style.overflow = 'hidden';
