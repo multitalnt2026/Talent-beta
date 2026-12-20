@@ -61,6 +61,21 @@
   });
   root.appendChild(svg);
   (document.body || document.documentElement).appendChild(root);
+
+  // iPhone home-screen app: the launch image (splash/launch-*.png) fills the whole screen and has the icon
+  // centred on it, but the page's fixed layer can stop short of the screen's bottom edge, so a centred icon sits
+  // ~half a status bar higher and "jumps" when the animation takes over. Centre on the full screen instead.
+  function fitScreen() {
+    var portrait = innerHeight >= innerWidth;
+    var h = Math.max(screen.width, screen.height);
+    if (installed && portrait && h > innerHeight && h - innerHeight < 200) {
+      root.style.bottom = 'auto'; root.style.height = h + 'px';
+    } else {
+      root.style.bottom = ''; root.style.height = '';
+    }
+  }
+  fitScreen();
+  window.addEventListener('resize', fitScreen);
   var htmlOverflow = document.documentElement.style.overflow;
   document.documentElement.style.overflow = 'hidden';
 
