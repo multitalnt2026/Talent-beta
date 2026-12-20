@@ -1,0 +1,13 @@
+{
+  "name": "Talent · ניהול",
+  "short_name": "Talent ניהול",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "background_color": "#0B1C24",
+  "theme_color": "#0B1C24",
+  "icons": [
+    { "src": "admin-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "admin-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
