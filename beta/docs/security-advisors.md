@@ -1,8 +1,18 @@
 # Supabase Security Advisor: status of each warning
 
-Project: Talent beta-app. Advisor run: 28.12.2026, before migration 0018.
+Project: Talent beta-app. Advisor runs: 28.12.2026, before and after migration 0018.
 "Fixed" means fixed in `supabase/migrations/0018_security_age_stage_a.sql` (stage A) or `0019_security_age_stage_b.sql` (stage B).
-Neither migration is on the live database until the owner approves it.
+
+**Status:** stage A applied to the live database on 28.12.2026, after a backup in the private schema `backup_20261228`. Stage B is not applied yet.
+
+| Level | Before 0018 | After 0018 | After 0019 (expected) |
+|---|---|---|---|
+| ERROR | 1 | **0** | 0 |
+| Search path (WARN) | 3 | **0** | 0 |
+| Public can execute SECURITY DEFINER (WARN) | 8 | 9 (+ `promoted_list`, intentional) | 9 |
+| Signed-in can execute SECURITY DEFINER (WARN) | 45 | 52 (+ 7 new functions, each checks the caller) | 48 |
+| Leaked password protection (WARN) | 1 | 1 (needs Pro) | 1 |
+| RLS without policy (INFO) | 2 | 2 (intentional) | 2 |
 
 ## ERROR
 
@@ -21,15 +31,16 @@ Neither migration is on the live database until the owner approves it.
 | | `is_admin`, `in_conversation`, `talent_visible` | **Intentional.** Used inside row rules (RLS) that guests also pass through when browsing. Each answers only about the caller (or whether a talent is public). Revoking them would break browsing as a guest. |
 | | `scout_badges` | **Intentional.** Shows the scout level next to public reviews, also for guests. Returns only a level name per scout id. |
 | | `promoted_list` (new) | **Intentional.** See the ERROR above; returns only what discover already shows. |
-| Signed-in users can execute SECURITY DEFINER | 45 functions | **Reviewed, intentional.** Each one checks who is calling (see below). |
+| Signed-in users can execute SECURITY DEFINER | 45 functions (52 after 0018) | **Reviewed, intentional.** Each one checks who is calling (see below). |
 
 ### The 45 signed-in functions
 
 All were read on 28.12.2026. None runs for a guest.
 
 - **Admins only** (`is_admin()`, which also needs two-step sign-in, aal2): `admin_close_report`, `admin_decide_reset`, `admin_people`, `admin_remove_post`, `admin_remove_review`, `admin_reports`, `admin_resets`, `admin_set_access`, `admin_set_talent_status`, `admin_stats`, `admin_talents`, `switch_view`; new in 0018: `admin_invites`, `admin_cancel_invite`, `admin_parent_ok`.
+- **Public by design** (new in 0018): `promoted_list`.
 - **Only the caller's own data** (`auth.uid()`): `accept_offer`, `close_offer`, `confirm_deal`, `mark_paid`, `mark_read`, `cancel_quote`, `cancel_deal` (through `cancel_quote`), `deal_receipt`, `delete_my_account`, `my_calendar`, `my_deals`, `my_profile`, `my_talent_stats`, `my_tokens`, `buy_feature`, `log_view`, `chat_folder_ok`, `can_act`, `is_admin_flag`, `admin_signed_in` (logs the caller's own sign-in), `scout_card` (only a scout who wrote to the caller).
-- **Sign-up** (only while the caller has no profile): `register_scout`, `register_talent`, `redeem_invite`, `save_scout_details`.
+- **Sign-up** (only while the caller has no profile): `register_scout`, `register_talent`, `redeem_invite`; and `save_scout_details` (own interests). 0018 added the birth-date versions of the first two and an interests-only `save_scout_details`.
   Stage B removes the old `register_scout` (age number), the old `register_talent` (no birth date) and the old `save_scout_details` (age editing), and closes direct calls to `redeem_invite`.
 - **Not callable at all** (trigger and internal functions, execute revoked): `admin_log`, `award_deal_tokens`, `token_balance`, every trigger function, and new in 0018: `is_minor`, `check_birth`, `public_age_range`, `talent_location_guard`, `invite_expiry_guard`, `offer_pay_move`, `guard_minor_approval`.
 
