@@ -60,7 +60,9 @@ All were read on 28.12.2026. None runs for a guest.
 
 ## Run of 28.12.2026, evening (branch `auth-and-data-protection`)
 
-The live database still has 0019 (0020 and 0021 are NOT applied yet). Live advisor now: ERROR 0 · public SECURITY DEFINER 9 · signed-in SECURITY DEFINER 48 · leaked passwords 1 · RLS without policy 2 (`password_resets`, `talent_views`).
+**Update, 28.12.2026 night:** 0020 applied to the live database after a backup in `backup_20261229` (8 functions, 35 tables, 10 policies). Advisor after 0020: ERROR 0 · public 9 · signed-in 54 (48 + the 6 new, each checks the caller) · leaked passwords 1 · RLS without policy 4 (+ `rate_hits`, `deletion_requests`, intentional). 0021 not applied yet.
+
+Before 0020 the live advisor was: ERROR 0 · public SECURITY DEFINER 9 · signed-in SECURITY DEFINER 48 · leaked passwords 1 · RLS without policy 2 (`password_resets`, `talent_views`).
 
 What changes when 0020 and 0021 are applied (tested on the local stack only; the hosted advisor can't run on a local database):
 
