@@ -392,12 +392,11 @@ function TalentSheet({ onClose }) {
 function DetailsSheet({ onClose }) {
   const { me, refresh } = useAuth()
   const toast = useToast()
-  const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '', age: me.age ? String(me.age) : '', interests: me.interests || [] })
+  const [f, setF] = useState({ name: me.display_name || '', settlement: me.settlement || '', interests: me.interests || [] })
   const toggle = id => setF(x => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter(i => i !== id) : [...x.interests, id] }))
   const save = async e => {
     e.preventDefault()
     if (!findPlace(f.settlement)) return toast('בחרו יישוב מהרשימה')
-    if (f.age && !(+f.age >= 18 && +f.age <= 110)) return toast('גיל: 18 ומעלה')
     try { await api.saveProfile(me.id, f); await refresh(); toast('נשמר'); onClose() } catch (x) { toast(x.message) }
   }
   return (
@@ -407,8 +406,6 @@ function DetailsSheet({ onClose }) {
       <form className="sbody" onSubmit={save}>
         <label className="field"><span>שם</span><input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required /></label>
         <label className="field"><span>יישוב</span><input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} required list="places" autoComplete="off" /></label>
-        <label className="field"><span>גיל (לא חובה)</span><input value={f.age} onChange={e => setF({ ...f, age: e.target.value.replace(/\D/g, '').slice(0, 3) })} inputMode="numeric" />
-          <small>כישרונות רואים רק טווח גיל, למשל 25–34.</small></label>
         <div className="field"><span id="dt-i">תחומי עניין (לא חובה)</span>
           <div className="ints" role="group" aria-labelledby="dt-i">
             {CATEGORIES.map(c => <button type="button" key={c.id} className="chip" aria-pressed={f.interests.includes(c.id)} onClick={() => toggle(c.id)}>{catEmoji(c.id)} {c.name}</button>)}

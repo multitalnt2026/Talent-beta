@@ -260,3 +260,6 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .cxl{margin-top:.5rem}
 .dl .st.cxl{background:var(--paper);color:var(--muted)}
 .offer .opol{color:var(--muted);font-size:.88rem}
+/* birth date: parent approval note for talents aged 16–17 */
+.field small.minor-note{display:block;margin-top:.35rem;padding:.45rem .6rem;border-radius:10px;background:color-mix(in srgb,var(--cta) 12%,transparent);color:inherit;font-weight:500}
+.field input[type=date]{min-height:44px;text-align:right}

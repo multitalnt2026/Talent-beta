@@ -1,0 +1,48 @@
+# Supabase Security Advisor: status of each warning
+
+Project: Talent beta-app. Advisor run: 28.12.2026, before migration 0018.
+"Fixed" means fixed in `supabase/migrations/0018_security_age_stage_a.sql` (stage A) or `0019_security_age_stage_b.sql` (stage B).
+Neither migration is on the live database until the owner approves it.
+
+## ERROR
+
+| Warning | Object | Status |
+|---|---|---|
+| Security Definer View | `promoted_talents` | **Fixed (A).** The view is now `security_invoker`. It reads `promoted_list()`, a narrow function that returns only `talent_id, kind, until` for live `boost`/`week` promotions of talents shown in discover. A plain invoker view would hide promotions from scouts and guests, because `talent_features` lets each talent read only its own rows. Tested: guests and scouts still see the promotion. |
+
+## WARN
+
+| Warning | Object | Status |
+|---|---|---|
+| Function Search Path Mutable | `refund_pct`, `scout_level_of`, `age_range` | **Fixed (A).** `search_path = public`. |
+| Leaked Password Protection Disabled | Auth | **Open, later.** Available on Supabase Pro only. Turn on when the project moves to Pro. |
+| Public can execute SECURITY DEFINER | `check_invite` | **Intentional.** The sign-up screen checks the code before there is an account. It returns only the role of a valid code. Admin codes now expire within 7 days. |
+| | `request_password_reset`, `reset_status`, `complete_password_reset` | **Intentional.** The forgot-password flow runs before sign-in. Each call needs the secret token of its own request; at most 3 requests per phone per day; an admin approves each reset. |
+| | `is_admin`, `in_conversation`, `talent_visible` | **Intentional.** Used inside row rules (RLS) that guests also pass through when browsing. Each answers only about the caller (or whether a talent is public). Revoking them would break browsing as a guest. |
+| | `scout_badges` | **Intentional.** Shows the scout level next to public reviews, also for guests. Returns only a level name per scout id. |
+| | `promoted_list` (new) | **Intentional.** See the ERROR above; returns only what discover already shows. |
+| Signed-in users can execute SECURITY DEFINER | 45 functions | **Reviewed, intentional.** Each one checks who is calling (see below). |
+
+### The 45 signed-in functions
+
+All were read on 28.12.2026. None runs for a guest.
+
+- **Admins only** (`is_admin()`, which also needs two-step sign-in, aal2): `admin_close_report`, `admin_decide_reset`, `admin_people`, `admin_remove_post`, `admin_remove_review`, `admin_reports`, `admin_resets`, `admin_set_access`, `admin_set_talent_status`, `admin_stats`, `admin_talents`, `switch_view`; new in 0018: `admin_invites`, `admin_cancel_invite`, `admin_parent_ok`.
+- **Only the caller's own data** (`auth.uid()`): `accept_offer`, `close_offer`, `confirm_deal`, `mark_paid`, `mark_read`, `cancel_quote`, `cancel_deal` (through `cancel_quote`), `deal_receipt`, `delete_my_account`, `my_calendar`, `my_deals`, `my_profile`, `my_talent_stats`, `my_tokens`, `buy_feature`, `log_view`, `chat_folder_ok`, `can_act`, `is_admin_flag`, `admin_signed_in` (logs the caller's own sign-in), `scout_card` (only a scout who wrote to the caller).
+- **Sign-up** (only while the caller has no profile): `register_scout`, `register_talent`, `redeem_invite`, `save_scout_details`.
+  Stage B removes the old `register_scout` (age number), the old `register_talent` (no birth date) and the old `save_scout_details` (age editing), and closes direct calls to `redeem_invite`.
+- **Not callable at all** (trigger and internal functions, execute revoked): `admin_log`, `award_deal_tokens`, `token_balance`, every trigger function, and new in 0018: `is_minor`, `check_birth`, `public_age_range`, `talent_location_guard`, `invite_expiry_guard`, `offer_pay_move`, `guard_minor_approval`.
+
+## INFO
+
+| Warning | Object | Status |
+|---|---|---|
+| RLS Enabled No Policy | `password_resets` | **Intentional.** No grants to guests or signed-in users; reached only through the reset functions. |
+| | `talent_views` | **Intentional.** No grants; written by `log_view`, read by `my_talent_stats`. |
+
+## Found during the review, not in the advisor
+
+- **Payment details leaked before an offer was accepted.** Any scout who opened a chat could read the talent's Bit number and payment link. **Fixed (A):** a scout sees them only with an accepted, not cancelled, deal with that talent. Per-offer details moved to `offer_payment`, with the same rule; the talent always sees their own.
+- **TRUNCATE, REFERENCES and TRIGGER** were granted to guests and signed-in users on every table (Supabase default). The API can't use them, but nothing needs them. **Fixed (A):** revoked.
+- **New functions get EXECUTE for guests by default** (migration 0003 sets this). Every function in 0018 revokes it explicitly. Recommended later: change the default so new functions start closed.
+- **`delete_my_account`** keeps the private birth date of a deleted account (the row goes when the auth user is deleted). Open: decide whether to delete it at account deletion.

@@ -4,13 +4,14 @@ import { G, hue, initials, catEmoji } from '../src/lib/ui.jsx'
 
 const STATUS = { pending: 'ממתין לאישור', approved: 'מאושר', rejected: 'נדחה', suspended: 'מושהה' }
 const RSTATUS = { open: 'פתוח', handled: 'טופל', dismissed: 'נדחה' }
-const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'רילס / סטורי', review: 'ביקורת', conversation: 'שיחה' }
+const TARGET = { profile: 'כישרון', message: 'הודעה', media: 'רילס / סטורי', review: 'ביקורת', conversation: 'שיחה', invite: 'הזמנה' }
 const ACTION = {
   talent_approved: 'אישר/ה כישרון', talent_rejected: 'דחה/תה כישרון', talent_suspended: 'השעה/תה כישרון', talent_pending: 'החזיר/ה כישרון להמתנה',
   report_handled: 'סימן/ה דיווח כטופל', report_dismissed: 'דחה/תה דיווח', report_open: 'פתח/ה דיווח מחדש', post_removed: 'הסיר/ה רילס / סטורי', review_removed: 'הסיר/ה ביקורת',
   admin_signed_in: 'נכנס/ה לממשק הניהול',
   user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה',
-  reset_approved: 'אישר/ה איפוס סיסמה', reset_rejected: 'דחה/תה איפוס סיסמה'
+  reset_approved: 'אישר/ה איפוס סיסמה', reset_rejected: 'דחה/תה איפוס סיסמה',
+  parent_ok: 'תיעד/ה אישור הורה', invite_cancelled: 'ביטל/ה הזמנה'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const url = p => p ? api.mediaUrl(p) : null
@@ -170,7 +171,7 @@ function Login({ onDone }) {
 }
 
 // [key, icon, label, short label for the phone tab bar]
-const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
+const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['invites', '🎟️', 'הזמנות', 'הזמנות'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
 
 function Shell({ me, onSignOut }) {
   const [tab, setTab] = useState(() => (location.hash.slice(1) in Object.fromEntries(TABS)) ? location.hash.slice(1) : 'pending')
@@ -218,6 +219,7 @@ function Shell({ me, onSignOut }) {
         {tab === 'pending' && <Pending list={pending} loading={!talents} {...ctx} />}
         {tab === 'talents' && <Talents {...ctx} />}
         {tab === 'reports' && <Reports {...ctx} />}
+        {tab === 'invites' && <Invites {...ctx} />}
         {tab === 'stats' && <Stats {...ctx} />}
         {tab === 'log' && <Log {...ctx} />}
       </main>
@@ -280,6 +282,7 @@ function Pending({ list, loading, act, openTalent, people, resets }) {
           <div className="top">
             <Av name={p.display_name} seed={p.id} src={p.avatar_url} />
             <div style={{ flex: 1, minWidth: 0 }}><b>{p.display_name || 'בלי שם'}</b><small>{[p.settlement, p.age_range && `גיל ${p.age_range}`, `נרשם/ה ${when(p.created_at)}`].filter(Boolean).join(' · ')}</small></div>
+            <AgeTags p={p} />
           </div>
           {(p.interests || []).length > 0 && <div className="muted" style={{ fontSize: '.9rem' }}>מתעניין/ת ב: {p.interests.map(i => `${catEmoji(i)} ${catName(i)}`).join(' · ')}</div>}
           <div className="row">
@@ -299,19 +302,70 @@ function Pending({ list, loading, act, openTalent, people, resets }) {
             <Av name={t.display_name} seed={t.id} />
             <div style={{ flex: 1, minWidth: 0 }}><b>{t.display_name || 'בלי שם'}</b><small>{t.settlement} · נרשם/ה {when(t.created_at)}</small></div>
             {t.is_admin && <span className="pill">{t.is_demo ? '🎭 חשבון הצל' : '🛡️ מנהל/ת'}</span>}
+            <AgeTags p={t} talent />
           </div>
           {(t.media || []).length > 0
             ? <div className="thumbs">{t.media.map(m => <div key={m.path} className="th"><Media m={m} /></div>)}</div>
             : <p className="warn">📷 עוד לא העלה/תה תמונה. בלי תמונה הכישרון לא יופיע בגילוי גם אחרי אישור.</p>}
           <div><b>{t.headline || 'עוד בלי תיאור'}</b><div className="muted" style={{ fontSize: '.9rem' }}>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : 'בלי קטגוריה'} · {t.items} פריטים בקטלוג</div></div>
+          {needsParent(t) && <ParentOk t={t} act={act} />}
           <div className="row">
-            <button className="btn brand" onClick={() => act(() => api.adminSetStatus(t.id, 'approved'), `${t.display_name} אושר/ה`)}>אישור</button>
+            <button className="btn brand" disabled={needsParent(t)} aria-describedby={needsParent(t) ? `po-${t.id}` : undefined} onClick={() => act(() => api.adminSetStatus(t.id, 'approved'), `${t.display_name} אושר/ה`)}>אישור</button>
             <button className="btn ghost" onClick={() => confirm(`לדחות את ${t.display_name}?`) && act(() => api.adminSetStatus(t.id, 'rejected'), `${t.display_name} נדחה/תה`)}>דחייה</button>
             <button className="linkb" onClick={() => openTalent(t.id)}>כל הפרטים</button>
           </div>
         </article>
       ))}
     </div>
+  </>
+}
+
+// Minors: a tag, and for talents the parent approval (never the age or the date)
+const needsParent = t => !!t.minor && !t.parent_ok
+function AgeTags({ p, talent }) {
+  if (p.minor) return <span className="row" style={{ gap: '.3rem' }}>
+    <span className="pill minor">קטין/ה</span>
+    {talent && (p.parent_ok ? <span className="pill approved">✓ אישור הורה תועד</span> : <span className="pill pending">חסר אישור הורה</span>)}
+  </span>
+  if (p.age_known === false) return <span className="pill muted-pill" title="נרשם/ה לפני שביקשנו תאריך לידה">בלי תאריך לידה</span>
+  return null
+}
+function ParentOk({ t, act }) {
+  const [note, setNote] = useState('')
+  const send = e => { e.preventDefault(); if (note.trim().length < 3) return; act(() => api.adminParentOk(t.id, note.trim()), 'אישור ההורה תועד') }
+  return (
+    <form className="parent-ok" onSubmit={send} id={`po-${t.id}`}>
+      <p className="warn" style={{ margin: 0 }}>מתחת לגיל 18: אי אפשר לאשר את הפרופיל לפני שמתעדים אישור של הורה.</p>
+      <label className="field">הערה (חובה): מי אישר ואיך<input value={note} onChange={e => setNote(e.target.value)} required minLength={3} placeholder="למשל: האם אישרה בשיחת טלפון" /></label>
+      <button className="btn" disabled={note.trim().length < 3}>תיעוד אישור הורה</button>
+    </form>
+  )
+}
+
+const INV_STATUS = { open: 'פתוחה', used: 'נוצלה', expired: 'פגה' }
+const INV_PILL = { open: 'approved', used: 'pending', expired: 'rejected' }
+const day = iso => iso ? new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }) : 'ללא'
+function Invites({ act }) {
+  const [list, setList] = useState(null)
+  const load = useCallback(() => api.adminInvites().then(setList).catch(() => setList([])), [])
+  useEffect(() => { load() }, [load])
+  const cancel = i => confirm(`לבטל את ההזמנה ${i.code_hint}${i.note ? ` (${i.note})` : ''}? אי אפשר יהיה להירשם איתה.`) && act(() => api.adminCancelInvite(i.id), 'ההזמנה בוטלה').then(load)
+  return <>
+    <div className="ph"><div><h2>הזמנות</h2><p>הקודים מוצגים רק בסופם. הזמנת מנהל פגה תוך 7 ימים לכל היותר (נאכף בשרת). ביטול לא מוחק את ההזמנה, הוא רק סוגר אותה ונרשם ביומן.</p></div></div>
+    {!list ? <p className="empty" aria-busy="true">טוען…</p> : !list.length ? <p className="empty">אין הזמנות.</p> : (
+      <div className="tbl-wrap"><table className="cards inv">
+        <thead><tr><th>קוד</th><th>סוג</th><th>הערה</th><th>שימושים</th><th>סטטוס</th><th>תפוגה</th><th><span className="sr">פעולה</span></th></tr></thead>
+        <tbody>{list.map(i => <tr key={i.id} data-invite={i.id}>
+          <td className="lead" dir="ltr" style={{ textAlign: 'right' }}>{i.code_hint}</td>
+          <td data-l="סוג">{i.admin ? '🛡️ מנהל/ת' : ROLE_HE[i.role] || i.role}</td>
+          <td data-l="הערה" className={`muted${i.note ? '' : ' m-empty'}`}>{i.note || ''}</td>
+          <td data-l="שימושים" className="num">{i.uses} / {i.max_uses}</td>
+          <td data-l="סטטוס"><span className={`pill ${INV_PILL[i.status]}`}>{INV_STATUS[i.status] || i.status}</span></td>
+          <td data-l="תפוגה" className="num">{day(i.expires_at)}</td>
+          <td>{i.status === 'open' && <button className="btn ghost sm" onClick={() => cancel(i)}>ביטול</button>}</td>
+        </tr>)}</tbody>
+      </table></div>
+    )}
   </>
 }
 
@@ -402,7 +456,7 @@ function Log({ log, talents }) {
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
       <div className="tbl-wrap"><table className="cards log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.action?.startsWith('reset_') ? 'משתמש/ת' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.action?.startsWith('reset_') ? 'משתמש/ת' : a.action === 'parent_ok' ? names.get(a.target_id) || 'משתמש/ת' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>
@@ -423,7 +477,7 @@ function TalentDrawer({ id, t, onClose, act }) {
       <div className="dw">
         <header>
           <Av name={t.display_name} seed={t.id} />
-          <div><b id="dw-t" style={{ fontSize: '1.1rem' }}>{t.display_name}</b><div className="row"><span className={`pill ${t.status}`}>{STATUS[t.status]}</span>{t.is_admin && <span className="pill">{t.is_demo ? '🎭 חשבון הצל' : '🛡️ מנהל/ת'}</span>}</div></div>
+          <div><b id="dw-t" style={{ fontSize: '1.1rem' }}>{t.display_name}</b><div className="row"><span className={`pill ${t.status}`}>{STATUS[t.status]}</span>{t.is_admin && <span className="pill">{t.is_demo ? '🎭 חשבון הצל' : '🛡️ מנהל/ת'}</span>}<AgeTags p={t} talent /></div></div>
           <button className="x" aria-label="סגירה" onClick={onClose}>✕</button>
         </header>
         <div className="body">
@@ -444,9 +498,10 @@ function TalentDrawer({ id, t, onClose, act }) {
           )}</div>
         </div>
         <footer>
+          {needsParent(t) && t.status !== 'approved' && <ParentOk t={t} act={act} />}
           <label className="field">הערה ליומן (לא חובה)<input value={note} onChange={e => setNote(e.target.value)} placeholder="למשל: דיברתי איתה בטלפון" /></label>
           <div className="row">
-            {t.status !== 'approved' && <button className="btn brand" onClick={set('approved', 'אושר/ה')}>אישור</button>}
+            {t.status !== 'approved' && <button className="btn brand" disabled={needsParent(t)} aria-describedby={needsParent(t) ? `po-${t.id}` : undefined} onClick={set('approved', 'אושר/ה')}>אישור</button>}
             {t.status === 'pending' && <button className="btn ghost" onClick={() => confirm('לדחות?') && set('rejected', 'נדחה/תה')()}>דחייה</button>}
             {t.status === 'approved' && <button className="btn danger" onClick={() => confirm('להשהות? הכישרון ייעלם מהגילוי.') && set('suspended', 'הושהה/תה')()}>השהיה</button>}
             {(t.status === 'rejected' || t.status === 'suspended') && <button className="btn ghost" onClick={set('pending', 'הוחזר/ה להמתנה')}>החזרה להמתנה</button>}

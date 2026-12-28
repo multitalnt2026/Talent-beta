@@ -3,6 +3,7 @@
 //  - Demo (in-memory, fake data) otherwise, so the app can be clicked through before accounts exist
 import { createClient } from '@supabase/supabase-js'
 import { policyName, refundPct } from './cancel.js'
+import { MIN_AGE, ageFrom } from './age.js'
 
 const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
@@ -56,9 +57,11 @@ function supabaseApi() {
   // server messages the app can say in Hebrew
   const HE = [[/price_min|start_price/, 'המחיר המינימלי בטאלנט הוא ₪50'], [/not enough tokens/, 'אין מספיק טוקנים'], [/payment not confirmed/, 'הכישרון עוד לא אישר/ה את התשלום'],
     [/approved users write/, 'החשבון שלכם ממתין לאישור צוות הבטא. אחרי האישור אפשר לשמור, לעשות לייק ולכתוב לכישרונות.'],
-    [/three interests/, 'בחרו לפחות 3 תחומי עניין'], [/under 18/, 'טאלנט פתוחה מגיל 18'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
+    [/three interests/, 'בחרו לפחות 3 תחומי עניין'], [/under 16/, 'טאלנט פתוחה מגיל 16'], [/under 18/, 'טאלנט פתוחה מגיל 16'],
+    [/bad birth date/, 'בדקו את תאריך הלידה'], [/parent approval needed/, 'כישרון מתחת לגיל 18 צריך אישור הורה מתועד לפני אישור הפרופיל'],
+    [/admins must be 18/, 'מנהלים בטאלנט צריכים להיות בני 18 ומעלה'], [/invite not open/, 'ההזמנה כבר לא פתוחה'], [/note needed/, 'כתבו הערה קצרה: מי אישר ואיך'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
     [/declaration needed/, 'צריך לאשר את ההצהרה'], [/deal cancelled/, 'העסקה בוטלה'], [/cannot cancel/, 'אי אפשר לבטל עסקה שכבר בוצעה או בוטלה'], [/not your deal/, 'זו לא עסקה שלכם'],
-    [/invalid invite/, 'הקוד לא תקף או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?'],
+    [/invalid invite/, 'קוד ההזמנה לא תקף, פג או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?'],
     [/too many requests/, 'כבר נשלחו כמה בקשות למספר הזה היום. נסו שוב מחר, או פנו לצוות הבטא.'], [/reset not approved/, 'הבקשה עוד לא אושרה, או שפג תוקפה. אפשר לשלוח בקשה חדשה.'],
     [/weak password/, 'סיסמה חזקה: לפחות 8 תווים, עם אותיות וגם ספרות, ובלי מספר הטלפון.'], [/bad phone/, 'מספר נייד ישראלי, למשל 050-1234567'],
     [/number not registered/, 'המספר הזה לא רשום בטאלנט. אפשר רק לדחות את הבקשה.'], [/reset not pending/, 'הבקשה הזאת כבר טופלה']]
@@ -89,7 +92,7 @@ function supabaseApi() {
       // the full own profile (other people's profiles expose only the public columns)
       const r = ok(await sb.rpc('my_profile')); const p = r?.id ? r : null
       if (p?.role === 'talent') p.talent = ok(await sb.from('talents').select('*').eq('id', s.user.id).single())
-      if (p) { const d = ok(await sb.from('scout_details').select('birth_year, interests').eq('id', s.user.id).maybeSingle()); p.interests = d?.interests || []; p.age = d?.birth_year ? new Date().getFullYear() - d.birth_year : null }
+      if (p) { const d = ok(await sb.from('scout_details').select('interests').eq('id', s.user.id).maybeSingle()); p.interests = d?.interests || [] }
       const pin_set = !!s.user.user_metadata?.pin_set
       return p ? { ...p, pin_set } : { id: s.user.id, role: null, pin_set }
     },
@@ -98,12 +101,12 @@ function supabaseApi() {
     },
     // scouts: no code, wait for approval. talents: a code, the employees answer and the declaration
     async registerScout(f) {
-      return ok(await sb.rpc('register_scout', { p_name: f.name, p_settlement: f.settlement, p_age: Number(f.age), p_interests: f.interests, p_marketing: !!f.marketing }))
+      return ok(await sb.rpc('register_scout', { p_name: f.name, p_settlement: f.settlement, p_birth_date: f.birth || null, p_interests: f.interests, p_marketing: !!f.marketing }))
     },
     async registerTalent(code, f) {
-      return ok(await sb.rpc('register_talent', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing, p_employees: Number(f.employees), p_declared: !!f.declared }))
+      return ok(await sb.rpc('register_talent', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing, p_employees: Number(f.employees), p_declared: !!f.declared, p_birth_date: f.birth || null }))
     },
-    async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_age: f.age ? Number(f.age) : null, p_interests: f.interests || [] })) },
+    async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_interests: f.interests || [] })) },
     async setAvatar(id, file) {
       const { path } = await this.uploadMedia(id, file)
       ok(await sb.from('profiles').update({ avatar_url: this.mediaUrl(path) }).eq('id', id))
@@ -187,6 +190,9 @@ function supabaseApi() {
     async adminDecideReset(id, approve, note) { ok(await sb.rpc('admin_decide_reset', { p_id: id, p_approve: !!approve, p_note: note || null })) },
     async adminSetAccess(id, access, note) { ok(await sb.rpc('admin_set_access', { p_user: id, p_access: access, p_note: note || null })) },
     async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
+    async adminParentOk(id, note) { ok(await sb.rpc('admin_parent_ok', { p_user: id, p_note: note })) },
+    async adminInvites() { return ok(await sb.rpc('admin_invites')) },
+    async adminCancelInvite(id, note) { ok(await sb.rpc('admin_cancel_invite', { p_id: id, p_note: note || null })) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
     async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
     async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
@@ -253,6 +259,8 @@ function supabaseApi() {
       const offers = ok(await sb.from('offers').select('*').eq('conversation_id', id))
       const ids = offers.map(o => o.id)
       const deals = ids.length ? ok(await sb.from('deals').select('*').in('offer_id', ids)) : []
+      const opay = ids.length ? byKey(ok(await sb.from('offer_payment').select('*').in('offer_id', ids)), 'offer_id') : {}
+      offers.forEach(o => { const x = opay[o.id]; if (x) Object.assign(o, { pay_link: x.pay_link, bit_phone: x.bit_phone }) })
       const dids = deals.map(d => d.id)
       const reviews = dids.length ? ok(await sb.from('reviews').select('deal_id').in('deal_id', dids)) : []
       const pay = ok(await sb.from('talent_payment').select('*').eq('talent_id', conv.talent_id).maybeSingle())
@@ -353,6 +361,8 @@ function demoApi() {
   // ADMIN = an admin who starts as a scout; SHADOW = the admin demo account, starts as a talent
   const invites = { DEMO: { role: 'scout' }, TALENT: { role: 'talent' }, ADMIN: { role: 'scout', admin: true }, SHADOW: { role: 'talent', admin: true, demo: true } }
   const inv = code => invites[String(code).trim().toUpperCase()]
+  // the same rules as the server (demo): a real date, 16 and up, by Israel's date
+  const demoBirth = b => { const a = ageFrom(b); if (a === null || a > 120) throw new Error('בדקו את תאריך הלידה'); if (a < MIN_AGE) throw new Error('טאלנט פתוחה מגיל 16'); return a }
   const T = (id, name, settlement, category, headline, items, rating) =>
     ({ id, display_name: name, settlement, category_id: category, headline, status: 'approved', work_mode: 'both', travel_km: 10, items, cancel_policy: ['flexible', 'moderate', 'strict'][id.charCodeAt(1) % 3], frequency: 'flexible', reviews: rating ? [{ id: 'rv-' + id, scout_id: 'u8', rating, body: 'היה מעולה, ממליצה!', created_at: '2026-11-20', deal_done_at: '2026-11-18' }] : [], rating, review_count: rating ? 1 : 0 })
   const db = {
@@ -363,7 +373,12 @@ function demoApi() {
       T('t4', 'עומר דהן', 'מושב כפר יהושע', 'sport', 'אימון כושר אישי בטבע', [{ id: 'i5', title: 'אימון אישי', price_nis: 160, unit: 'לאימון' }], 4.9),
       T('t5', 'שירה פרץ', 'מושב נהלל', 'activity', 'הפעלות ימי הולדת לילדים', [{ id: 'i6', title: 'הפעלה של שעתיים', price_nis: 700, unit: 'לאירוע' }], null)
     ],
-    pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03' }],
+    pending: [{ id: 'p1', display_name: 'אורי מזרחי', settlement: 'מושב בית שערים', category_id: 'lessons', headline: 'גיטרה למתחילים', created_at: '2026-12-03', minor: false, age_known: true, parent_ok: false },
+      { id: 'p2', display_name: 'יואב כהן', settlement: 'מושב נהלל', category_id: 'crafts', headline: 'עיצוב עוגות', created_at: '2026-12-12', minor: true, age_known: true, parent_ok: false }],
+    invites: [{ id: 'iv1', code_hint: '••K2', role: 'talent', admin: false, note: 'כישרונות מהעמק', uses: 3, max_uses: 10, expires_at: null, created_at: '2026-12-01T10:00:00Z', status: 'open' },
+      { id: 'iv2', code_hint: '••7Q', role: 'scout', admin: true, note: 'מנהלת חדשה', uses: 0, max_uses: 1, expires_at: '2026-12-31T10:00:00Z', created_at: '2026-12-24T10:00:00Z', status: 'open' },
+      { id: 'iv3', code_hint: '••A9', role: 'scout', admin: true, note: 'הזמנת מנהל ישנה', uses: 0, max_uses: 1, expires_at: '2026-12-20T10:00:00Z', created_at: '2026-12-02T10:00:00Z', status: 'expired' },
+      { id: 'iv4', code_hint: '••M4', role: 'talent', admin: false, note: 'נועה', uses: 1, max_uses: 1, expires_at: null, created_at: '2026-11-30T10:00:00Z', status: 'used' }],
     people: [{ id: 'u21', display_name: 'שירה אברהם', settlement: 'מושב נהלל', role: 'scout', access: 'pending', age_range: '25–34', interests: ['crafts', 'beauty', 'activity'], created_at: '2026-12-10T09:00:00Z' },
       { id: 'u22', display_name: 'דניאל פרץ', settlement: 'קריית טבעון', role: 'scout', access: 'pending', age_range: '35–44', interests: ['sport', 'lessons', 'activity'], created_at: '2026-12-11T07:30:00Z' }],
     resets: [{ id: 'rs1', token: '-', phone: '+972524445566', user_id: 'u5', display_name: 'נועה לוי', role: 'talent', access: 'approved', status: 'pending', created_at: '2026-12-11T08:10:00Z' }],
@@ -426,16 +441,17 @@ function demoApi() {
     async me() { return wait(db.me && { ...db.me }, 50) },
     async registerScout(f) {
       if ((f.interests || []).length < 3) throw new Error('בחרו לפחות 3 תחומי עניין')
-      if (!(+f.age >= 18)) throw new Error('טאלנט פתוחה מגיל 18')
-      db.me = { id: 'me', role: 'scout', access: 'pending', display_name: f.name, settlement: f.settlement, age: +f.age, interests: f.interests, marketing_consent: !!f.marketing, pin_set: !!db.me?.pin_set }
+      demoBirth(f.birth)
+      db.me = { id: 'me', role: 'scout', access: 'pending', display_name: f.name, settlement: f.settlement, interests: f.interests, marketing_consent: !!f.marketing, pin_set: !!db.me?.pin_set }
       persist(); return wait('scout')
     },
     async registerTalent(code, f) {
-      const i = inv(code)
+      const i = inv(code); if (!i) throw new Error('קוד ההזמנה לא תקף, פג או שכבר נוצל')
+      const a = demoBirth(f.birth); if (i.admin && a < 18) throw new Error('מנהלים בטאלנט צריכים להיות בני 18 ומעלה')
       if (i?.role === 'talent' && !i.admin && !(+f.employees <= 2)) throw new Error('טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.')
       const r = await this.redeem(code, f); if (db.me.talent) db.me.talent.employees = +f.employees; persist(); return r
     },
-    async saveScoutDetails(f) { Object.assign(db.me, { age: f.age ? +f.age : null, interests: f.interests || [] }); persist(); return wait() },
+    async saveScoutDetails(f) { Object.assign(db.me, { interests: f.interests || [] }); persist(); return wait() },
     async setAvatar(id, file) { db.me.avatar_url = globalThis.URL.createObjectURL(file); persist(); return wait() },
     // demo only: the admin approves the pending scout
     async requestReset(phone) {
@@ -490,7 +506,7 @@ function demoApi() {
       persist(); return wait(role)
     },
     async switchView(role) { if (!db.me?.is_admin) throw new Error('admins only'); db.me.role = role; db.me.talent ||= { status: 'pending' }; persist(); fire(); return wait(role) },
-    async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); if (f.interests) Object.assign(db.me, { age: f.age ? +f.age : null, interests: f.interests }); persist(); return wait() },
+    async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); if (f.interests) Object.assign(db.me, { interests: f.interests }); persist(); return wait() },
     mediaUrl(path) { return path },
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
     async removeMedia() { return wait() },
@@ -549,7 +565,19 @@ function demoApi() {
     async adminReports() { return wait(db.reports) },
     async adminStats() { return wait({ scouts: 31, talents: 18, admins: 4, signups_7d: 9, pending: db.pending.length, approved: db.talents.filter(t => t.status === 'approved').length, in_discover: db.talents.length, conversations: 22, offers: 11, deals: 7, deals_done: 4, reviews: 3, open_reports: db.reports.filter(r => r.status === 'open').length, live_reels: 3, live_stories: 2, invites_left: 40 }) },
     async adminLog() { return wait(db.log) },
+    async adminParentOk(id, note) {
+      if (!note || note.trim().length < 3) throw new Error('כתבו הערה קצרה: מי אישר ואיך')
+      const p = db.pending.find(p => p.id === id); if (p) p.parent_ok = true
+      db.log.unshift({ id: Date.now(), action: 'parent_ok', target_type: 'user', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    },
+    async adminInvites() { return wait(db.invites.map(i => ({ ...i }))) },
+    async adminCancelInvite(id, note) {
+      const i = db.invites.find(i => i.id === id); if (!i || i.status !== 'open') throw new Error('ההזמנה כבר לא פתוחה')
+      Object.assign(i, { status: 'expired', expires_at: new Date().toISOString() })
+      db.log.unshift({ id: Date.now(), action: 'invite_cancelled', target_type: 'invite', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    },
     async adminSetStatus(id, status, note) {
+      const pp = db.pending.find(p => p.id === id); if (status === 'approved' && pp?.minor && !pp.parent_ok) throw new Error('כישרון מתחת לגיל 18 צריך אישור הורה מתועד לפני אישור הפרופיל')
       const t = db.talents.find(t => t.id === id); if (t) t.status = status
       const p = db.pending.find(p => p.id === id); if (p && status !== 'pending') { db.pending = db.pending.filter(x => x.id !== id); if (status === 'approved') db.talents.push({ ...p, status, items: [], reviews: [], work_mode: 'both' }) }
       db.log.unshift({ id: Date.now(), action: 'talent_' + status, target_type: 'talent', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()

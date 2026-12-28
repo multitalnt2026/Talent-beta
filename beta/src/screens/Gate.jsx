@@ -5,10 +5,11 @@ import { useAuth } from '../lib/auth.jsx'
 import { Art, Svg, catEmoji } from '../lib/ui.jsx'
 import { findPlace } from '../lib/places.js'
 import { TERMS } from '../lib/terms.js'
+import { MIN_AGE, ageFrom, ilToday } from '../lib/age.js'
 
 // Landing + sign-up (round 5).
 // First: "I'm a scout" or "I'm a talent".
-//   Scout:  phone → password (twice) → terms → short profile (photo optional, first name, age, settlement, 3+ interests)
+//   Scout:  phone → password (twice) → terms → short profile (photo optional, first name, birth date, settlement, 3+ interests)
 //           → waits for the beta team to approve entry (browsing like a guest meanwhile)
 //   Talent: invite code → employees (more than 2 = not a private person: stop) → phone → password (twice)
 //           → terms + declaration → name, photo, settlement, one sentence → enters right away; the talent waits for approval
@@ -53,7 +54,7 @@ export default function Gate({ onPeek }) {
   const [totp, setTotp] = useState('')
   const [factor, setFactor] = useState(null)
   const [agree, setAgree] = useState({ terms: false, age: false, marketing: false, declare: false })
-  const [f, setF] = useState({ name: '', settlement: '', age: '', interests: [], bio: '' })
+  const [f, setF] = useState({ name: '', settlement: '', birth: '', interests: [], bio: '' })
   const [photo, setPhoto] = useState(null) // { file, url }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -169,14 +170,21 @@ export default function Gate({ onPeek }) {
     if (!file.type.startsWith('image/')) return setErr('רק תמונה')
     setPhoto({ file, url: URL.createObjectURL(file) })
   }
+  // the server checks the same (16+, Israel's date); this only saves a round trip
+  const checkBirth = () => {
+    if (!f.birth) throw new Error('מה תאריך הלידה שלכם?')
+    const a = ageFrom(f.birth)
+    if (a === null || a > 120) throw new Error('בדקו את תאריך הלידה')
+    if (a < MIN_AGE) throw new Error('טאלנט פתוחה מגיל 16')
+    return a
+  }
   const checkPlace = () => {
     if (!f.settlement.trim()) throw new Error('באיזה יישוב אתם גרים?')
     if (!findPlace(f.settlement)) throw new Error('בחרו את היישוב מהרשימה שנפתחת כשמקלידים')
   }
   const submitScout = run(async () => {
     if (f.name.trim().length < 2) throw new Error('מה השם הפרטי שלכם?')
-    if (!(+f.age >= 18)) throw new Error('טאלנט פתוחה מגיל 18')
-    if (+f.age > 110) throw new Error('בדקו את הגיל')
+    checkBirth()
     checkPlace()
     if (f.interests.length < 3) throw new Error('בחרו לפחות 3 תחומי עניין')
     await api.registerScout({ ...f, name: f.name.trim(), marketing: agree.marketing })
@@ -186,6 +194,8 @@ export default function Gate({ onPeek }) {
     await refresh(); nav('/')
   })
   const submitTalent = run(async () => {
+    const a = checkBirth()
+    if (role === 'admin' && a < 18) throw new Error('מנהלים בטאלנט צריכים להיות בני 18 ומעלה')
     if (f.name.trim().split(/\s+/).length < 2 && talentCode) throw new Error('שם מלא: שם פרטי ושם משפחה')
     if (f.name.trim().length < 2) throw new Error('איך קוראים לכם?')
     checkPlace()
@@ -423,7 +433,7 @@ export default function Gate({ onPeek }) {
           <p className="lede">השורה התחתונה, בקצרה.</p>
           <div className="terms" tabIndex={0}>{TERMS.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}</div>
           <label className="check"><input type="checkbox" checked={agree.terms} onChange={e => setAgree({ ...agree, terms: e.target.checked })} /><span>קראתי ואני מסכים/ה לתנאי הבטא</span></label>
-          <label className="check"><input type="checkbox" checked={agree.age} onChange={e => setAgree({ ...agree, age: e.target.checked })} /><span>אני בן/בת 18 ומעלה</span></label>
+          <label className="check"><input type="checkbox" checked={agree.age} onChange={e => setAgree({ ...agree, age: e.target.checked })} /><span>אני בן/בת 16 ומעלה</span></label>
           {kind === 'talent' && talentCode && <label className="check"><input type="checkbox" checked={agree.declare} onChange={e => setAgree({ ...agree, declare: e.target.checked })} /><span>אני מצהיר/ה שהפרטים שאמסור נכונים, שאני אדם פרטי (עד שני עובדים), ושאכבד כל הזמנה שאאשר</span></label>}
           <label className="check"><input type="checkbox" checked={agree.marketing} onChange={e => setAgree({ ...agree, marketing: e.target.checked })} /><span>אפשר לשלוח לי עדכונים על הבטא (לא חובה)</span></label>
           <div className="gfoot"><button className="btn big" disabled={!agree.terms || !agree.age || (kind === 'talent' && talentCode && !agree.declare)} onClick={() => setStep(kind === 'talent' ? 'tprofile' : 'sprofile')}>מאשר/ת וממשיכים</button></div>
@@ -441,10 +451,8 @@ export default function Gate({ onPeek }) {
               <label className="field"><span>שם פרטי</span>
                 <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="given-name" placeholder="למשל: נועם" maxLength={40} />
               </label>
-              <label className="field"><span>גיל</span>
-                <input value={f.age} onChange={e => setF({ ...f, age: e.target.value.replace(/\D/g, '').slice(0, 3) })} inputMode="numeric" placeholder="למשל: 34" />
-              </label>
             </div>
+            <Birth f={f} setF={setF} />
             <label className="field"><span>איפה אתם גרים?</span>
               <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: נהלל" list="places" autoComplete="off" />
               <small>לפי יישוב בלבד, בלי כתובת.</small>
@@ -471,6 +479,7 @@ export default function Gate({ onPeek }) {
             <label className="field"><span>{talentCode ? 'שם מלא' : 'שם'}</span>
               <input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" placeholder="למשל: נועה כהן" maxLength={40} />
             </label>
+            <Birth f={f} setF={setF} talent={talentCode} />
             <label className="field"><span>איפה אתם גרים?</span>
               <input value={f.settlement} onChange={e => setF({ ...f, settlement: e.target.value })} placeholder="למשל: נהלל" list="places" autoComplete="off" />
               <small>מופיע לפי יישוב בלבד, בלי כתובת.</small>
@@ -487,13 +496,25 @@ export default function Gate({ onPeek }) {
   )
 }
 
+// Birth date at sign-up: why we ask, and the parent approval for talents aged 16–17
+function Birth({ f, setF, talent }) {
+  const a = ageFrom(f.birth)
+  return (
+    <label className="field"><span>תאריך לידה</span>
+      <input type="date" value={f.birth} onChange={e => setF({ ...f, birth: e.target.value })} max={ilToday()} min="1900-01-01" autoComplete="bday" aria-describedby="birth-why" />
+      <small id="birth-why">טאלנט פתוחה מגיל 16. תאריך הלידה נשמר באופן פרטי: רק אתם וצוות הבטא רואים אותו, ואי אפשר לשנות אותו אחרי ההרשמה.</small>
+      {talent && a !== null && a >= MIN_AGE && a < 18 && <small className="minor-note" role="note">מתחת לגיל 18: לפני שהפרופיל יאושר, צוות הבטא יבקש אישור של הורה ויתעד אותו.</small>}
+    </label>
+  )
+}
+
 // 9ב: what a talent sees about a scout
 export function Privacy() {
   return (
     <div className="box privacy" role="note">
       <h3>🔒 מה כישרונות רואים עליכם</h3>
       <p>רק כשאתם פונים לכישרון, והוא רואה רק:</p>
-      <div className="seen-list"><span>✓ שם פרטי</span><span>✓ תמונה</span><span>✓ טווח גיל (לא הגיל המדויק)</span><span>✓ יישוב</span><span>✓ תחומי עניין</span><span className="off">טלפון</span><span className="off">כתובת</span></div>
+      <div className="seen-list"><span>✓ שם פרטי</span><span>✓ תמונה</span><span>✓ טווח גיל, רק מגיל 18 (לא הגיל המדויק)</span><span>✓ יישוב</span><span>✓ תחומי עניין</span><span className="off">טלפון</span><span className="off">כתובת</span></div>
     </div>
   )
 }
