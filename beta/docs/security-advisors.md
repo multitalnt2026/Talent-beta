@@ -57,3 +57,20 @@ All were read on 28.12.2026. None runs for a guest.
 - **TRUNCATE, REFERENCES and TRIGGER** were granted to guests and signed-in users on every table (Supabase default). The API can't use them, but nothing needs them. **Fixed (A):** revoked.
 - **New functions get EXECUTE for guests by default** (migration 0003 sets this). Every function in 0018 revokes it explicitly. Recommended later: change the default so new functions start closed.
 - **`delete_my_account`** keeps the private birth date of a deleted account (the row goes when the auth user is deleted). Open: decide whether to delete it at account deletion.
+
+## Run of 28.12.2026, evening (branch `auth-and-data-protection`)
+
+The live database still has 0019 (0020 and 0021 are NOT applied yet). Live advisor now: ERROR 0 · public SECURITY DEFINER 9 · signed-in SECURITY DEFINER 48 · leaked passwords 1 · RLS without policy 2 (`password_resets`, `talent_views`).
+
+What changes when 0020 and 0021 are applied (tested on the local stack only; the hosted advisor can't run on a local database):
+
+| Warning | Change |
+|---|---|
+| Public can execute: `check_invite`, `complete_password_reset` | **Closed by 0021.** Replaced by `check_invite_code` (signed-in only, 5 wrong codes an hour, an admin code reads as "talent") and the `password-reset` server function (Auth API, sessions ended). 9 → 7. |
+| Signed-in can execute: `delete_my_account`, `check_invite`, `complete_password_reset` | **Closed by 0021.** Replaced by the `account-delete` server function. |
+| Signed-in can execute: new `check_invite_code`, `my_deletion_block`, `admin_rate_limits`, `admin_rate_release`, `admin_deletions`, `can_edit_self` | **Intentional.** Each checks the caller: `auth.uid()` or `is_admin()` (aal2). Net: 48 → 51. |
+| New server-only functions: `rate_wait`, `rate_hit`, `reset_claim`, `revoke_user_sessions`, `account_purge`, `deletion_block`, `admin_log_as` | Not callable by guests or users (service role only), so not in the advisor. |
+| RLS without policy (INFO): new `rate_hits`, `deletion_requests` | **Intentional.** No access at all from the app; read only through admin functions. 2 → 4. |
+| Leaked password protection | **Open, needs Pro.** Instead: 8+ characters, letters and digits (Auth setting), no phone number in the password (app + manual reset path), Turnstile on every sign-in/sign-up/reset. |
+
+Also in 0020 (not advisor findings): column-level update rights on `profiles` and `talents` (a deleted account with an old token could restore itself — fixed), guests lose all write permissions, a deleted account can't upload files, recovery e-mails never work for admins. Full table: `docs/permissions.md`.

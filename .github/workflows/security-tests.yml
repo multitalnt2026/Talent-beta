@@ -1,0 +1,68 @@
+# Security tests on a LOCAL Supabase stack (test users only, never production):
+#   api.cjs   sign-up, sign-in, recovery e-mail, invite limits, manual reset, deletion, chat photos
+#   perm.cjs  the permission matrix: 11 personas × every table, function and storage folder
+#   e2e.cjs   the real app in a browser at phone, iPad and desktop sizes
+# Runs on every pull request, and before every publish to GitHub Pages (pages.yml waits for it).
+name: Security tests
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: beta
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            beta/package-lock.json
+            beta/tests/security/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Start the local stack (all migrations from supabase/migrations)
+        run: supabase start
+      - name: Local keys (the CLI's own test keys, not production)
+        run: supabase status -o env | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
+      - name: Server functions
+        run: |
+          nohup supabase functions serve > /tmp/functions.log 2>&1 &
+          for i in $(seq 60); do curl -s -o /dev/null -X POST "$API_URL/functions/v1/password-reset" -d '{}' -H 'content-type: application/json' -w '%{http_code}' | grep -q 400 && break; sleep 2; done
+      - name: Build the app against the local stack
+        run: |
+          npm ci
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_EMAIL_RECOVERY=1 npx vite build --outDir /tmp/dist-local
+          nohup npx vite preview --outDir /tmp/dist-local --port 4173 --strictPort --host localhost > /tmp/preview.log 2>&1 &
+      - name: Test tools
+        working-directory: beta/tests/security
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Hidden data in videos
+        working-directory: beta/tests/security
+        run: node strip.test.mjs
+      - name: API tests
+        working-directory: beta/tests/security
+        run: node api.cjs
+      - name: Permission matrix
+        working-directory: beta/tests/security
+        run: node perm.cjs
+      - name: Browser tests (phone, iPad, desktop)
+        working-directory: beta/tests/security
+        run: node e2e.cjs
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-tests
+          path: |
+            beta/tests/security/out
+            /tmp/functions.log
+          retention-days: 7

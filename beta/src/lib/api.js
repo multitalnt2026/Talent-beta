@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { policyName, refundPct } from './cancel.js'
 import { MIN_AGE, ageFrom } from './age.js'
+import { stripVideo } from './strip.js'
 
 const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
@@ -11,7 +12,8 @@ export const DEMO = !URL || !KEY
 
 // A wrong key or URL would otherwise crash the app into a blank page.
 // Instead we explain what to fix (values are never shown).
-export const CONFIG_ERROR = DEMO ? null
+const LOCAL_OK = import.meta.env.VITE_SUPABASE_LOCAL === '1' && /^http:\/\/127\.0\.0\.1:\d+$/.test(URL)
+export const CONFIG_ERROR = DEMO || LOCAL_OK ? null
   : !/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(URL)
     ? (/^(eyJ|sb_)/.test(URL) ? 'נראה שבמשתנה VITE_SUPABASE_URL הודבק מפתח במקום כתובת.' : 'הערך של VITE_SUPABASE_URL צריך להיות כתובת בצורה https://xxxx.supabase.co')
   : /^sb_secret_/.test(KEY) ? 'במשתנה VITE_SUPABASE_ANON_KEY הודבק מפתח סודי (secret). צריך את המפתח הציבורי (publishable / anon).'
@@ -43,8 +45,14 @@ function resetToken() { const b = new Uint8Array(24); crypto.getRandomValues(b);
 function authMsg(e) {
   const m = e?.message || ''
   if (/invalid login credentials/i.test(m)) return 'המספר או הקוד לא נכונים. נסו שוב.'
-  if (/already registered|already exists/i.test(m)) return 'המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'
-  if (/rate limit|too many/i.test(m)) return 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.'
+  if (/already registered|already exists/i.test(m)) return 'לא הצלחנו ליצור חשבון עם המספר הזה. אם כבר נרשמתם, היכנסו ב"כבר יש לי חשבון", ואם שכחתם את הסיסמה אפשר לאפס אותה.'
+  if (/captcha/i.test(m)) return 'לא הצלחנו לוודא שאתם לא רובוט. נסו שוב.'
+  if (/email.*(invalid|valid)|unable to validate email/i.test(m)) return 'בדקו את כתובת המייל'
+  if (/token has expired|otp.*(expired|invalid)|invalid.*otp|expired or is invalid/i.test(m)) return 'הקוד לא נכון או שפג תוקפו (10 דקות). אפשר לשלוח קוד חדש.'
+  if (/email.*already|already.*email|email_exists/i.test(m)) return 'לא הצלחנו להוסיף את המייל הזה. נסו כתובת אחרת.'
+  if (/password should contain|password.*(at least|characters)/i.test(m)) return 'סיסמה חזקה: לפחות 8 תווים, עם אותיות וגם ספרות, ובלי מספר הטלפון.'
+  if (/rate limit|too many|over_.*limit/i.test(m) || e?.status === 429) return 'יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.'
+  if (/for security purposes.*after (\d+) seconds/i.test(m)) return `אפשר לשלוח קוד חדש בעוד ${m.match(/after (\d+) seconds/i)[1]} שניות.`
   if (/signups? not allowed|disabled/i.test(m)) return 'ההרשמה עם קוד קבוע עוד לא הופעלה. פנו לצוות הבטא.'
   if (/weak|pwned|compromised|easy to guess/i.test(m)) return 'הקוד קל מדי לניחוש. בחרו 6 ספרות אחרות.'
   if (/same.*password|different from the old/i.test(m)) return 'זה כבר הקוד שלכם.'
@@ -64,26 +72,49 @@ function supabaseApi() {
     [/invalid invite/, 'קוד ההזמנה לא תקף, פג או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?'],
     [/too many requests/, 'כבר נשלחו כמה בקשות למספר הזה היום. נסו שוב מחר, או פנו לצוות הבטא.'], [/reset not approved/, 'הבקשה עוד לא אושרה, או שפג תוקפה. אפשר לשלוח בקשה חדשה.'],
     [/weak password/, 'סיסמה חזקה: לפחות 8 תווים, עם אותיות וגם ספרות, ובלי מספר הטלפון.'], [/bad phone/, 'מספר נייד ישראלי, למשל 050-1234567'],
-    [/number not registered/, 'המספר הזה לא רשום בטאלנט. אפשר רק לדחות את הבקשה.'], [/reset not pending/, 'הבקשה הזאת כבר טופלה']]
+    [/number not registered/, 'המספר הזה לא רשום בטאלנט. אפשר רק לדחות את הבקשה.'], [/reset not pending/, 'הבקשה הזאת כבר טופלה'],
+    [/too many attempts/, 'יותר מדי קודים שגויים. נסו שוב בעוד שעה, או פנו לצוות הבטא.'], [/reauth needed/, 'כדי למחוק את החשבון, הקלידו שוב את הסיסמה.'],
+    [/open deal/, 'יש לכם עסקה פתוחה. סיימו או בטלו אותה, ואז אפשר למחוק את החשבון.'], [/last admin/, 'אתם המנהל/ת האחרון/ה. קודם צרפו מנהל/ת נוסף/ת.'],
+    [/not yourself/, 'אי אפשר למחוק את החשבון שלכם מכאן. מוחקים אותו מהאפליקציה.'], [/admins only/, 'רק מנהלים אחרי אימות דו-שלבי'],
+    [/reset failed|failed|^database$|^storage|^auth$/, 'משהו השתבש. נסו שוב בעוד רגע.']]
   const he = m => (HE.find(([r]) => r.test(m)) || [])[1] || m
   const ok = ({ data, error }) => { if (error) throw new Error(he(error.message)); return data }
+  // the server functions (deletion, manual password reset); answers carry a short code turned into Hebrew
+  const fn = async (name, body, signedIn = false) => {
+    const tok = signedIn ? (await sb.auth.getSession()).data.session?.access_token : null
+    const r = await fetch(`${URL}/functions/v1/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${tok || KEY}` }, body: JSON.stringify(body) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok || j.error) throw new Error(he(j.error || j.reason || 'failed'))
+    if (j.status === 'failed' || j.status === 'blocked') throw new Error(he(j.reason || 'failed'))
+    return j
+  }
   return {
-    async checkInvite(code) { return ok(await sb.rpc('check_invite', { p_code: code })) },
+    // signed in only (after phone + password); {ok, role} or {ok:false, wait: seconds}
+    async checkInvite(code) { return ok(await sb.rpc('check_invite_code', { p_code: code })) },
     async sendOtp(phone) { ok(await sb.auth.signInWithOtp({ phone })) },
     // phone + a 6-digit code the user chose (a password): no SMS. pin_set only tells the app not to ask again.
-    async signUpPhone(phone, pin) {
-      const { data, error } = await sb.auth.signUp({ phone, password: pin, options: { data: { pin_set: true } } })
+    async signUpPhone(phone, pin, captchaToken) {
+      const { data, error } = await sb.auth.signUp({ phone, password: pin, options: { data: { pin_set: true }, captchaToken } })
       if (error) throw new Error(authMsg(error))
       if (!data.session) throw new Error('ההרשמה עם קוד קבוע עוד לא הופעלה. פנו לצוות הבטא.')
     },
-    async signInPhone(phone, pin) {
-      const { error } = await sb.auth.signInWithPassword({ phone, password: pin })
+    async signInPhone(phone, pin, captchaToken) {
+      const { error } = await sb.auth.signInWithPassword({ phone, password: pin, options: { captchaToken } })
       if (error) throw new Error(authMsg(error))
     },
     async setPin(pin) {
       const { error } = await sb.auth.updateUser({ password: pin, data: { pin_set: true } })
       if (error) throw new Error(authMsg(error))
     },
+    // an account that still signs in with an old 6-digit code: ask for a new password on this visit
+    async needNewPassword() { await sb.auth.updateUser({ data: { pin_set: false } }) },
+    // recovery e-mail: add (or change) it, then confirm with the 6-digit code that arrives
+    async addEmail(email) { const { error } = await sb.auth.updateUser({ email: email.trim().toLowerCase() }); if (error) throw new Error(authMsg(error)) },
+    async verifyEmail(email, code) { const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: 'email_change' }); if (error) throw new Error(authMsg(error)) },
+    // forgot password by e-mail: the answer is the same whether or not the address is registered
+    async forgotEmail(email, captchaToken) { const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { captchaToken }); if (error) throw new Error(authMsg(error)) },
+    async verifyRecovery(email, code) { const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: 'recovery' }); if (error) throw new Error(authMsg(error)) },
+    // the new password after a recovery code; every other device is signed out
     async verifyOtp(phone, token) { ok(await sb.auth.verifyOtp({ phone, token, type: 'sms' })) },
     async session() { return (await sb.auth.getSession()).data.session },
     onAuth(cb) { return sb.auth.onAuthStateChange(() => cb()).data.subscription },
@@ -94,7 +125,8 @@ function supabaseApi() {
       if (p?.role === 'talent') p.talent = ok(await sb.from('talents').select('*').eq('id', s.user.id).single())
       if (p) { const d = ok(await sb.from('scout_details').select('interests').eq('id', s.user.id).maybeSingle()); p.interests = d?.interests || [] }
       const pin_set = !!s.user.user_metadata?.pin_set
-      return p ? { ...p, pin_set } : { id: s.user.id, role: null, pin_set }
+      const mail = { email: s.user.email || '', email_ok: !!(s.user.email && s.user.email_confirmed_at), email_pending: s.user.new_email || '' }
+      return p ? { ...p, pin_set, ...mail } : { id: s.user.id, role: null, pin_set, ...mail }
     },
     async redeem(code, f) {
       return ok(await sb.rpc('redeem_invite', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing }))
@@ -104,7 +136,9 @@ function supabaseApi() {
       return ok(await sb.rpc('register_scout', { p_name: f.name, p_settlement: f.settlement, p_birth_date: f.birth || null, p_interests: f.interests, p_marketing: !!f.marketing }))
     },
     async registerTalent(code, f) {
-      return ok(await sb.rpc('register_talent', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing, p_employees: Number(f.employees), p_declared: !!f.declared, p_birth_date: f.birth || null }))
+      const r = ok(await sb.rpc('register_talent', { p_code: code, p_name: f.name, p_settlement: f.settlement, p_marketing: !!f.marketing, p_employees: Number(f.employees), p_declared: !!f.declared, p_birth_date: f.birth || null }))
+      if (!r) throw new Error(he('invalid invite')) // a wrong or expired code (counted by the server)
+      return r
     },
     async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_interests: f.interests || [] })) },
     async setAvatar(id, file) {
@@ -116,7 +150,7 @@ function supabaseApi() {
     // forgot password (no SMS): ask → an admin approves → this phone (it holds the token) sets a new password
     async requestReset(phone) { const token = resetToken(); const id = ok(await sb.rpc('request_password_reset', { p_phone: phone, p_token: token })); return { id, token } },
     async resetStatus(id, token) { return ok(await sb.rpc('reset_status', { p_id: id, p_token: token })) },
-    async completeReset(id, token, password) { ok(await sb.rpc('complete_password_reset', { p_id: id, p_token: token, p_password: password })) },
+    async completeReset(id, token, password) { await fn('password-reset', { id, token, password }) },
     // admins switch between the scout view and the talent view
     async switchView(role) { return ok(await sb.rpc('switch_view', { p_role: role })) },
     async saveProfile(id, f) {
@@ -127,7 +161,7 @@ function supabaseApi() {
     mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
     async uploadMedia(uid, file) {
       const type = file.type.startsWith('video/') ? 'video' : 'image'
-      const blob = type === 'image' ? await shrink(file) : file
+      const blob = type === 'image' ? await shrink(file, 1600, true) : await stripVideo(file)
       const ext = type === 'image' ? 'jpg' : (file.name.split('.').pop() || 'mp4').toLowerCase()
       const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
       ok(await sb.storage.from('media').upload(path, blob, { contentType: type === 'image' ? 'image/jpeg' : file.type, upsert: false }))
@@ -193,6 +227,11 @@ function supabaseApi() {
     async adminParentOk(id, note) { ok(await sb.rpc('admin_parent_ok', { p_user: id, p_note: note })) },
     async adminInvites() { return ok(await sb.rpc('admin_invites')) },
     async adminCancelInvite(id, note) { ok(await sb.rpc('admin_cancel_invite', { p_id: id, p_note: note || null })) },
+    async adminRateLimits() { return ok(await sb.rpc('admin_rate_limits')) },
+    async adminRateRelease(kind, key, note) { ok(await sb.rpc('admin_rate_release', { p_kind: kind, p_key: key, p_note: note })) },
+    async adminDeletions() { return ok(await sb.rpc('admin_deletions')) },
+    async adminDeleteForSupport(userId, note) { return fn('account-delete', { action: 'support', user_id: userId, note }, true) },
+    async adminRetryDeletion(id, note) { return fn('account-delete', { action: 'retry', request_id: id, note }, true) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
     async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
     async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
@@ -220,8 +259,24 @@ function supabaseApi() {
     async report(reporterId, targetType, targetId, reason, details) {
       ok(await sb.from('reports').insert({ reporter_id: reporterId, target_type: targetType, target_id: targetId, reason, details }))
     },
-    async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut() },
-    async signOut() { await sb.auth.signOut() },
+    // why the account can't be deleted now (open deal, last admin), or null
+    async deletionBlock() { return ok(await sb.rpc('my_deletion_block')) },
+    // deletion: the password again (a fresh sign-in), then the server function deletes everything
+    async deleteAccount(password, captchaToken) {
+      const u = (await sb.auth.getSession()).data.session?.user
+      if (!u?.phone) throw new Error('משהו השתבש. התנתקו, היכנסו שוב ונסו שוב.')
+      const { error } = await sb.auth.signInWithPassword({ phone: '+' + u.phone.replace(/^\+/, ''), password, options: { captchaToken } })
+      if (error) throw new Error(authMsg(error))
+      await fn('account-delete', { action: 'self' }, true)
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {}); clearLocal()
+    },
+    // 'local' = this device, 'global' = every device, 'others' = every other device (after a new password).
+    // Leaving this device leaves nothing private in this browser.
+    async signOut(scope = 'local') {
+      if (scope === 'others') { const { error } = await sb.auth.signOut({ scope: 'others' }); if (error) throw new Error(authMsg(error)); return }
+      await sb.auth.signOut({ scope: scope === 'global' ? 'global' : 'local' }).catch(() => sb.auth.signOut({ scope: 'local' }))
+      clearLocal()
+    },
 
     // ── catalog (talent's own)
     async myItems(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
@@ -288,10 +343,11 @@ function supabaseApi() {
     async sendImage(conv, file) {
       const uid = (await this.session()).user.id
       const path = `${conv}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
-      ok(await sb.storage.from('chat').upload(path, await shrink(file), { contentType: 'image/jpeg', upsert: false }))
+      ok(await sb.storage.from('chat').upload(path, await shrink(file, 1600, true), { contentType: 'image/jpeg', upsert: false }))
       ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'image', media_path: path }))
     },
-    async chatImage(path) { return ok(await sb.storage.from('chat').createSignedUrl(path, 3600)).signedUrl },
+    // short links (5 minutes): a copied link stops working soon; the screen asks again when one runs out
+    async chatImage(path) { return ok(await sb.storage.from('chat').createSignedUrl(path, 300)).signedUrl },
     async sendItem(conv, itemId) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'item', item_id: itemId })) },
     async dealReceipt(dealId) { return ok(await sb.rpc('deal_receipt', { p_deal: dealId })) },
     // ── my talent: views, numbers, inquiries; my deals, reviews and calendar
@@ -316,14 +372,29 @@ function supabaseApi() {
   }
 }
 // Photos are resized on the phone before upload (max 1600px, JPEG), so they load fast
-async function shrink(file, max = 1600) {
+// On sign-out: nothing private stays in this browser (only the theme choice). Pages already open are
+// replaced by the sign-in screen; the app keeps no offline copy of private data.
+export function clearLocal() {
+  try { Object.keys(localStorage).filter(k => k !== 'talent-theme').forEach(k => localStorage.removeItem(k)) } catch { /* ignore */ }
+  try { sessionStorage.clear() } catch { /* ignore */ }
+  try { globalThis.caches?.keys().then(ks => ks.filter(k => !k.startsWith('workbox-precache')).forEach(k => caches.delete(k))) } catch { /* ignore */ }
+}
+
+// Photos are redrawn on a canvas: only the pixels go up (no GPS location, no device details).
+// strict: if the photo can't be redrawn, it is not uploaded at all (the original could carry a location).
+async function shrink(file, max = 1600, strict = false) {
   try {
     const bmp = await createImageBitmap(file)
     const r = Math.min(1, max / Math.max(bmp.width, bmp.height))
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r)
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-    return await new Promise(res => c.toBlob(b => res(b || file), 'image/jpeg', 0.85))
-  } catch { return file }
+    const out = await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.85))
+    if (!out) throw new Error('encode')
+    return out
+  } catch {
+    if (strict) throw new Error('לא הצלחנו לעבד את התמונה. נסו תמונה אחרת (JPG או PNG).')
+    return file
+  }
 }
 const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
 // "החל מ־₪X": the cheapest active catalog item
@@ -425,17 +496,17 @@ function demoApi() {
   const persist = () => { try { sessionStorage.setItem('demo-me', JSON.stringify(db.me)); if (db.phone && db.me?.role) sessionStorage.setItem('demo-acct-' + db.phone, JSON.stringify(db.me)) } catch { /* ignore */ } }
   const pins = v => { try { if (v) sessionStorage.setItem('demo-pins', JSON.stringify(v)); return JSON.parse(sessionStorage.getItem('demo-pins')) || {} } catch { return v || {} } }
   return {
-    async checkInvite(code) { const i = inv(code); return wait(i ? (i.admin ? 'admin' : i.role) : null) },
+    async checkInvite(code) { const i = inv(code); return wait(i ? { ok: true, role: i.admin ? 'talent' : i.role } : { ok: false, wait: 0 }) },
     async sendOtp(phone) { db.phone = phone; return wait() },
     async verifyOtp(phone, token) { if (token !== '123456') throw new Error('קוד שגוי. בדמו הקוד הוא 123456'); try { db.me = JSON.parse(sessionStorage.getItem('demo-acct-' + phone)) || { id: 'me', role: null } } catch { db.me = { id: 'me', role: null } }; db.phone = phone; persist(); fire(); return wait() },
     // phone + chosen code (demo keeps the codes for this tab only)
-    async signUpPhone(phone, pin) { db.phone = phone; const p = pins(); if (p[phone]) throw new Error('המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'); p[phone] = pin; pins(p); db.me = { id: 'me', role: null, pin_set: true }; persist(); fire(); return wait() },
+    async signUpPhone(phone, pin) { db.phone = phone; const p = pins(); if (p[phone]) throw new Error('המספר הזה כבר רשום. חזרו אחורה והיכנסו ב"כבר יש לי חשבון".'); p[phone] = pin; pins(p); db.me = { id: 'me', role: null, pin_set: true, email_ok: false }; persist(); fire(); return wait() },
     async signInPhone(phone, pin) {
       db.phone = phone; const p = pins(); if (p[phone] !== pin) throw new Error('המספר או הקוד לא נכונים. נסו שוב.')
       try { db.me = JSON.parse(sessionStorage.getItem('demo-acct-' + phone)) || { id: 'me', role: null, pin_set: true } } catch { db.me = { id: 'me', role: null, pin_set: true } }
       persist(); fire(); return wait()
     },
-    async setPin(pin) { if (db.me) { db.me.pin_set = true; persist(); fire() } return wait() },
+    async setPin(pin) { if (db.me) { db.me.pin_set = true; if (db.phone) { const p = pins(); p[db.phone] = pin; pins(p) } persist(); fire() } return wait() },
     async session() { return db.me ? { user: { id: db.me.id } } : null },
     onAuth(cb) { listeners.push(cb); return { unsubscribe: () => { listeners = listeners.filter(f => f !== cb) } } },
     async me() { return wait(db.me && { ...db.me }, 50) },
@@ -482,6 +553,11 @@ function demoApi() {
       return q
     },
     async adminPeople(access = 'pending') { return wait(db.people.filter(p => !access || p.access === access)) },
+    async adminRateLimits() { return wait([{ kind: 'invite', key: 'demo-user', user_id: 'u1', display_name: 'סקאוט לדוגמה', tries_24h: 6, wait_seconds: 1800, last_at: new Date().toISOString() }]) },
+    async adminRateRelease() { return wait() },
+    async adminDeletions() { return wait([{ id: 'd1', user_id: 'u9', display_name: 'משתמש/ת שנמחק/ה', source: 'app', status: 'done', reason: null, tries: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), done_at: new Date().toISOString() }]) },
+    async adminDeleteForSupport() { return wait({ status: 'done' }) },
+    async adminRetryDeletion() { return wait({ status: 'done' }) },
     async adminResets() { return wait(db.resets.filter(r => ['pending', 'approved'].includes(r.status)).map(r => ({ ...r, phone: String(r.phone).replace(/\D/g, ''), asks_24h: 1 }))) },
     async adminDecideReset(id, approve, note) {
       const r = db.resets.find(r => r.id === id); if (!r || r.status !== 'pending') throw new Error('הבקשה הזאת כבר טופלה')
@@ -599,8 +675,23 @@ function demoApi() {
     },
     async adminSignedIn() { db.log.unshift({ id: Date.now(), action: 'admin_signed_in', target_type: 'admin', target_id: null, note: null, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async report() { return wait() },
-    async deleteAccount() { db.me = null; persist(); fire() },
-    async signOut() { db.me = null; persist(); fire() },
+    async deletionBlock() { return wait(null) },
+    async deleteAccount(password) {
+      if (pins()[db.phone] && pins()[db.phone] !== password) throw new Error('המספר או הסיסמה לא נכונים. נסו שוב.')
+      const p = pins(); delete p[db.phone]; pins(p); try { sessionStorage.removeItem('demo-acct-' + db.phone) } catch { /* ignore */ }
+      db.me = null; persist(); fire()
+    },
+    async signOut(scope) { if (scope === 'others') return wait(); db.me = null; persist(); fire() },
+    async needNewPassword() { if (db.me) { db.me.pin_set = false; persist(); fire() } return wait() },
+    async addEmail(email) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new Error('בדקו את כתובת המייל'); if (db.me) { db.me.email_pending = email.trim(); persist() } return wait() },
+    async verifyEmail(email, code) { if (code !== '123456') throw new Error('הקוד לא נכון או שפג תוקפו (10 דקות). בדמו הקוד הוא 123456'); Object.assign(db.me, { email: email.trim(), email_ok: true, email_pending: '' }); persist(); fire(); return wait() },
+    async forgotEmail() { return wait() },
+    async verifyRecovery(email, code) {
+      if (code !== '123456') throw new Error('הקוד לא נכון או שפג תוקפו (10 דקות). בדמו הקוד הוא 123456')
+      const ph = Object.keys(sessionStorage).find(k => { try { return k.startsWith('demo-acct-') && JSON.parse(sessionStorage.getItem(k))?.email === email.trim() } catch { return false } })
+      if (!ph) throw new Error('הקוד לא נכון או שפג תוקפו (10 דקות). בדמו הקוד הוא 123456')
+      db.phone = ph.slice(10); db.me = { ...JSON.parse(sessionStorage.getItem(ph)), pin_set: false }; persist(); fire(); return wait()
+    },
 
     // ── catalog + payment (talent's own)
     async myItems() { return wait(db.myItems) },

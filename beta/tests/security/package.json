@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Security tests for the beta (local Supabase stack only)",
+  "scripts": { "api": "node api.cjs", "perm": "node perm.cjs", "e2e": "node e2e.cjs" },
+  "dependencies": { "@supabase/supabase-js": "^2.121.0", "otplib": "^12.0.1", "pg": "^8.23.1", "playwright": "^1.63.0" }
+}

@@ -15,6 +15,7 @@ import { findPlace } from '../lib/places.js'
 import { WORK } from './Det.jsx'
 import { Privacy } from './Gate.jsx'
 import { FREQ, POLICIES } from '../lib/cancel.js'
+import { captchaToken } from '../lib/captcha.js'
 
 const STATUS = {
   pending: { tag: '⏳ ממתין לאישור', t: 'הכישרון ממתין לאישור', d: 'צוות הבטא בודק כל כישרון חדש. עד האישור הכישרון לא מופיע בגילוי, אבל אפשר כבר למלא הכל.' },
@@ -26,7 +27,7 @@ const STATUS = {
 export default function Me({ onNeedJoin, onCreate }) {
   const { me } = useAuth()
   const nav = useNavigate()
-  const [sheet, setSheet] = useState(null) // terms | delete | details
+  const [sheet, setSheet] = useState(null) // terms | delete | details | out
 
   if (!me?.role) return (
     <section id="me" className="view on" aria-label="הפרופיל שלי">
@@ -51,13 +52,14 @@ export default function Me({ onNeedJoin, onCreate }) {
     <div className="set">
       {me.role !== 'talent' && <button onClick={() => setSheet('details')}><span>הפרטים שלי</span><span className="v">{me.settlement} ›</span></button>}
       <button onClick={() => setSheet('terms')}><span>תנאי הבטא ופרטיות</span><span className="v">›</span></button>
-      <button className="danger" onClick={() => api.signOut().then(() => nav('/'))}><span>התנתקות</span><span className="v">›</span></button>
+      <button className="danger" onClick={() => setSheet('out')}><span>התנתקות</span><span className="v">›</span></button>
       <button className="danger" onClick={() => setSheet('delete')}><span>מחיקת חשבון</span><span className="v">›</span></button>
     </div>
     <p className="note">בבטא התשלום עובר ישירות לכישרון, מחוץ לאפליקציה.</p>
     {sheet === 'terms' && <TermsSheet onClose={() => setSheet(null)} />}
     {sheet === 'delete' && <DeleteSheet onClose={() => setSheet(null)} />}
     {sheet === 'details' && <DetailsSheet onClose={() => setSheet(null)} />}
+    {sheet === 'out' && <SignOutSheet onClose={() => setSheet(null)} />}
   </>
 
   const top = me.is_admin ? <ViewSwitch /> : null
@@ -430,17 +432,81 @@ function TermsSheet({ onClose }) {
   )
 }
 
+// Sign out of this device, or of every device (a lost phone, a shared computer)
+function SignOutSheet({ onClose }) {
+  const nav = useNavigate()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const out = scope => async () => {
+    setBusy(true)
+    try { await api.signOut(scope); nav('/') } catch (x) { toast(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <Sheet onClose={onClose} labelledBy="so-t">
+      <div className="grab" aria-hidden="true" />
+      <div className="sbody">
+        <h2 id="so-t" style={{ margin: '.3rem 0' }}>להתנתק?</h2>
+        <p>אחרי ההתנתקות לא נשאר במכשיר הזה מידע פרטי. כדי לחזור נכנסים עם הטלפון והסיסמה.</p>
+        <div style={{ display: 'grid', gap: '.6rem' }}>
+          <button className="btn big" disabled={busy} onClick={out('local')}>התנתקות מהמכשיר הזה</button>
+          <button className="btn ghost big" disabled={busy} onClick={out('global')}>התנתקות מכל המכשירים</button>
+          <p className="note" style={{ margin: 0 }}>"מכל המכשירים": גם טלפונים ומחשבים אחרים שמחוברים לחשבון יתנתקו, תוך שעה לכל היותר.</p>
+          <button className="btn soft" onClick={onClose}>ביטול</button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
+// Full deletion. First what happens, then the password again, then the server deletes everything it can.
 function DeleteSheet({ onClose }) {
   const nav = useNavigate()
   const toast = useToast()
-  const del = async () => { try { await api.deleteAccount(); nav('/') } catch (x) { toast(x.message) } }
+  const [block, setBlock] = useState(undefined) // undefined = checking, null = can delete, else the reason
+  const [step, setStep] = useState('info') // info | pass
+  const [pw, setPw] = useState('')
+  const [sure, setSure] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => { api.deletionBlock().then(setBlock).catch(() => setBlock(null)) }, [])
+  const del = async e => {
+    e.preventDefault(); setErr(''); setBusy(true)
+    try { await api.deleteAccount(pw, await captchaToken()); toast('החשבון נמחק'); nav('/') } catch (x) { setPw(''); setErr(x.message) } finally { setBusy(false) }
+  }
   return (
     <Sheet onClose={onClose} labelledBy="dl-t">
       <div className="grab" aria-hidden="true" />
       <div className="sbody">
         <h2 id="dl-t" style={{ margin: '.3rem 0' }}>למחוק את החשבון?</h2>
-        <p>הפרופיל יוסתר מיד, והשיחות לא יהיו זמינות יותר. אי אפשר לשחזר.</p>
-        <div className="srow"><button className="btn dangerb ghost" onClick={del}>כן, למחוק</button><button className="btn" onClick={onClose}>ביטול</button></div>
+        {block === undefined && <p aria-busy="true">בודקים…</p>}
+        {block === 'open deal' && <>
+          <p role="alert">יש לכם עסקה פתוחה. כדי למחוק את החשבון, סיימו אותה (הכישרון מסמן "התקבל") או בטלו אותה, ואז חזרו לכאן.</p>
+          <div className="srow"><button className="btn" onClick={() => { onClose(); nav('/me/deals') }}>לעסקאות שלי</button><button className="btn soft" onClick={onClose}>סגירה</button></div>
+        </>}
+        {block === 'last admin' && <>
+          <p role="alert">אתם המנהל/ת האחרון/ה של טאלנט. קודם צרפו מנהל/ת נוסף/ת, ואז אפשר למחוק.</p>
+          <div className="srow"><button className="btn" onClick={onClose}>סגירה</button></div>
+        </>}
+        {block === null && step === 'info' && <>
+          <p>המחיקה סופית ואי אפשר לשחזר אותה. מה קורה:</p>
+          <ul className="del-list">
+            <li>נמחקים: הפרופיל, התמונות והסרטונים, תאריך הלידה, הלייקים, השמירות, התגובות והטוקנים.</li>
+            <li>נשארים בלי השם שלכם: הודעות בצ׳אט (התמונות בהן נמחקות), עסקאות וביקורות, כי הם שייכים גם לצד השני.</li>
+            <li>כל המכשירים מתנתקים, ואי אפשר להיכנס יותר עם הטלפון והסיסמה. אפשר להירשם מחדש בעתיד.</li>
+          </ul>
+          <label className="check"><input type="checkbox" checked={sure} onChange={e => setSure(e.target.checked)} /><span>הבנתי שהמחיקה סופית</span></label>
+          <div className="srow"><button className="btn dangerb ghost" disabled={!sure} onClick={() => setStep('pass')}>המשך למחיקה</button><button className="btn" onClick={onClose}>ביטול</button></div>
+        </>}
+        {block === null && step === 'pass' && (
+          <form onSubmit={del} noValidate>
+            <p>כדי לוודא שזה אתם, הקלידו שוב את הסיסמה.</p>
+            <label className="field pass"><span>הסיסמה שלכם</span>
+              <input type="password" dir="ltr" value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoFocus />
+            </label>
+            <p className="err" role="alert">{err}</p>
+            <div className="srow"><button className="btn dangerb ghost" disabled={busy || pw.length < 6}>{busy ? 'מוחקים…' : 'למחוק לצמיתות'}</button><button type="button" className="btn" onClick={onClose}>ביטול</button></div>
+          </form>
+        )}
       </div>
     </Sheet>
   )

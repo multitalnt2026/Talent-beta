@@ -4,7 +4,7 @@ import { useAuth } from './lib/auth.jsx'
 import { DEMO, api } from './lib/api.js'
 import { Svg, useToast } from './lib/ui.jsx'
 import { useMarks } from './lib/marks.jsx'
-import Gate, { Privacy } from './screens/Gate.jsx'
+import Gate, { Privacy, EMAIL, recovering } from './screens/Gate.jsx'
 import Home from './screens/Home.jsx'
 import Det from './screens/Det.jsx'
 import Me from './screens/Me.jsx'
@@ -59,8 +59,8 @@ export default function App() {
   }, [me?.role, me?.id])
   useEffect(() => { if (me?.role) api.unreadTotal().then(setUnread).catch(() => {}) }, [loc.pathname, me?.role])
 
-  // not signed up yet, or signed up by SMS before codes existed and must choose a code
-  const needsProfile = (!!me && !me.role) || (!!me?.role && !me.pin_set)
+  // not signed up yet; or must choose a new password (an old code, a recovery code); or has no recovery e-mail yet
+  const needsProfile = (!!me && !me.role) || (!!me?.role && (!me.pin_set || recovering() || (EMAIL && !me.email_ok)))
   const showGate = needsProfile || (loc.pathname.startsWith('/join') && !waiting) || (!me && !peek)
   const showWait = !showGate && (rejected || (waiting && !peek))
 

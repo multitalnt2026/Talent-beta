@@ -6,30 +6,43 @@ import { Art, Svg, catEmoji } from '../lib/ui.jsx'
 import { findPlace } from '../lib/places.js'
 import { TERMS } from '../lib/terms.js'
 import { MIN_AGE, ageFrom, ilToday } from '../lib/age.js'
+import { captchaToken } from '../lib/captcha.js'
 
-// Landing + sign-up (round 5).
+// Landing + sign-up.
 // First: "I'm a scout" or "I'm a talent".
-//   Scout:  phone → password (twice) → terms → short profile (photo optional, first name, birth date, settlement, 3+ interests)
-//           → waits for the beta team to approve entry (browsing like a guest meanwhile)
-//   Talent: invite code → employees (more than 2 = not a private person: stop) → phone → password (twice)
+//   Scout:  phone → password (twice) → recovery e-mail + its code → terms → short profile (photo optional, first name,
+//           birth date, settlement, 3+ interests) → waits for the beta team to approve entry (browsing like a guest meanwhile)
+//   Talent: phone → password (twice) → recovery e-mail + its code → invite code (checked by the server only for a signed-in
+//           account, with a limit on wrong tries) → employees (more than 2 = not a private person: stop)
 //           → terms + declaration → name, photo, settlement, one sentence → enters right away; the talent waits for approval
-// Log in: phone → password. Older accounts keep their 6-digit code (not forced to change).
+//   An interrupted sign-up continues where it stopped (the account exists: no phone or password again).
+// Log in: phone → password. An old 6-digit code still signs in once, then a new password is required.
+// Accounts without a confirmed e-mail add one after signing in.
+// Forgot password: a code to the recovery e-mail (never for admins), or the manual request below.
 // Accounts made before codes existed (SMS) sign in once by SMS and then choose a password ('setpin').
 // Forgot password (round 6, no SMS): ask → the beta team calls and approves in the admin site → only this phone
 // (it keeps the request's secret token) chooses a new password, then signs in with it.
-const KEY = 'talent-invite', KIND = 'talent-kind', RESET = 'talent-reset'
+const KEY = 'talent-invite', KIND = 'talent-kind', RESET = 'talent-reset', RECOVER = 'talent-recovering'
+// the recovery e-mail flows are on once the e-mail service is set up (VITE_EMAIL_RECOVERY=1), and always in the demo
+export const EMAIL = DEMO || import.meta.env.VITE_EMAIL_RECOVERY === '1'
+export const recovering = () => { try { return sessionStorage.getItem(RECOVER) === '1' } catch { return false } }
+const setRecovering = on => { try { on ? sessionStorage.setItem(RECOVER, '1') : sessionStorage.removeItem(RECOVER) } catch { /* ignore */ } }
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch { /* ignore */ } }
 const recall = k => { try { return localStorage.getItem(k) || '' } catch { return '' } }
 const savedReset = () => { try { return JSON.parse(recall(RESET)) || null } catch { return null } }
-// a strong password: 8+ characters, letters and digits
-export const strong = v => v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v)
+// a strong password: 8+ characters, letters and digits (the server checks the same)
+export const strong = v => v.length >= 8 && v.length <= 72 && /\p{L}/u.test(v) && /\d/.test(v)
+const noMail = s => EMAIL ? s : s.filter(x => x !== 'email' && x !== 'ecode')
 const ORDER = {
-  scout: ['land', 'phone', 'pass', 'pass2', 'terms', 'sprofile'],
-  talent: ['land', 'code', 'emp', 'phone', 'pass', 'pass2', 'terms', 'tprofile'],
+  scout: noMail(['land', 'phone', 'pass', 'pass2', 'email', 'ecode', 'terms', 'sprofile']),
+  talent: noMail(['land', 'phone', 'pass', 'pass2', 'email', 'ecode', 'code', 'emp', 'terms', 'tprofile']),
   login: ['land', 'phone', 'pass'],
   reset: ['land', 'rreq', 'rwait', 'pass', 'pass2'],
+  remail: ['land', 'remail', 'rcode'],
+  addmail: ['email', 'ecode'],
   sms: ['land', 'phone', 'otp']
 }
+const waitText = s => s >= 3600 ? 'בעוד שעה' : s >= 120 ? `בעוד ${Math.ceil(s / 60)} דקות` : 'בעוד דקה'
 
 const FC = [['crafts', 'עבודות יד ויצירה'], ['lessons', 'שיעורים פרטיים'], ['sport', 'אימון בטבע'], ['activity', 'הפעלות לילדים']]
 
@@ -38,12 +51,17 @@ export default function Gate({ onPeek }) {
   const nav = useNavigate()
   const loc = useLocation()
   const half = !!me && !me.role // signed in, profile not finished
-  const noPin = !!me?.role && !me.pin_set // signed up before codes: choose a password now
+  const noPin = !!me?.role && (!me.pin_set || recovering()) // an old code, or a recovery code: choose a password now
+  const needMail = EMAIL && !!me?.role && !me.email_ok // signed in, no confirmed recovery e-mail yet
+  // where an interrupted sign-up continues (the account already exists)
+  const resume = k => EMAIL && !me?.email_ok ? 'email' : k === 'scout' ? 'terms' : k === 'talent' ? 'code' : 'land'
   const [kind, setKind] = useState(() => recall(KIND) || null) // scout | talent
   const [reset, setReset] = useState(() => me ? null : savedReset()) // { id, token, phone } of a waiting request
   const [rst, setRst] = useState('') // its status
-  const [mode, setMode] = useState(noPin ? 'setpin' : reset ? 'reset' : 'signup')
-  const [step, setStep] = useState(() => noPin ? 'pass' : reset ? 'rwait' : half ? (recall(KIND) === 'scout' ? 'terms' : recall(KIND) === 'talent' ? 'code' : 'land') : 'land')
+  const [mode, setMode] = useState(noPin ? 'setpin' : needMail ? 'addmail' : reset ? 'reset' : 'signup')
+  const [step, setStep] = useState(() => noPin ? 'pass' : needMail ? 'email' : reset ? 'rwait' : half && recall(KIND) ? resume(recall(KIND)) : 'land')
+  const [email, setEmail] = useState(me?.email_pending || '')
+  const [ecode, setEcode] = useState('')
   const [code, setCode] = useState(recall(KEY))
   const [role, setRole] = useState(null) // what the code makes: talent | scout | admin
   const [emp, setEmp] = useState(null)
@@ -72,24 +90,26 @@ export default function Gate({ onPeek }) {
   }
   const pick = k => () => {
     setKind(k); store(KIND, k); setMode('signup')
-    if (half) return setStep(k === 'scout' ? 'terms' : 'code')
-    setStep(k === 'scout' ? 'phone' : 'code')
+    if (half) return setStep(resume(k))
+    setStep('phone')
   }
   const back = () => {
-    if (noPin) return step === 'pass2' ? (setPin2(''), setStep('pass')) : step === 'totp' ? (setPin2(''), setStep('pass2')) : api.signOut().then(() => { setMode('signup'); setStep('land') })
+    if (noPin) return step === 'pass2' ? (setPin2(''), setStep('pass')) : step === 'totp' ? (setPin2(''), setStep('pass2')) : api.signOut().then(() => { setRecovering(false); setMode('signup'); setStep('land') })
+    if (mode === 'addmail') return step === 'ecode' ? setStep('email') : api.signOut().then(() => { setMode('signup'); setStep('land') })
     if (step === 'land') return onPeek()
+    if (step === 'remail') { setMode('login'); return setStep('pass') }
+    if (step === 'rcode') return setStep('remail')
     if (step === 'rreq') { setMode('login'); return setStep('phone') }
     if (step === 'rwait') { setMode('signup'); return setStep('land') }
     if (step === 'nope') return setStep('emp')
     if (step === 'pass2') { setPin2(''); return setStep('pass') }
     if (step === 'otp') return setStep('phone')
-    if (half && ['code', 'terms'].includes(step) && (step === 'code' || kind === 'scout')) return setStep('land')
     const i = flow.indexOf(step)
     if (i <= 0) return setStep('land')
     let prev = flow[i - 1]
-    if (['pass', 'pass2'].includes(prev) && (half || me)) prev = kind === 'talent' ? 'emp' : 'land' // the account exists: don't ask for the password again
-    if (prev === 'phone' && half) prev = kind === 'talent' ? 'emp' : 'land'
     if (prev === 'emp' && !talentCode) prev = 'code'
+    if (['ecode', 'email'].includes(prev) && me?.email_ok) prev = 'land' // the e-mail is confirmed: nothing to redo
+    if (['phone', 'pass', 'pass2'].includes(prev) && me) prev = 'land' // the account exists: don't ask for the password again
     setStep(prev)
   }
 
@@ -97,30 +117,46 @@ export default function Gate({ onPeek }) {
     // forgiving: Hebrew keyboard letters, spaces, a missing "TL-", the letter O for zero
     const typed = code.trim().toUpperCase()
     const core = typed.replace(/[^0-9A-Z]/g, '').replace(/^TL/, '').replace(/O/g, '0')
-    let c = typed, r = await api.checkInvite(typed)
-    if (!r && /^[0-9A-F]{6}$/.test(core)) { c = 'TL-' + core; r = await api.checkInvite(c) }
-    if (!r) throw new Error('הקוד לא תקף או שכבר נוצל. בדקו שהוא מוקלד בדיוק כמו שקיבלתם (למשל TL-1A2B3C), או בקשו קוד חדש.')
-    setCode(c); store(KEY, c); setRole(r)
-    if (r === 'talent') return setStep('emp')
-    setStep(half ? 'terms' : 'phone')
+    // the usual form first (TL- and 6 characters), so a typo costs one try, not two
+    let c = /^[0-9A-F]{6}$/.test(core) ? 'TL-' + core : typed, r = await api.checkInvite(c)
+    if (!r?.ok && !r?.wait && c !== typed) { c = typed; r = await api.checkInvite(c) }
+    if (r?.wait) throw new Error(`יותר מדי קודים שגויים. אפשר לנסות שוב ${waitText(r.wait)}, או לבקש מהצוות קוד חדש.`)
+    if (!r?.ok) throw new Error('הקוד לא תקף או שכבר נוצל. בדקו שהוא מוקלד בדיוק כמו שקיבלתם (למשל TL-1A2B3C), או בקשו קוד חדש.')
+    setCode(c); store(KEY, c); setRole(r.role)
+    if (r.role === 'talent') return setStep('emp')
+    setStep('terms')
   })
-  const submitEmp = n => () => { setEmp(n); if (n > 2) return setStep('nope'); setStep(half ? 'terms' : 'phone') }
+  const submitEmp = n => () => { setEmp(n); if (n > 2) return setStep('nope'); setStep('terms') }
   const submitPhone = run(async () => {
     const e164 = toE164(phone)
     if (!e164) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
     if (mode === 'sms') { await api.sendOtp(e164); setOtp(''); return setStep('otp') }
     setPin(''); setPin2(''); setStep('pass')
   })
-  // after signing in: home, or finish the profile if it was never finished
+  // after signing in: a new password if needed, then the recovery e-mail, then home; or finish an unfinished profile
   const afterSignIn = async () => {
     const m = await api.me()
-    if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass') } // signed in by SMS: choose a password now
+    if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass') } // an old code: choose a password now
+    else if (m?.role && EMAIL && !m.email_ok) { await refresh(); setEmail(m.email_pending || ''); setMode('addmail'); setStep('email') }
     else if (m?.role) { await refresh(); nav('/') }
-    else { await refresh(); setMode('signup'); setStep(kind === 'talent' ? (code ? 'terms' : 'code') : kind === 'scout' ? 'terms' : 'land') }
+    else {
+      await refresh(); setMode('signup')
+      const k = kind || recall(KIND)
+      setStep(EMAIL && !m?.email_ok ? 'email' : k === 'talent' ? (code ? 'terms' : 'code') : k === 'scout' ? 'terms' : 'land')
+    }
+  }
+  // after a new password (old code or recovery): every other device is signed out
+  const afterNewPin = async () => {
+    await api.signOut('others').catch(() => {})
+    setRecovering(false); await refresh()
+    const m = await api.me()
+    if (EMAIL && !m?.email_ok) { setEmail(m?.email_pending || ''); setMode('addmail'); return setStep('email') }
+    nav('/')
   }
   const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })
   const submitLogin = run(async () => {
-    try { await api.signInPhone(toE164(phone), pin) } catch (x) { setPin(''); throw x }
+    try { await api.signInPhone(toE164(phone), pin, await captchaToken()) } catch (x) { setPin(''); throw x }
+    if (!strong(pin)) await api.needNewPassword() // signed in with an old 6-digit code: a new password now
     await afterSignIn()
   })
   // sign-up / new password: first choose, then type again
@@ -132,19 +168,43 @@ export default function Gate({ onPeek }) {
   const confirmPin = run(async () => {
     if (pin2 !== pin) { setPin2(''); throw new Error('הסיסמאות לא זהות. הקלידו שוב את הסיסמה שבחרתם.') }
     if (mode === 'reset') {
-      await api.completeReset(reset.id, reset.token, pin)
+      await api.completeReset(reset.id, reset.token, pin) // the server ends every session of the account
       store(RESET, null); setReset(null)
-      await api.signInPhone(reset.phone, pin)
+      await api.signInPhone(reset.phone, pin, await captchaToken())
       await afterSignIn(); return
     }
     if (noPin) {
       // accounts with an authenticator app (admins): Supabase asks for its code before a new password can be saved
       const st = await api.mfaStatus()
       if (st.factor && st.level !== 'aal2') { setFactor(st.factor.id); setTotp(''); return setStep('totp') }
-      await api.setPin(pin); await refresh(); nav('/'); return
+      await api.setPin(pin); await afterNewPin(); return
     }
-    await api.signUpPhone(toE164(phone), pin)
-    await refresh(); setStep('terms')
+    await api.signUpPhone(toE164(phone), pin, await captchaToken())
+    await refresh(); setStep(EMAIL ? 'email' : kind === 'talent' ? 'code' : 'terms')
+  })
+  // the recovery e-mail: a 6-digit code confirms it is yours
+  const submitEmail = run(async () => {
+    const v = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) throw new Error('בדקו את כתובת המייל, למשל name@gmail.com')
+    await api.addEmail(v); setEcode(''); setStep('ecode')
+  })
+  const submitEcode = run(async (val = ecode) => {
+    try { await api.verifyEmail(email, val.trim()) } catch (x) { setEcode(''); throw x }
+    await refresh()
+    if (mode === 'addmail') return nav('/')
+    setStep(kind === 'talent' || recall(KIND) === 'talent' ? 'code' : 'terms')
+  })
+  // forgot password by e-mail: the same answer whether or not the address is registered
+  const askRecovery = run(async () => {
+    const v = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) throw new Error('בדקו את כתובת המייל, למשל name@gmail.com')
+    await api.forgotEmail(v, await captchaToken()); setEcode(''); setStep('rcode')
+  })
+  const submitRecovery = run(async (val = ecode) => {
+    setRecovering(true) // keeps this screen open once the code signs in, until a new password is saved
+    try { await api.verifyRecovery(email, val.trim()) } catch (x) { setRecovering(false); setEcode(''); throw x }
+    await api.needNewPassword() // if this tab closes now, the next sign-in still asks for a new password
+    await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass')
   })
   // forgot password
   const askReset = run(async () => {
@@ -161,14 +221,16 @@ export default function Gate({ onPeek }) {
   useEffect(() => { if (step === 'rwait' && reset) checkReset() }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
   const submitTotp = run(async (val = totp) => {
     try { await api.mfaVerify(factor, val) } catch (x) { setTotp(''); throw x }
-    await api.setPin(pin); await refresh(); nav('/')
+    await api.setPin(pin); await afterNewPin()
   })
   const toggleInterest = id => setF(x => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter(i => i !== id) : [...x.interests, id] }))
   const choosePhoto = e => {
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) return setErr('רק תמונה')
-    setPhoto({ file, url: URL.createObjectURL(file) })
+    // the photo is redrawn before upload (no hidden location data); one that can't be read is refused now, not later
+    createImageBitmap(file).then(bmp => { bmp.close?.(); setErr(''); setPhoto({ file, url: URL.createObjectURL(file) }) })
+      .catch(() => setErr('לא הצלחנו לעבד את התמונה. נסו תמונה אחרת (JPG או PNG).'))
   }
   // the server checks the same (16+, Israel's date); this only saves a round trip
   const checkBirth = () => {
@@ -203,7 +265,7 @@ export default function Gate({ onPeek }) {
     if (talentCode && f.bio.trim().length < 5) throw new Error('משפט אחד עליכם')
     const r = await api.registerTalent(code || recall(KEY), { ...f, name: f.name.trim(), bio: f.bio.trim(), marketing: agree.marketing, employees: emp ?? 0, declared: agree.declare })
     const m = await api.me()
-    if (photo && m?.id) await api.setAvatar(m.id, photo.file).catch(() => {})
+    if (photo && m?.id) await api.setAvatar(m.id, photo.file).catch(() => {}) // the account exists now; a photo can be added later
     store(KIND, null)
     await refresh()
     nav(r === 'talent' ? '/me' : '/', r === 'talent' ? { state: { edit: Date.now() } } : undefined)
@@ -242,7 +304,7 @@ export default function Gate({ onPeek }) {
             <p className="lede">שיעורים, פעילויות, עבודות יד ויצירה מאנשים מוכשרים. גוללים, מתאהבים, וסוגרים בצ׳אט.</p>
             <div className="kinds" role="group" aria-label="איך נרשמים?">
               <button className="kind" id="l-scout" onClick={pick('scout')}><span aria-hidden="true">🔎</span><b>אני סקאוט</b><small>מחפשים כישרונות קרוב לבית</small></button>
-              <button className="kind" id="l-talent" onClick={pick('talent')}><span aria-hidden="true">✨</span><b>אני כישרון</b><small>מציעים שירות או יצירה (עם קוד הזמנה)</small></button>
+              <button className="kind" id="l-talent" onClick={pick('talent')}><span aria-hidden="true">✨</span><b>אני כישרון</b><small>מציעים שירות או יצירה (קוד הזמנה מבקשים אחרי הסיסמה)</small></button>
             </div>
             <div className="gfoot" style={{ paddingTop: '.4rem' }}>
               {!half && <button className="btn ghost big" id="l-login" onClick={() => { setMode('login'); setPhone(''); setPin(''); setStep('phone') }}>כבר יש לי חשבון</button>}
@@ -258,7 +320,7 @@ export default function Gate({ onPeek }) {
         <section className="gs on" id="g-code" aria-labelledby="gc-h">
           <Top />
           <h1 id="gc-h">קוד ההזמנה שלכם</h1>
-          <p className="lede">כישרונות מצטרפים לבטא עם קוד הזמנה מהצוות. עם הקוד נכנסים מיד, והכישרון מופיע בגילוי אחרי אישור.</p>
+          <p className="lede">כישרונות מצטרפים לבטא עם קוד הזמנה מהצוות. החשבון שלכם כבר נוצר: עם הקוד ממשיכים, והכישרון מופיע בגילוי אחרי אישור.</p>
           <form onSubmit={submitCode} noValidate style={{ display: 'contents' }}>
             <label className="field"><span>קוד הזמנה</span>
               <input value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} dir="ltr" placeholder="TL-1A2B3C" style={{ letterSpacing: '.08em', textAlign: 'center', fontWeight: 700 }} />
@@ -267,7 +329,7 @@ export default function Gate({ onPeek }) {
             {DEMO && <p className="note">בדמו: TALENT (כישרון) · ADMIN · DEMO (סקאוט עם קוד)</p>}
             <div className="gfoot"><button className="btn big" disabled={busy || !code.trim()}>המשך</button></div>
           </form>
-          <p className="note" style={{ textAlign: 'center' }}>אין לכם קוד? <button className="linkb" onClick={pick('scout')}>הירשמו כסקאוט</button>, ובקשו קוד מהצוות.</p>
+          <p className="note" style={{ textAlign: 'center' }}>אין לכם קוד? <button className="linkb" onClick={pick('scout')}>המשיכו כסקאוט</button>, ובקשו קוד מהצוות.</p>
         </section>
       )}
 
@@ -358,6 +420,64 @@ export default function Gate({ onPeek }) {
         </section>
       )}
 
+      {step === 'email' && (
+        <section className="gs on" id="g-email" aria-labelledby="gem-h">
+          <Top prog={mode === 'signup'} />
+          <h1 id="gem-h">מייל לשחזור הסיסמה</h1>
+          <p className="lede">אם תשכחו את הסיסמה, נשלח לכאן קוד חד־פעמי. המייל לא מוצג לאף אחד, ולא נשלח אליו פרסום.</p>
+          <form onSubmit={submitEmail} noValidate style={{ display: 'contents' }}>
+            <label className="field"><span>כתובת מייל</span>
+              <input id="gem-n" type="email" inputMode="email" dir="ltr" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+            </label>
+            <Err />
+            <div className="gfoot"><button className="btn big" disabled={busy || !email.trim()}>שליחת קוד</button></div>
+          </form>
+          {mode === 'addmail' && <p className="note">החל מעכשיו כל חשבון צריך מייל לשחזור. זה לוקח דקה.</p>}
+        </section>
+      )}
+
+      {step === 'ecode' && (
+        <section className="gs on" id="g-ecode" aria-labelledby="gec-h">
+          <Top prog={mode === 'signup'} />
+          <h1 id="gec-h">הקוד שקיבלתם במייל</h1>
+          <p className="lede">שלחנו קוד בן 6 ספרות ל־<span dir="ltr" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</span>. הקוד תקף ל־10 דקות.</p>
+          <Otp value={ecode} onChange={setEcode} onDone={v => submitEcode(null, v)} disabled={busy} label="הקוד מהמייל" />
+          <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+          <div className="demo"><span>לא הגיע? בדקו גם בספאם.</span><button className="linkb" onClick={() => setStep('email')}>לשנות מייל או לשלוח שוב</button></div>
+          {DEMO && <p className="note">בדמו הקוד הוא 123456.</p>}
+          <div className="gfoot"><button className="btn big" disabled={busy || ecode.length < 6} onClick={() => submitEcode(null, ecode)}>אישור</button></div>
+        </section>
+      )}
+
+      {step === 'remail' && (
+        <section className="gs on" id="g-remail" aria-labelledby="grm-h">
+          <Top prog={false} />
+          <h1 id="grm-h">שכחתם את הסיסמה?</h1>
+          <p className="lede">הקלידו את המייל ששמרתם לשחזור. אם הוא רשום אצלנו, יגיע אליו קוד חד־פעמי, תקף ל־10 דקות.</p>
+          <form onSubmit={askRecovery} noValidate style={{ display: 'contents' }}>
+            <label className="field"><span>כתובת מייל</span>
+              <input id="grm-n" type="email" inputMode="email" dir="ltr" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="name@gmail.com" value={email} onChange={e => setEmail(e.target.value)} />
+            </label>
+            <Err />
+            <div className="gfoot"><button className="btn big" disabled={busy || !email.trim()}>שליחת קוד</button></div>
+          </form>
+          <p className="note" style={{ textAlign: 'center' }}>אין לכם גישה למייל, או שאתם מנהלים? <button className="linkb" onClick={() => { setMode('reset'); setStep(reset ? 'rwait' : 'rreq') }}>בקשה מצוות הבטא</button></p>
+        </section>
+      )}
+
+      {step === 'rcode' && (
+        <section className="gs on" id="g-rcode" aria-labelledby="grc-h">
+          <Top prog={false} />
+          <h1 id="grc-h">הקוד מהמייל</h1>
+          <p className="lede">אם המייל <span dir="ltr" style={{ overflowWrap: 'anywhere' }}>{email.trim()}</span> רשום בטאלנט, שלחנו אליו קוד בן 6 ספרות. הקוד תקף ל־10 דקות ולשימוש אחד.</p>
+          <Otp value={ecode} onChange={setEcode} onDone={v => submitRecovery(null, v)} disabled={busy} label="הקוד מהמייל" />
+          <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
+          <div className="demo"><span>לא הגיע? בדקו גם בספאם.</span><button className="linkb" onClick={() => setStep('remail')}>לשלוח שוב</button></div>
+          {DEMO && <p className="note">בדמו הקוד הוא 123456.</p>}
+          <div className="gfoot"><button className="btn big" disabled={busy || ecode.length < 6} onClick={() => submitRecovery(null, ecode)}>אישור</button></div>
+        </section>
+      )}
+
       {step === 'otp' && (
         <section className="gs on" id="g-otp" aria-labelledby="go-h">
           <Top prog={false} />
@@ -376,24 +496,26 @@ export default function Gate({ onPeek }) {
           <Top prog={mode === 'signup'} />
           {!isNewPass ? <>
             <h1 id="gpin-h">הסיסמה שלכם</h1>
-            <p className="lede">הסיסמה שבחרתם כשנרשמתם (או הקוד בן 6 הספרות, אם נרשמתם לפני שהיו סיסמאות), למספר <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{phone}</span>.</p>
+            <p className="lede">הסיסמה שבחרתם כשנרשמתם (או הקוד בן 6 הספרות, אם נרשמתם לפני שהיו סיסמאות: אחרי הכניסה תבחרו סיסמה חדשה), למספר <span dir="ltr" style={{ whiteSpace: 'nowrap' }}>{phone}</span>.</p>
             <form onSubmit={submitLogin} noValidate style={{ display: 'contents' }}>
               <Pass value={pin} onChange={setPin} label="סיסמה" auto="current-password" />
               <Err />
-              <div className="demo"><span>שכחתם?</span><button type="button" className="linkb" id="g-forgot" onClick={() => { setMode('reset'); setStep(reset ? 'rwait' : 'rreq') }}>שכחתי סיסמה</button></div>
+              <div className="demo"><span>שכחתם?</span><button type="button" className="linkb" id="g-forgot" onClick={() => { if (EMAIL && !reset) { setMode('remail'); setEcode(''); return setStep('remail') } setMode('reset'); setStep(reset ? 'rwait' : 'rreq') }}>שכחתי סיסמה</button></div>
               {DEMO && <p className="note">בדמו: נרשמים עם כל סיסמה חזקה, ונכנסים איתה.</p>}
               <div className="gfoot"><button className="btn big" disabled={busy || pin.length < 6}>כניסה</button></div>
             </form>
           </> : <>
             <h1 id="gpin-h">בחרו סיסמה</h1>
             <p className="lede">{mode === 'reset' ? 'הבקשה אושרה. בחרו סיסמה חדשה: אחרי השמירה תיכנסו מיד, וכל מכשיר אחר שמחובר לחשבון יתנתק.'
-              : <>{noPin ? 'מעכשיו נכנסים בלי SMS: מספר הטלפון וסיסמה שתבחרו. ' : ''}יחד עם מספר הטלפון, זו הכניסה שלכם לטאלנט.</>}</p>
+              : noPin ? 'בחרו סיסמה חדשה. אחרי השמירה, כל מכשיר אחר שמחובר לחשבון יתנתק.'
+                : 'יחד עם מספר הטלפון, זו הכניסה שלכם לטאלנט.'}</p>
             <form onSubmit={choosePin} noValidate style={{ display: 'contents' }}>
               <Pass value={pin} onChange={setPin} label="סיסמה חדשה" auto="new-password" />
               <ul className="rules" aria-label="דרישות הסיסמה">
                 <li className={pin.length >= 8 ? 'ok' : ''}>לפחות 8 תווים</li>
                 <li className={/\p{L}/u.test(pin) ? 'ok' : ''}>אותיות</li>
                 <li className={/\d/.test(pin) ? 'ok' : ''}>ספרות</li>
+                {phone.replace(/\D/g, '').length >= 9 && <li className={pin && !pin.replace(/\D/g, '').includes(phone.replace(/\D/g, '').slice(-7)) ? 'ok' : ''}>בלי מספר הטלפון</li>}
               </ul>
               <Err />
               <div className="gfoot"><button className="btn big" disabled={busy || !strong(pin)}>המשך</button></div>

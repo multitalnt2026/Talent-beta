@@ -263,3 +263,10 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 /* birth date: parent approval note for talents aged 16–17 */
 .field small.minor-note{display:block;margin-top:.35rem;padding:.45rem .6rem;border-radius:10px;background:color-mix(in srgb,var(--cta) 12%,transparent);color:inherit;font-weight:500}
 .field input[type=date]{min-height:44px;text-align:right}
+
+/* account deletion: what happens */
+.del-list { margin: .2rem 0 .8rem; padding-inline-start: 1.2rem; display: grid; gap: .45rem; line-height: 1.5 }
+/* Turnstile shows a box only when Cloudflare is unsure; it floats above the sheet */
+.cf-box:not(:empty) { position: fixed; inset-inline: 0; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 9999 }
+.m.pic .chat-photo { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: .8rem }
+.m.pic .chat-photo:focus-visible { outline: 3px solid var(--brand, #0B7F86); outline-offset: 2px }

@@ -224,11 +224,18 @@ function stage(th) {
   return d.talent_paid_at ? 'work' : 'pay'
 }
 
-// a chat photo: private, opened with a link that lasts an hour
+// a chat photo: private (only the two sides and a verified admin), opened with a link that lasts 5 minutes.
+// A link that ran out is asked for again; opening it full size asks for a fresh one.
 function ChatPhoto({ path }) {
   const [url, setUrl] = useState(null)
-  useEffect(() => { let on = true; api.chatImage(path).then(u => on && setUrl(u)).catch(() => {}); return () => { on = false } }, [path])
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="תמונה בצ׳אט" loading="lazy" /></a> : <div className="ph" aria-busy="true" />
+  const tries = useRef(0)
+  const load = useCallback(() => api.chatImage(path).then(setUrl).catch(() => {}), [path])
+  useEffect(() => { tries.current = 0; let on = true; api.chatImage(path).then(u => on && setUrl(u)).catch(() => {}); return () => { on = false } }, [path])
+  const again = () => { if (tries.current++ < 2) load() }
+  const open = async () => { try { const u = await api.chatImage(path); window.open(u, '_blank', 'noopener,noreferrer') } catch { /* stays as is */ } }
+  return url
+    ? <button type="button" className="chat-photo" aria-label="פתיחת התמונה בגודל מלא" onClick={open}><img src={url} alt="תמונה בצ׳אט" loading="lazy" referrerPolicy="no-referrer" onError={again} /></button>
+    : <div className="ph" aria-busy="true" />
 }
 
 // After the talent confirms the payment: a deal confirmation with its number

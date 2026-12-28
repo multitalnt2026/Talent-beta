@@ -11,7 +11,8 @@ const ACTION = {
   admin_signed_in: 'נכנס/ה לממשק הניהול',
   user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה',
   reset_approved: 'אישר/ה איפוס סיסמה', reset_rejected: 'דחה/תה איפוס סיסמה',
-  parent_ok: 'תיעד/ה אישור הורה', invite_cancelled: 'ביטל/ה הזמנה'
+  parent_ok: 'תיעד/ה אישור הורה', invite_cancelled: 'ביטל/ה הזמנה',
+  rate_released: 'שחרר/ה חסימת ניסיונות', deletion_support: 'מחק/ה חשבון לבקשת תמיכה', deletion_retry: 'הריץ/ה שוב מחיקת חשבון'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const url = p => p ? api.mediaUrl(p) : null
@@ -171,7 +172,7 @@ function Login({ onDone }) {
 }
 
 // [key, icon, label, short label for the phone tab bar]
-const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['invites', '🎟️', 'הזמנות', 'הזמנות'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
+const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['invites', '🎟️', 'הזמנות', 'הזמנות'], ['safety', '🛡️', 'חסימות ומחיקות', 'אבטחה'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
 
 function Shell({ me, onSignOut }) {
   const [tab, setTab] = useState(() => (location.hash.slice(1) in Object.fromEntries(TABS)) ? location.hash.slice(1) : 'pending')
@@ -220,6 +221,7 @@ function Shell({ me, onSignOut }) {
         {tab === 'talents' && <Talents {...ctx} />}
         {tab === 'reports' && <Reports {...ctx} />}
         {tab === 'invites' && <Invites {...ctx} />}
+        {tab === 'safety' && <Safety {...ctx} />}
         {tab === 'stats' && <Stats {...ctx} />}
         {tab === 'log' && <Log {...ctx} />}
       </main>
@@ -449,6 +451,68 @@ function Stats({ stats }) {
   </>
 }
 
+const KIND_HE = { invite: 'קודי הזמנה שגויים', login: 'כניסה', signup: 'הרשמה', reset: 'איפוס סיסמה' }
+const DEL_HE = { queued: 'בתור', running: 'בתהליך', done: '✓ נמחק', failed: 'נכשל', blocked: 'חסום' }
+const REASON_HE = { 'open deal': 'יש עסקה פתוחה', 'last admin': 'המנהל/ת האחרון/ה' }
+const waitHe = s => s >= 3600 ? `${Math.ceil(s / 3600)} שע׳` : s > 0 ? `${Math.ceil(s / 60)} דק׳` : 'אין'
+const askNote = q => { const n = prompt(q); if (n === null) return null; if (n.trim().length < 3) { alert('כתבו סיבה קצרה (3 תווים לפחות)'); return null } return n.trim() }
+
+// Unusual blocks (many wrong tries) and account deletions. Every release and deletion is written to the log.
+function Safety({ act, toast }) {
+  const [blocks, setBlocks] = useState(null)
+  const [dels, setDels] = useState(null)
+  const [people, setPeople] = useState(null)
+  const [q, setQ] = useState('')
+  const load = useCallback(() => Promise.all([api.adminRateLimits().then(setBlocks), api.adminDeletions().then(setDels)]).catch(e => toast(e.message)), [toast])
+  useEffect(() => { load() }, [load])
+  const run = (fn, done) => act(fn, done).then(load)
+  const find = async e => { e.preventDefault(); try { setPeople((await api.adminPeople(null)).filter(p => (p.display_name || '').includes(q.trim())).slice(0, 20)) } catch (x) { toast(x.message) } }
+  return <>
+    <div className="ph"><div><h2>חסימות לא שגרתיות</h2><p>חשבונות שניסו יותר מדי פעמים ביממה האחרונה (למשל קודי הזמנה שגויים). שחרור מאפס את הספירה, ונרשם ביומן עם הסיבה.</p></div></div>
+    {!blocks ? <p className="empty" aria-busy="true">טוען…</p> : !blocks.length ? <p className="empty">אין חסימות כרגע.</p> : (
+      <div className="tbl-wrap"><table className="cards">
+        <thead><tr><th>מי</th><th>מה</th><th>ניסיונות ביממה</th><th>עוד חסום</th><th>אחרון</th><th></th></tr></thead>
+        <tbody>{blocks.map(b => <tr key={b.kind + b.key}>
+          <td className="lead">{b.display_name || 'לא מזוהה'}</td><td data-l="מה">{KIND_HE[b.kind] || b.kind}</td>
+          <td data-l="ניסיונות ביממה" className="num">{b.tries_24h}</td><td data-l="עוד חסום">{waitHe(b.wait_seconds)}</td><td data-l="אחרון" className="num when">{when(b.last_at)}</td>
+          <td><button className="btn ghost sm" onClick={() => { const n = askNote('למה לשחרר? (נרשם ביומן)'); if (n) run(() => api.adminRateRelease(b.kind, b.key, n), 'החסימה שוחררה') }}>שחרור</button></td>
+        </tr>)}</tbody>
+      </table></div>
+    )}
+    <div style={{ height: '1.5rem' }} />
+    <div className="ph"><div><h2>מחיקות חשבון</h2><p>מחיקה מלאה: הפרופיל, התמונות והסרטונים, תאריך הלידה, ההרשמות והטוקנים נמחקים. הודעות, עסקאות וביקורות נשארות בלי שם. מחיקה שנכשלה אפשר להריץ שוב.</p></div></div>
+    {!dels ? <p className="empty" aria-busy="true">טוען…</p> : !dels.length ? <p className="empty">עוד אין מחיקות.</p> : (
+      <div className="tbl-wrap"><table className="cards">
+        <thead><tr><th>מתי</th><th>מקור</th><th>מצב</th><th>סיבה</th><th>ניסיונות</th><th></th></tr></thead>
+        <tbody>{dels.map(d => <tr key={d.id}>
+          <td className="num when lead">{when(d.created_at)}</td><td data-l="מקור">{d.source === 'support' ? 'בקשת תמיכה' : 'מהאפליקציה'}</td>
+          <td data-l="מצב">{DEL_HE[d.status] || d.status}</td><td data-l="סיבה" className={`muted${d.reason ? '' : ' m-empty'}`}>{REASON_HE[d.reason] || (d.reason ? 'תקלה זמנית' : '')}</td>
+          <td data-l="ניסיונות" className="num">{d.tries}</td>
+          <td>{['failed', 'blocked'].includes(d.status) && <button className="btn ghost sm" onClick={() => { const n = askNote('למה להריץ שוב? (נרשם ביומן)'); if (n) run(() => api.adminRetryDeletion(d.id, n), 'המחיקה הורצה שוב') }}>להריץ שוב</button>}</td>
+        </tr>)}</tbody>
+      </table></div>
+    )}
+    <div style={{ height: '1rem' }} />
+    <div className="card" style={{ padding: '1rem' }}>
+      <h3 style={{ margin: '0 0 .3rem' }}>מחיקה לבקשת תמיכה</h3>
+      <p className="muted" style={{ marginTop: 0 }}>רק אחרי שווידאתם בשיחה שזה בעל/ת החשבון. החסימות זהות: עסקה פתוחה או המנהל/ת האחרון/ה. את החשבון שלכם מוחקים מהאפליקציה.</p>
+      <form onSubmit={find} className="row" style={{ gap: '.5rem' }}>
+        <input className="inp" value={q} onChange={e => setQ(e.target.value)} placeholder="שם המשתמש/ת" aria-label="חיפוש לפי שם" style={{ flex: 1, minWidth: 0 }} />
+        <button className="btn ghost" disabled={q.trim().length < 2}>חיפוש</button>
+      </form>
+      {people && (!people.length ? <p className="empty">לא נמצא.</p> : <ul style={{ listStyle: 'none', padding: 0, margin: '.6rem 0 0', display: 'grid', gap: '.4rem' }}>
+        {people.map(p => <li key={p.id} className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <span><b>{p.display_name}</b> <small className="muted">{ROLE_HE[p.role] || ''}{p.settlement ? ` · ${p.settlement}` : ''}</small></span>
+          <button className="btn ghost sm" onClick={() => {
+            if (!confirm(`למחוק לצמיתות את החשבון של ${p.display_name}? אי אפשר לשחזר.`)) return
+            const n = askNote('איך אומת שזה בעל/ת החשבון? (נרשם ביומן)'); if (n) run(async () => { await api.adminDeleteForSupport(p.id, n); setPeople(null); setQ('') }, 'החשבון נמחק')
+          }}>מחיקה</button>
+        </li>)}
+      </ul>)}
+    </div>
+  </>
+}
+
 function Log({ log, talents }) {
   const names = new Map((talents || []).map(t => [t.id, t.display_name]))
   return <>
@@ -456,7 +520,7 @@ function Log({ log, talents }) {
     {!log ? <p className="empty" aria-busy="true">טוען…</p> : !log.length ? <p className="empty">עוד אין פעולות.</p> : (
       <div className="tbl-wrap"><table className="cards log">
         <thead><tr><th>מתי</th><th>מי</th><th>מה</th><th>על מי / מה</th><th>הערה</th></tr></thead>
-        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.action?.startsWith('reset_') ? 'משתמש/ת' : a.action === 'parent_ok' ? names.get(a.target_id) || 'משתמש/ת' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
+        <tbody>{log.map(a => <tr key={a.id}><td className="num when">{when(a.at)}</td><td className="lead m-only">{a.admin_name} · {ACTION[a.action] || a.action}</td><td className="d-only">{a.admin_name}</td><td className="d-only">{ACTION[a.action] || a.action}</td><td data-l="על מי / מה">{a.target_type === 'talent' ? names.get(a.target_id) || '—' : a.target_type === 'admin' ? '—' : a.action?.startsWith('reset_') || a.action?.startsWith('deletion_') || a.action === 'rate_released' ? 'משתמש/ת' : a.action === 'parent_ok' ? names.get(a.target_id) || 'משתמש/ת' : a.target_type === 'user' ? 'סקאוט' : TARGET[a.target_type] || a.target_type}</td><td data-l="הערה" className={`muted${a.note ? '' : ' m-empty'}`}>{a.note || ''}</td></tr>)}</tbody>
       </table></div>
     )}
   </>

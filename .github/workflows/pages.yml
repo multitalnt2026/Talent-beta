@@ -13,7 +13,11 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  # the security tests must pass first (security-tests.yml); a failure stops the publish
+  tests:
+    uses: ./.github/workflows/security-tests.yml
   publish:
+    needs: tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -21,6 +25,9 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://kmauhllhzmjkiqhnesxj.supabase.co
       VITE_SUPABASE_ANON_KEY: sb_publishable_ArWNNArLLLWvPcOEH_yY1A_m5j51Rue
+      # off until set in GitHub → Settings → Variables (both are public values, not secrets)
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      VITE_EMAIL_RECOVERY: ${{ vars.EMAIL_RECOVERY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
