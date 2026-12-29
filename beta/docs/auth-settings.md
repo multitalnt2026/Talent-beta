@@ -22,7 +22,7 @@
 | Email OTP length | 6 | |
 | Secure email change | מופעל | |
 | Email templates: Change email, Reset password, Reauthentication | מ-`supabase/templates/*.html` | עברית, RTL, קוד בלבד, בלי קישורים |
-| SMTP | Resend (`smtp.resend.com`, פורט 465) | שולח: `Talent <no-reply@...>` |
+| SMTP | Resend (`smtp.resend.com`, פורט 465, משתמש `resend`) | שולח: `Talent <no-reply@mail.talentmarketplaceapp.com>`. הדומיין נקנה ב-GoDaddy, אזור Resend: אירלנד (eu-west-1). רשומות DNS: TXT `resend._domainkey.mail`, CNAME `rsend.mail`, CNAME `send.mail`, TXT `_dmarc` |
 | Rate limit: emails per hour | 30 | אחרי חיבור SMTP |
 | Captcha protection | Turnstile + secret key | נאכף על signUp, signInWithPassword, resetPasswordForEmail |
 | MFA TOTP | enroll + verify מופעלים | כבר מופעל |
