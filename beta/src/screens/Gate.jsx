@@ -145,8 +145,8 @@ export default function Gate({ onPeek }) {
   }
   // after signing in: the authenticator code if the account has one, a new password if needed, then the recovery e-mail, then home; or finish an unfinished profile
   const afterSignIn = async (weak = false) => {
-    if (await askTotp('signin', () => afterSignIn(weak))) return
-    if (weak) await api.needNewPassword() // signed in with an old 6-digit code: a new password now
+    if (weak) await api.needNewPassword() // an old 6-digit code or the SMS way: a new password now (kept on the account, so closing the app doesn't skip it)
+    if (await askTotp('signin', () => afterSignIn(false))) return
     const m = await api.me()
     if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass') } // an old code: choose a password now
     else if (m?.role && EMAIL && !m.email_ok) { await refresh(); setEmail(m.email_pending || ''); setMode('addmail'); setStep('email') }
@@ -165,10 +165,18 @@ export default function Gate({ onPeek }) {
     if (EMAIL && !m?.email_ok) { setEmail(m?.email_pending || ''); setMode('addmail'); return setStep('email') }
     nav('/')
   }
-  const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn(true) }) // the SMS way is for accounts from before passwords: always choose a password now
+  // the SMS way is for accounts from before passwords: always choose a password now.
+  // The flag keeps this screen open: signing in alone would otherwise send an account that looks complete straight home.
+  const submitOtp = run(async (val = otp) => {
+    setRecovering(true)
+    try { await api.verifyOtp(toE164(phone), val.trim()) } catch (x) { setRecovering(false); throw x }
+    await afterSignIn(true)
+  })
   const submitLogin = run(async () => {
-    try { await api.signInPhone(toE164(phone), pin, await captchaToken()) } catch (x) { setPin(''); throw x }
-    await afterSignIn(!strong(pin))
+    const weak = !strong(pin)
+    if (weak) setRecovering(true) // keeps this screen open until the new password is saved (see submitOtp)
+    try { await api.signInPhone(toE164(phone), pin, await captchaToken()) } catch (x) { setRecovering(false); setPin(''); throw x }
+    await afterSignIn(weak)
   })
   // sign-up / new password: first choose, then type again
   const choosePin = run(async () => {
