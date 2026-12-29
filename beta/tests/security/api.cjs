@@ -40,6 +40,17 @@ const INT = ['crafts', 'beauty', 'sport']
   const A = await newUser()
   t('signup scout: account created with session', !!A.session, A.err)
   { const d = await mk().auth.signUp({ phone: '+' + A.phone, password: 'abcd1234' }); t('signup: same phone again fails', !!d.error) }
+  // an account opened with an e-mail address only can't become a scout or a talent (0022)
+  { const em = `mailonly${Date.now()}@test.local`
+    const cu = await svc.auth.admin.createUser({ email: em, password: 'abcd1234', email_confirm: true })
+    const M = mk(); const si = await M.auth.signInWithPassword({ email: em, password: 'abcd1234' })
+    t('email-only: can sign in', !si.error, si.error?.message)
+    const rs = await M.rpc('register_scout', { p_name: 'בדיקה', p_settlement: 'חדרה', p_birth_date: years(30), p_interests: INT, p_marketing: false })
+    t('email-only: scout sign-up refused', !!rs.error && /phone needed/.test(rs.error.message), rs.error?.message || 'allowed')
+    const rt = await M.rpc('register_talent', { p_code: 'TL-NOPE00', p_name: 'בדיקה', p_settlement: 'חדרה', p_marketing: false, p_employees: 0, p_declared: true, p_birth_date: years(30) })
+    t('email-only: talent sign-up refused', !!rt.error && /phone needed/.test(rt.error.message), rt.error?.message || 'allowed')
+    const pr = await sql('select count(*)::int n from profiles where id = $1', [cu.data.user.id]); t('email-only: no profile created', pr[0].n === 0)
+    const hp = await M.rpc('has_phone'); t('email-only: has_phone not callable from the app', !!hp.error) }
   // add + verify email
   const email = `t${Date.now()}@test.local`
   { const r = await A.c.auth.updateUser({ email }); t('email: change requested', !r.error, r.error?.message)
