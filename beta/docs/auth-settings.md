@@ -48,5 +48,6 @@
 | Captcha / Auth | לכבות בלוח של Supabase |
 | פונקציות שרת | למחוק ב-Dashboard → Edge Functions |
 | 0022 | להריץ מחדש את `register_scout` מ-0018 ואת `register_talent` מ-0020, ו-`drop function public.has_phone()` |
+| מיילים פיקטיביים (29.12.2026) | 3 החשבונות הישנים החזיקו מייל `@talent-admin.invalid` (אחד מסומן כמאומת), שחסם את בקשת מייל השחזור ושלח קוד לכתובת שלא קיימת. המייל נמחק (טלפון, סיסמה ופרופיל לא השתנו) אחרי גיבוי ב-`backup_20261229.emails_before_invalid_fix`. להחזרה: `update auth.users u set email = b.email, email_confirmed_at = b.email_confirmed_at from backup_20261229.emails_before_invalid_fix b where u.id = b.id` |
 | 0021 | `grant execute` לשלוש הפונקציות (הפקודות בהערה בראש הקובץ) |
 | 0020 + 0021 | `supabase/rollback/0020_rollback.sql`. נבדק מקומית: המצב חזר זהה לגמרי לגיבוי. חשבונות שכבר נמחקו לא חוזרים |
