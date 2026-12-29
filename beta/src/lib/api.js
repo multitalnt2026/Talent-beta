@@ -107,7 +107,7 @@ function supabaseApi() {
       if (error) throw new Error(authMsg(error))
     },
     // an account that still signs in with an old 6-digit code: ask for a new password on this visit
-    async needNewPassword() { await sb.auth.updateUser({ data: { pin_set: false } }) },
+    async needNewPassword() { ok(await sb.auth.updateUser({ data: { pin_set: false } })) },
     // recovery e-mail: add (or change) it, then confirm with the 6-digit code that arrives
     async addEmail(email) { const { error } = await sb.auth.updateUser({ email: email.trim().toLowerCase() }); if (error) throw new Error(authMsg(error)) },
     async verifyEmail(email, code) { const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: 'email_change' }); if (error) throw new Error(authMsg(error)) },

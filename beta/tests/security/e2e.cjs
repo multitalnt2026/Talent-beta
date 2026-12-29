@@ -220,6 +220,57 @@ async function signUpBase(page, phone, pw, email, kind, shot) {
     t('old 6-digit code: after a reload the new password is still required', await page.locator('#g-pin input[autocomplete=new-password]').count() === 1)
     await ctx.close() }
 
+  // ── 8b. an old 6-digit code on an account with an authenticator app (admins, like production's first accounts):
+  //        the app asks for the authenticator code first, then a new password, then the recovery e-mail
+  { const { authenticator } = require('otplib')
+    const old = phoneOf(7), temp = 'Temp' + run + 'q', em = `mfa${run}@test.local`
+    const { data } = await svc.auth.admin.createUser({ phone: '+' + e164(old), password: temp, phone_confirm: true, email: `pre${run}@test.local`, email_confirm: true, user_metadata: { pin_set: true } }) // an e-mail only to enroll (the QR code needs one), removed below like production's
+    await db.query('begin'); await db.query("set local talent.signup = '1'")
+    await db.query("insert into profiles(id, role, display_name, access) values ($1, 'scout', 'מנהלת', 'approved') on conflict (id) do update set role = 'scout', access = 'approved'", [data.user.id]); await db.query('commit')
+    const c = createClient(E.URL, E.ANON, { auth: { persistSession: false } })
+    await c.auth.signInWithPassword({ phone: '+' + e164(old), password: temp })
+    const en = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Talent Admin', issuer: 'Talent Admin' })
+    await c.auth.mfa.challengeAndVerify({ factorId: en.data.id, code: authenticator.generate(en.data.totp.secret) })
+    const code6 = async () => { await sleep(Math.max(0, 30500 - (Date.now() % 30000))); return authenticator.generate(en.data.totp.secret) } // a fresh code each time
+    await db.query("update auth.users set encrypted_password = crypt('123456', gen_salt('bf')), email = null, email_confirmed_at = null where id = $1", [data.user.id])
+    const ctx = await browser.newContext({ ...sizes.phone, locale: 'he-IL' }); const page = await ctx.newPage()
+    await page.goto(APP); await page.click('#l-login'); await page.fill('#gp-n', old); await page.click('#g-phone button.btn.big')
+    await page.fill('#g-pin input', '123456'); await page.click('#g-pin button.btn.big')
+    t('2FA + old code: the authenticator code is asked right after sign-in', await page.waitForSelector('#g-totp', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    await page.screenshot({ path: SHOTS + 'phone-totp-signin.png' })
+    await otp(page, await code6())
+    t('2FA + old code: then a new password is required', await page.waitForSelector('#g-pin input[autocomplete=new-password]', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    const pw = 'Newpass' + run
+    await page.fill('#g-pin input', pw); await page.click('#g-pin button.btn.big')
+    await page.waitForSelector('#g-pin2'); await page.fill('#g-pin2 input', pw); await page.click('#g-pin2 button.btn.big')
+    t('2FA + old code: after the new password, the recovery e-mail (no second authenticator code)', await page.waitForSelector('#g-email', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    await page.fill('#gem-n', em); await page.click('#g-email button.btn.big')
+    t('2FA: the e-mail code is sent', await page.waitForSelector('#g-ecode', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    await otp(page, await mailCode(em))
+    await page.waitForFunction(() => !document.querySelector('#g-ecode'), null, { timeout: 15000 }).catch(() => {})
+    const u = (await db.query('select email, email_confirmed_at is not null ok, raw_user_meta_data->>\'pin_set\' pin from auth.users where id = $1', [data.user.id])).rows[0]
+    t('2FA: e-mail confirmed and the new password saved', u.email === em && u.ok && u.pin === 'true', JSON.stringify(u))
+    const c2 = createClient(E.URL, E.ANON, { auth: { persistSession: false } })
+    t('2FA: the old 6-digit code no longer works', !!(await c2.auth.signInWithPassword({ phone: '+' + e164(old), password: '123456' })).error)
+    await ctx.close()
+
+    // stuck half-way (signed in, strong password, no e-mail yet): the e-mail step asks for the authenticator code first
+    await db.query("update auth.users set email = null, email_confirmed_at = null where id = $1", [data.user.id])
+    const ctx2 = await browser.newContext({ ...sizes.phone, locale: 'he-IL' }); const p2 = await ctx2.newPage()
+    await p2.goto(APP); await p2.click('#l-login'); await p2.fill('#gp-n', old); await p2.click('#g-phone button.btn.big')
+    await p2.fill('#g-pin input', pw); await p2.click('#g-pin button.btn.big')
+    t('2FA, strong password: the authenticator code is asked after sign-in', await p2.waitForSelector('#g-totp', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(p2))
+    await p2.reload(); await p2.waitForSelector('#g-email', { timeout: 15000 }).catch(() => {}) // closed the app half-way: back at the e-mail step
+    const em2 = `mfa2${run}@test.local`
+    await p2.fill('#gem-n', em2); await p2.click('#g-email button.btn.big')
+    t('2FA, reopened at the e-mail step: the authenticator code is asked before sending', await p2.waitForSelector('#g-totp', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(p2))
+    t('2FA: the screen says it is for the recovery e-mail', /מייל השחזור/.test(await p2.locator('#g-totp .lede').innerText()))
+    await otp(p2, await code6())
+    t('2FA: then the e-mail code is sent', await p2.waitForSelector('#g-ecode', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(p2))
+    await otp(p2, await mailCode(em2))
+    t('2FA: reaches the app', await p2.waitForFunction(() => !document.querySelector('#g-ecode') && !document.querySelector('.gs.on'), null, { timeout: 15000 }).then(() => true).catch(() => false))
+    await ctx2.close() }
+
   // ── 9. delete account: confirmation, password again, then gone
   { const ph = phoneOf(1), pw = 'Goodphone9'
     const uid = (await db.query('select id from auth.users where phone = $1', [e164(ph)])).rows[0]?.id

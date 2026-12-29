@@ -71,6 +71,8 @@ export default function Gate({ onPeek }) {
   const [pin2, setPin2] = useState('')
   const [totp, setTotp] = useState('')
   const [factor, setFactor] = useState(null)
+  const [totpFor, setTotpFor] = useState('pin') // why the authenticator code is asked: pin | signin | email
+  const afterTotp = useRef(null) // what continues once the code is accepted
   const [agree, setAgree] = useState({ terms: false, age: false, marketing: false, declare: false })
   const [f, setF] = useState({ name: '', settlement: '', birth: '', interests: [], bio: '' })
   const [photo, setPhoto] = useState(null) // { file, url }
@@ -95,8 +97,9 @@ export default function Gate({ onPeek }) {
   }
   const back = () => {
     if (noPin) return step === 'pass2' ? (setPin2(''), setStep('pass')) : step === 'totp' ? (setPin2(''), setStep('pass2')) : api.signOut().then(() => { setRecovering(false); setMode('signup'); setStep('land') })
-    if (mode === 'addmail') return step === 'ecode' ? setStep('email') : api.signOut().then(() => { setMode('signup'); setStep('land') })
+    if (mode === 'addmail') return ['ecode', 'totp'].includes(step) ? setStep('email') : api.signOut().then(() => { setMode('signup'); setStep('land') })
     if (step === 'land') return onPeek()
+    if (step === 'totp') return api.signOut().then(() => { setMode('login'); setPin(''); setStep('pass') }) // signed in half-way: start the sign-in again
     if (step === 'remail') { setMode('login'); return setStep('pass') }
     if (step === 'rcode') return setStep('remail')
     if (step === 'rreq') { setMode('login'); return setStep('phone') }
@@ -133,8 +136,17 @@ export default function Gate({ onPeek }) {
     if (mode === 'sms') { await api.sendOtp(e164); setOtp(''); return setStep('otp') }
     setPin(''); setPin2(''); setStep('pass')
   })
-  // after signing in: a new password if needed, then the recovery e-mail, then home; or finish an unfinished profile
-  const afterSignIn = async () => {
+  // accounts with an authenticator app (admins): Supabase changes the password or the e-mail only after its code (aal2)
+  const askTotp = async (why, next) => {
+    const st = await api.mfaStatus()
+    if (!st.factor || st.level === 'aal2') return false
+    afterTotp.current = next; setTotpFor(why); setFactor(st.factor.id); setTotp(''); setStep('totp')
+    return true
+  }
+  // after signing in: the authenticator code if the account has one, a new password if needed, then the recovery e-mail, then home; or finish an unfinished profile
+  const afterSignIn = async (weak = false) => {
+    if (await askTotp('signin', () => afterSignIn(weak))) return
+    if (weak) await api.needNewPassword() // signed in with an old 6-digit code: a new password now
     const m = await api.me()
     if (m?.role && !m.pin_set) { await refresh(); setPin(''); setPin2(''); setMode('setpin'); setStep('pass') } // an old code: choose a password now
     else if (m?.role && EMAIL && !m.email_ok) { await refresh(); setEmail(m.email_pending || ''); setMode('addmail'); setStep('email') }
@@ -156,8 +168,7 @@ export default function Gate({ onPeek }) {
   const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })
   const submitLogin = run(async () => {
     try { await api.signInPhone(toE164(phone), pin, await captchaToken()) } catch (x) { setPin(''); throw x }
-    if (!strong(pin)) await api.needNewPassword() // signed in with an old 6-digit code: a new password now
-    await afterSignIn()
+    await afterSignIn(!strong(pin))
   })
   // sign-up / new password: first choose, then type again
   const choosePin = run(async () => {
@@ -175,8 +186,7 @@ export default function Gate({ onPeek }) {
     }
     if (noPin) {
       // accounts with an authenticator app (admins): Supabase asks for its code before a new password can be saved
-      const st = await api.mfaStatus()
-      if (st.factor && st.level !== 'aal2') { setFactor(st.factor.id); setTotp(''); return setStep('totp') }
+      if (await askTotp('pin', null)) return
       await api.setPin(pin); await afterNewPin(); return
     }
     await api.signUpPhone(toE164(phone), pin, await captchaToken())
@@ -186,7 +196,9 @@ export default function Gate({ onPeek }) {
   const submitEmail = run(async () => {
     const v = email.trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) throw new Error('בדקו את כתובת המייל, למשל name@gmail.com')
-    await api.addEmail(v); setEcode(''); setStep('ecode')
+    const send = async () => { await api.addEmail(v); setEcode(''); setStep('ecode') }
+    if (await askTotp('email', send)) return
+    await send()
   })
   const submitEcode = run(async (val = ecode) => {
     try { await api.verifyEmail(email, val.trim()) } catch (x) { setEcode(''); throw x }
@@ -221,6 +233,8 @@ export default function Gate({ onPeek }) {
   useEffect(() => { if (step === 'rwait' && reset) checkReset() }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
   const submitTotp = run(async (val = totp) => {
     try { await api.mfaVerify(factor, val) } catch (x) { setTotp(''); throw x }
+    const next = afterTotp.current; afterTotp.current = null
+    if (next) return next()
     await api.setPin(pin); await afterNewPin()
   })
   const toggleInterest = id => setF(x => ({ ...x, interests: x.interests.includes(id) ? x.interests.filter(i => i !== id) : [...x.interests, id] }))
@@ -541,10 +555,10 @@ export default function Gate({ onPeek }) {
         <section className="gs on" id="g-totp" aria-labelledby="gtotp-h">
           <Top prog={false} />
           <h1 id="gtotp-h">קוד מאפליקציית האימות</h1>
-          <p className="lede">לחשבון שלכם מחוברת אפליקציית אימות (של אתר הניהול). כדי לשמור את הסיסמה החדשה, הקלידו את הקוד שמופיע בה עכשיו.</p>
+          <p className="lede">לחשבון שלכם מחוברת אפליקציית אימות (של אתר הניהול). {totpFor === 'pin' ? 'כדי לשמור את הסיסמה החדשה' : totpFor === 'email' ? 'כדי לשמור את מייל השחזור' : 'כדי להשלים את הכניסה'}, הקלידו את הקוד שמופיע בה עכשיו.</p>
           <Otp value={totp} onChange={setTotp} onDone={v => submitTotp(null, v)} disabled={busy} label="הקוד מאפליקציית האימות" />
           <p className="err" role="alert" style={{ textAlign: 'center' }}>{err}</p>
-          <div className="gfoot"><button className="btn big" disabled={busy || totp.length < 6} onClick={() => submitTotp(null, totp)}>שמירת הסיסמה</button></div>
+          <div className="gfoot"><button className="btn big" disabled={busy || totp.length < 6} onClick={() => submitTotp(null, totp)}>{totpFor === 'pin' ? 'שמירת הסיסמה' : 'המשך'}</button></div>
         </section>
       )}
 
