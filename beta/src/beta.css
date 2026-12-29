@@ -270,3 +270,4 @@ form.send .cto button{width:36px;height:36px;min-height:36px;background:none;col
 .cf-box:not(:empty) { position: fixed; inset-inline: 0; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 9999 }
 .m.pic .chat-photo { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: .8rem }
 .m.pic .chat-photo:focus-visible { outline: 3px solid var(--brand, #0B7F86); outline-offset: 2px }
+.terms a{color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:2px}

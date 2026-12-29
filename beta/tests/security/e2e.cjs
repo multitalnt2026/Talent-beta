@@ -82,6 +82,16 @@ async function signUpBase(page, phone, pw, email, kind, shot) {
     await page.waitForTimeout(800); t(`${size}: wrong e-mail code refused`, /הקוד לא נכון|פג תוקפו/.test(await hasErr(page)), await hasErr(page))
     await otp(page, code)
     await page.waitForSelector('#g-terms', { timeout: 10000 }); t(`${size}: e-mail confirmed → terms`, true)
+    { const l = page.locator('#g-terms .terms a[href="https://www.cloudflare.com/turnstile-privacy-policy/"]')
+      await l.scrollIntoViewIfNeeded()
+      t(`${size}: terms link to the Turnstile privacy addendum`, await l.isVisible() && await l.getAttribute('target') === '_blank' && /noopener/.test(await l.getAttribute('rel')))
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: scheme }); await page.waitForTimeout(150)
+        const c = await l.evaluate(e => [getComputedStyle(e).color, getComputedStyle(e.closest('.terms')).backgroundColor])
+        t(`${size} ${scheme}: terms link uses the brand colour on the card`, c[0] !== c[1], c)
+        await page.screenshot({ path: SHOTS + size + '-terms-' + scheme + '.png' })
+      }
+      await page.emulateMedia({ colorScheme: 'light' }) }
     await page.click('#g-terms label.check >> nth=0'); await page.click('#g-terms label.check >> nth=1'); await page.click('#g-terms button.btn.big')
     await page.waitForSelector('#g-sprof'); await noOverflow(page, `${size} scout profile`)
     await page.fill('#g-sprof input[autocomplete=given-name]', 'נועה')

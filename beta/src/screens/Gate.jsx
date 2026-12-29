@@ -553,7 +553,7 @@ export default function Gate({ onPeek }) {
           <Top />
           <h1 id="gt-h">תנאי הבטא</h1>
           <p className="lede">השורה התחתונה, בקצרה.</p>
-          <div className="terms" tabIndex={0}>{TERMS.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}</div>
+          <div className="terms" tabIndex={0}>{TERMS.map(([h, p, l]) => <div key={h}><h3>{h}</h3><p>{p}{l && <> <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></>}</p></div>)}</div>
           <label className="check"><input type="checkbox" checked={agree.terms} onChange={e => setAgree({ ...agree, terms: e.target.checked })} /><span>קראתי ואני מסכים/ה לתנאי הבטא</span></label>
           <label className="check"><input type="checkbox" checked={agree.age} onChange={e => setAgree({ ...agree, age: e.target.checked })} /><span>אני בן/בת 16 ומעלה</span></label>
           {kind === 'talent' && talentCode && <label className="check"><input type="checkbox" checked={agree.declare} onChange={e => setAgree({ ...agree, declare: e.target.checked })} /><span>אני מצהיר/ה שהפרטים שאמסור נכונים, שאני אדם פרטי (עד שני עובדים), ושאכבד כל הזמנה שאאשר</span></label>}

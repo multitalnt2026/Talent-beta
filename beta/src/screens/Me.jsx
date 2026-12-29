@@ -425,7 +425,7 @@ function TermsSheet({ onClose }) {
       <div className="grab" aria-hidden="true" />
       <div className="shead"><div className="tx"><b id="tr-t">תנאי הבטא ופרטיות</b></div><button className="icon-btn" aria-label="סגירה" onClick={onClose}><Svg name="x" /></button></div>
       <div className="sbody">
-        <div className="terms">{TERMS.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}</div>
+        <div className="terms">{TERMS.map(([h, p, l]) => <div key={h}><h3>{h}</h3><p>{p}{l && <> <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></>}</p></div>)}</div>
         <p>שאלות, תקלות או בקשה למחיקת מידע: כתבו לנו בקבוצת הבטא.</p>
       </div>
     </Sheet>
