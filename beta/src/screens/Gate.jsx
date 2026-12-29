@@ -165,7 +165,7 @@ export default function Gate({ onPeek }) {
     if (EMAIL && !m?.email_ok) { setEmail(m?.email_pending || ''); setMode('addmail'); return setStep('email') }
     nav('/')
   }
-  const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn() })
+  const submitOtp = run(async (val = otp) => { await api.verifyOtp(toE164(phone), val.trim()); await afterSignIn(true) }) // the SMS way is for accounts from before passwords: always choose a password now
   const submitLogin = run(async () => {
     try { await api.signInPhone(toE164(phone), pin, await captchaToken()) } catch (x) { setPin(''); throw x }
     await afterSignIn(!strong(pin))

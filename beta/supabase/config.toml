@@ -63,6 +63,10 @@ enabled = true
 enable_confirmations = false
 max_frequency = "5s"
 
+# a fixed code for one test number, like the first production accounts (made before passwords); the e2e test signs in with it
+[auth.sms.test_otp]
+972529999001 = "246810"
+
 [auth.sms.twilio]
 enabled = true
 account_sid = "ACtest"

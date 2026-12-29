@@ -271,6 +271,38 @@ async function signUpBase(page, phone, pw, email, kind, shot) {
     t('2FA: reaches the app', await p2.waitForFunction(() => !document.querySelector('#g-ecode') && !document.querySelector('.gs.on'), null, { timeout: 15000 }).then(() => true).catch(() => false))
     await ctx2.close() }
 
+  // ── 8c. the SMS way (accounts from before passwords, with a fixed code and an authenticator app, like production's first ones):
+  //        the authenticator code, then a password must be chosen, even though the account says it has one
+  { const { authenticator } = require('otplib')
+    const sms = '0529999001', full = '+972529999001', em = `sms${run}@test.local`
+    const was = (await db.query('select id from auth.users where phone = $1', [full.slice(1)])).rows[0]; if (was) await svc.auth.admin.deleteUser(was.id)
+    const unknown = 'Unknown' + run + 'x' // the owner doesn't know it
+    const { data } = await svc.auth.admin.createUser({ phone: full, password: unknown, phone_confirm: true, email: `pre-sms${run}@test.local`, email_confirm: true, user_metadata: { pin_set: true } })
+    await db.query('begin'); await db.query("set local talent.signup = '1'")
+    await db.query("insert into profiles(id, role, display_name, access) values ($1, 'scout', 'שותף', 'approved') on conflict (id) do update set role = 'scout', access = 'approved'", [data.user.id]); await db.query('commit')
+    const c = createClient(E.URL, E.ANON, { auth: { persistSession: false } })
+    await c.auth.signInWithPassword({ phone: full, password: unknown })
+    const en = await c.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Talent Admin', issuer: 'Talent Admin' })
+    await c.auth.mfa.challengeAndVerify({ factorId: en.data.id, code: authenticator.generate(en.data.totp.secret) })
+    await db.query('update auth.users set email = null, email_confirmed_at = null where id = $1', [data.user.id])
+    const ctx = await browser.newContext({ ...sizes.phone, locale: 'he-IL' }); const page = await ctx.newPage()
+    await page.goto(APP); await page.click('#l-login'); await page.click('text=כניסה עם SMS')
+    await page.fill('#gp-n', sms); await page.click('#g-phone button.btn.big')
+    await page.waitForSelector('#g-otp'); await otp(page, '246810')
+    t('SMS way: the authenticator code is asked', await page.waitForSelector('#g-totp', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    await sleep(Math.max(0, 30500 - (Date.now() % 30000))); await otp(page, authenticator.generate(en.data.totp.secret))
+    t('SMS way: then a new password must be chosen', await page.waitForSelector('#g-pin input[autocomplete=new-password]', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    const pw = 'Smspass' + run
+    await page.fill('#g-pin input', pw); await page.click('#g-pin button.btn.big')
+    await page.waitForSelector('#g-pin2'); await page.fill('#g-pin2 input', pw); await page.click('#g-pin2 button.btn.big')
+    t('SMS way: then the recovery e-mail', await page.waitForSelector('#g-email', { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    await page.fill('#gem-n', em); await page.click('#g-email button.btn.big')
+    await page.waitForSelector('#g-ecode', { timeout: 15000 }); await otp(page, await mailCode(em))
+    t('SMS way: reaches the app', await page.waitForFunction(() => !document.querySelector('.gs.on'), null, { timeout: 15000 }).then(() => true).catch(() => false), await hasErr(page))
+    const c2 = createClient(E.URL, E.ANON, { auth: { persistSession: false } })
+    t('SMS way: the chosen password now signs in', !(await c2.auth.signInWithPassword({ phone: full, password: pw })).error)
+    await ctx.close(); await svc.auth.admin.deleteUser(data.user.id) }
+
   // ── 9. delete account: confirmation, password again, then gone
   { const ph = phoneOf(1), pw = 'Goodphone9'
     const uid = (await db.query('select id from auth.users where phone = $1', [e164(ph)])).rows[0]?.id
