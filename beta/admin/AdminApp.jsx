@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, catName, DEMO, toE164 } from '../src/lib/api.js'
+import { captchaToken } from '../src/lib/captcha.js' // Supabase checks it on every sign-in (Turnstile)
 import { G, hue, initials, catEmoji } from '../src/lib/ui.jsx'
 
 const STATUS = { pending: 'ממתין לאישור', approved: 'מאושר', rejected: 'נדחה', suspended: 'מושהה' }
@@ -141,9 +142,9 @@ function Login({ onDone }) {
     if (DEMO) { // demo only: any number, code 123456, signs in as a sample admin
       await api.verifyOtp(p, code.trim()); const m = await api.me(); if (!m?.role) await api.redeem('ADMIN', { name: 'מנהלת לדוגמה', settlement: 'נהלל' })
     } else if (sms) {
-      if (!sent) { await api.sendOtp(p); setSent(true); return }
+      if (!sent) { await api.sendOtp(p, await captchaToken()); setSent(true); return }
       await api.verifyOtp(p, code.trim())
-    } else await api.signInPhone(p, code)
+    } else await api.signInPhone(p, code, await captchaToken())
     onDone()
   })
   const toggle = () => { setSms(!sms); setSent(false); setCode(''); setErr('') }

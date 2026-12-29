@@ -204,3 +204,5 @@ dialog.drawer::backdrop{background:rgba(5,20,26,.45)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 /* safety tab: support-deletion search */
 .inp{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:.7rem;padding:.45rem .8rem;min-height:44px;font:inherit}
+/* Turnstile (bot check): invisible for most people; when Cloudflare asks for a tick, the box sits at the bottom */
+.cf-box:not(:empty) { position: fixed; inset-inline: 0; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 9999 }

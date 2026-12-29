@@ -133,7 +133,7 @@ export default function Gate({ onPeek }) {
   const submitPhone = run(async () => {
     const e164 = toE164(phone)
     if (!e164) throw new Error('מספר נייד ישראלי, למשל 050-1234567')
-    if (mode === 'sms') { await api.sendOtp(e164); setOtp(''); return setStep('otp') }
+    if (mode === 'sms') { await api.sendOtp(e164, await captchaToken()); setOtp(''); return setStep('otp') }
     setPin(''); setPin2(''); setStep('pass')
   })
   // accounts with an authenticator app (admins): Supabase changes the password or the e-mail only after its code (aal2)

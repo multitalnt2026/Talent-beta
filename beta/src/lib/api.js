@@ -91,7 +91,7 @@ function supabaseApi() {
   return {
     // signed in only (after phone + password); {ok, role} or {ok:false, wait: seconds}
     async checkInvite(code) { return ok(await sb.rpc('check_invite_code', { p_code: code })) },
-    async sendOtp(phone) { ok(await sb.auth.signInWithOtp({ phone })) },
+    async sendOtp(phone, captchaToken) { ok(await sb.auth.signInWithOtp({ phone, options: { captchaToken } })) },
     // phone + a 6-digit code the user chose (a password): no SMS. pin_set only tells the app not to ask again.
     async signUpPhone(phone, pin, captchaToken) {
       const { data, error } = await sb.auth.signUp({ phone, password: pin, options: { data: { pin_set: true }, captchaToken } })

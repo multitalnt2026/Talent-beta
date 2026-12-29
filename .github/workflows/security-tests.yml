@@ -2,6 +2,7 @@
 #   api.cjs   sign-up, sign-in, recovery e-mail, invite limits, manual reset, deletion, chat photos
 #   perm.cjs  the permission matrix: 11 personas × every table, function and storage folder
 #   e2e.cjs   the real app in a browser at phone, iPad and desktop sizes
+#   captcha.cjs  every sign-in path (app and admin site) sends the Turnstile token
 # Runs on every pull request, and before every publish to GitHub Pages (pages.yml waits for it).
 name: Security tests
 on:
@@ -42,6 +43,11 @@ jobs:
           npm ci
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_EMAIL_RECOVERY=1 npx vite build --outDir /tmp/dist-local
           nohup npx vite preview --outDir /tmp/dist-local --port 4173 --strictPort --host localhost > /tmp/preview.log 2>&1 &
+          # the same app and the admin site with a dummy Turnstile key: captcha.cjs checks every sign-in sends the token
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_EMAIL_RECOVERY=1 VITE_TURNSTILE_SITE_KEY=test-site-key npx vite build --outDir /tmp/dist-cap
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_TURNSTILE_SITE_KEY=test-site-key npx vite build -c vite.admin.config.js --outDir /tmp/dist-cap-admin
+          nohup npx vite preview --outDir /tmp/dist-cap --port 4175 --strictPort --host localhost > /tmp/preview-cap.log 2>&1 &
+          nohup npx vite preview -c vite.admin.config.js --outDir /tmp/dist-cap-admin --port 4176 --strictPort --host localhost > /tmp/preview-cap-admin.log 2>&1 &
       - name: Test tools
         working-directory: beta/tests/security
         run: npm ci && npx playwright install --with-deps chromium
@@ -54,6 +60,9 @@ jobs:
       - name: Permission matrix
         working-directory: beta/tests/security
         run: node perm.cjs
+      - name: Every sign-in sends the bot-check token
+        working-directory: beta/tests/security
+        run: node captcha.cjs
       - name: Browser tests (phone, iPad, desktop)
         working-directory: beta/tests/security
         run: node e2e.cjs
