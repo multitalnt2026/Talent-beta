@@ -1,0 +1,79 @@
+# Runs in the PRIVATE backup repository (never in the public Talent-beta repository).
+# Copy this file to .github/workflows/backup.yml there, next to backup.py.
+# A failed run e-mails the repository owner (GitHub's default for scheduled workflows).
+name: backup
+on:
+  schedule:
+    - cron: '17 1 * * *'    # every night, 03:17 Israel time (winter): database, then files
+    - cron: '47 7 * * *'    # every morning: fail (and e-mail) if last night's backup is missing or failed
+    - cron: '37 2 * * 0'    # Sundays: read back every stored file and compare (damaged ones are backed up again)
+  workflow_dispatch:
+    inputs:
+      what: { description: 'db, media, verify, check or restore-drill', default: 'db' }
+permissions:
+  contents: read
+concurrency: { group: backup, cancel-in-progress: false }
+env:
+  DEST_ENDPOINT: ${{ secrets.DEST_ENDPOINT }}
+  DEST_BUCKET: ${{ secrets.DEST_BUCKET }}
+  DEST_KEY_ID: ${{ secrets.DEST_KEY_ID }}
+  DEST_SECRET: ${{ secrets.DEST_SECRET }}
+  AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+  PROD_REF: kmauhllhzmjkiqhnesxj
+jobs:
+  backup:
+    if: github.event.schedule == '17 1 * * *' || (github.event_name == 'workflow_dispatch' && contains('db media', inputs.what))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.8.0 }
+      - run: sudo apt-get install -y --no-install-recommends age > /dev/null && pip install -q boto3
+      - name: Database
+        if: github.event_name == 'schedule' || inputs.what == 'db'
+        env: { DB_URL: '${{ secrets.DB_URL }}' }
+        run: python backup.py db
+      - name: Photos and videos (media, chat)
+        if: github.event_name == 'schedule' || inputs.what == 'media'
+        env:
+          SRC_S3_ENDPOINT: ${{ secrets.SRC_S3_ENDPOINT }}
+          SRC_S3_KEY_ID: ${{ secrets.SRC_S3_KEY_ID }}
+          SRC_S3_SECRET: ${{ secrets.SRC_S3_SECRET }}
+          SRC_S3_REGION: eu-central-1
+        run: python backup.py media
+  check:
+    if: github.event.schedule == '47 7 * * *' || github.event.schedule == '37 2 * * 0' || (github.event_name == 'workflow_dispatch' && contains('verify check', inputs.what))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q boto3
+      - run: python backup.py ${{ github.event.schedule == '37 2 * * 0' && 'verify' || (github.event_name == 'workflow_dispatch' && inputs.what || 'check') }}
+  restore-drill:
+    # restores the newest backup into a throw-away Supabase on this runner (never production), runs the checks,
+    # prints a report with counts only, and the runner is destroyed. Needs the AGE_IDENTITY secret for the run.
+    if: github.event_name == 'workflow_dispatch' && inputs.what == 'restore-drill'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.8.0 }
+      - run: sudo apt-get install -y --no-install-recommends age postgresql-client > /dev/null && pip install -q boto3
+      - name: A fresh, empty Supabase (no server functions: nothing can send mail)
+        run: |
+          supabase init --force > /dev/null
+          supabase start -x edge-runtime,studio,imgproxy,vector,logflare,realtime,postgres-meta
+          supabase status -o env | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' > /tmp/local.env
+      - name: Restore and check
+        env: { AGE_IDENTITY: '${{ secrets.AGE_IDENTITY }}' }
+        run: |
+          set -a; . /tmp/local.env; set +a
+          umask 077; printf '%s\n' "$AGE_IDENTITY" > /tmp/id.key
+          export AGE_IDENTITY_FILE=/tmp/id.key TARGET_DB_URL="$DB_URL" TARGET_API_URL="$API_URL" \
+                 TARGET_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" TARGET_SERVICE_KEY="${SECRET_KEY:-$SERVICE_ROLE_KEY}" \
+                 TARGET_S3_ENDPOINT="$STORAGE_S3_URL" TARGET_S3_KEY_ID="$S3_PROTOCOL_ACCESS_KEY_ID" \
+                 TARGET_S3_SECRET="$S3_PROTOCOL_ACCESS_KEY_SECRET" TARGET_S3_REGION=local TARGET_MAIL_URL="$INBUCKET_URL$MAILPIT_URL"
+          unset DB_URL
+          python backup.py restore
+          rm -f /tmp/id.key
