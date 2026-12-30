@@ -17,6 +17,7 @@ import CreateSheet from './screens/Create.jsx'
 import { PLACE_NAMES } from './lib/places.js'
 import { Calendar, Deals, Reviews } from './screens/MyLists.jsx'
 import { splashReady } from './lib/splash.js'
+import Parent from './screens/Parent.jsx'
 
 const PEEK = 'talent-peek'
 const peeking = () => { try { return sessionStorage.getItem(PEEK) === '1' } catch { return false } }
@@ -68,6 +69,10 @@ export default function App() {
   const onFeed = loc.pathname === '/' || loc.pathname.startsWith('/t/')
   const appReady = me !== undefined && (showGate || showWait || !onFeed)
   useEffect(() => { if (appReady) splashReady() }, [appReady])
+
+  // the parent's page from the e-mail link: no sign-in, nothing else of the app
+  const parentTok = matchPath('/parent/:token', loc.pathname)?.params.token
+  if (parentTok) return <Parent token={parentTok} />
 
   if (me === undefined) return (
     <div id="app" data-view="home" aria-busy="true">

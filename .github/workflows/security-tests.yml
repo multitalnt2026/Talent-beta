@@ -3,6 +3,7 @@
 #   perm.cjs  the permission matrix: 11 personas × every table, function and storage folder
 #   e2e.cjs   the real app in a browser at phone, iPad and desktop sizes
 #   captcha.cjs  every sign-in path (app and admin site) sends the Turnstile token
+#   minors.cjs / minors-ui.cjs  users aged 16–18: ages, the parent's e-mail approval, revoking, the admin view
 # Runs on every pull request, and before every publish to GitHub Pages (pages.yml waits for it).
 name: Security tests
 on:
@@ -36,7 +37,9 @@ jobs:
         run: supabase status -o env | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
       - name: Server functions
         run: |
-          nohup supabase functions serve > /tmp/functions.log 2>&1 &
+          # the parent's e-mail goes to a stub in minors*.cjs, never to Resend (dummy key)
+          printf 'RESEND_API_KEY=test\nRESEND_API_URL=http://host.docker.internal:4790/emails\n' > /tmp/functions.env
+          nohup supabase functions serve --env-file /tmp/functions.env > /tmp/functions.log 2>&1 &
           for i in $(seq 60); do curl -s -o /dev/null -X POST "$API_URL/functions/v1/password-reset" -d '{}' -H 'content-type: application/json' -w '%{http_code}' | grep -q 400 && break; sleep 2; done
       - name: Build the app against the local stack
         run: |
@@ -63,6 +66,12 @@ jobs:
       - name: Every sign-in sends the bot-check token
         working-directory: beta/tests/security
         run: node captcha.cjs
+      - name: Users aged 16–18 (server)
+        working-directory: beta/tests/security
+        run: node minors.cjs
+      - name: Users aged 16–18 (screens)
+        working-directory: beta/tests/security
+        run: node minors-ui.cjs
       - name: Browser tests (phone, iPad, desktop)
         working-directory: beta/tests/security
         run: node e2e.cjs

@@ -62,7 +62,7 @@ function ScoutCard({ conv, onClose, onChat }) {
         {s === undefined ? <p className="hint" aria-busy="true">טוען…</p> : !s ? <p className="hint">הסקאוט כבר לא בטאלנט.</p> : <>
           <div className="scard">
             <Av name={s.name} url={s.avatar_url} cls="lg" seed={s.id} />
-            <div><h2>{s.name} <ScoutBadge level={s.level} small /></h2><p>{[s.settlement, s.age_range && `גיל ${s.age_range}`].filter(Boolean).join(' · ')}</p></div>
+            <div><h2>{s.name} <ScoutBadge level={s.level} small /></h2><p>{[s.settlement].filter(Boolean).join(' · ')}</p></div>
           </div>
           {s.interests?.length > 0 && <div className="seen-list" aria-label="תחומי עניין">{s.interests.map(i => <span key={i}>{catEmoji(i)} {catName(i)}</span>)}</div>}
           <div className="osum">

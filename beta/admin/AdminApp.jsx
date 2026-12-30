@@ -12,7 +12,7 @@ const ACTION = {
   admin_signed_in: 'נכנס/ה לממשק הניהול',
   user_approved: 'אישר/ה כניסת סקאוט', user_rejected: 'דחה/תה כניסת סקאוט', user_pending: 'החזיר/ה סקאוט להמתנה',
   reset_approved: 'אישר/ה איפוס סיסמה', reset_rejected: 'דחה/תה איפוס סיסמה',
-  parent_ok: 'תיעד/ה אישור הורה', invite_cancelled: 'ביטל/ה הזמנה',
+  parent_ok: 'תיעד/ה אישור הורה', parent_revoked: 'ביטל/ה אישור הורה', minors_open: 'פתח/ה הרשמה לבני 16–17', minors_closed: 'סגר/ה הרשמה לבני 16–17', invite_cancelled: 'ביטל/ה הזמנה',
   rate_released: 'שחרר/ה חסימת ניסיונות', deletion_support: 'מחק/ה חשבון לבקשת תמיכה', deletion_retry: 'הריץ/ה שוב מחיקת חשבון'
 }
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
@@ -311,9 +311,9 @@ function Pending({ list, loading, act, openTalent, people, resets }) {
             ? <div className="thumbs">{t.media.map(m => <div key={m.path} className="th"><Media m={m} /></div>)}</div>
             : <p className="warn">📷 עוד לא העלה/תה תמונה. בלי תמונה הכישרון לא יופיע בגילוי גם אחרי אישור.</p>}
           <div><b>{t.headline || 'עוד בלי תיאור'}</b><div className="muted" style={{ fontSize: '.9rem' }}>{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : 'בלי קטגוריה'} · {t.items} פריטים בקטלוג</div></div>
-          {needsParent(t) && <ParentOk t={t} act={act} />}
+          <ParentOk t={t} act={act} />
           <div className="row">
-            <button className="btn brand" disabled={needsParent(t)} aria-describedby={needsParent(t) ? `po-${t.id}` : undefined} onClick={() => act(() => api.adminSetStatus(t.id, 'approved'), `${t.display_name} אושר/ה`)}>אישור</button>
+            <button className="btn brand" disabled={blockApprove(t)} aria-describedby={blockApprove(t) ? `po-${t.id}` : undefined} onClick={() => act(() => api.adminSetStatus(t.id, 'approved'), `${t.display_name} אושר/ה`)}>אישור</button>
             <button className="btn ghost" onClick={() => confirm(`לדחות את ${t.display_name}?`) && act(() => api.adminSetStatus(t.id, 'rejected'), `${t.display_name} נדחה/תה`)}>דחייה</button>
             <button className="linkb" onClick={() => openTalent(t.id)}>כל הפרטים</button>
           </div>
@@ -324,24 +324,37 @@ function Pending({ list, loading, act, openTalent, people, resets }) {
 }
 
 // Minors: a tag, and for talents the parent approval (never the age or the date)
+// approval needs a birth date, and under 18 an active parent approval by e-mail (the server checks the same)
 const needsParent = t => !!t.minor && !t.parent_ok
+const blockApprove = t => needsParent(t) || t.age_known === false
 function AgeTags({ p, talent }) {
   if (p.minor) return <span className="row" style={{ gap: '.3rem' }}>
     <span className="pill minor">קטין/ה</span>
-    {talent && (p.parent_ok ? <span className="pill approved">✓ אישור הורה תועד</span> : <span className="pill pending">חסר אישור הורה</span>)}
+    {talent && (p.parent_ok ? <span className="pill approved">✓ אישור הורה</span> : <span className="pill pending">{p.parent_sent ? 'ממתין לאישור הורה' : 'חסר אישור הורה'}</span>)}
   </span>
   if (p.age_known === false) return <span className="pill muted-pill" title="נרשם/ה לפני שביקשנו תאריך לידה">בלי תאריך לידה</span>
   return null
 }
+// what the admin sees about the parent, and revoking with a reason (logged)
 function ParentOk({ t, act }) {
-  const [note, setNote] = useState('')
-  const send = e => { e.preventDefault(); if (note.trim().length < 3) return; act(() => api.adminParentOk(t.id, note.trim()), 'אישור ההורה תועד') }
+  const [reason, setReason] = useState('')
+  const pa = t.parent
+  if (t.age_known === false) return <p className="warn" id={`po-${t.id}`} style={{ margin: 0 }}>אין תאריך לידה: אי אפשר לאשר. הכישרון מוסיף אותו בפרופיל שלו באפליקציה.</p>
+  if (!t.minor) return null
+  const revoke = e => { e.preventDefault(); if (reason.trim().length < 3) return; confirm('לבטל את אישור ההורה? הפרופיל ייעלם, ועסקאות פתוחות שלא שולמו יבוטלו.') && act(() => api.adminParentRevoke(t.id, reason.trim()), 'אישור ההורה בוטל') }
   return (
-    <form className="parent-ok" onSubmit={send} id={`po-${t.id}`}>
-      <p className="warn" style={{ margin: 0 }}>מתחת לגיל 18: אי אפשר לאשר את הפרופיל לפני שמתעדים אישור של הורה.</p>
-      <label className="field">הערה (חובה): מי אישר ואיך<input value={note} onChange={e => setNote(e.target.value)} required minLength={3} placeholder="למשל: האם אישרה בשיחת טלפון" /></label>
-      <button className="btn" disabled={note.trim().length < 3}>תיעוד אישור הורה</button>
-    </form>
+    <div className="parent-ok" id={`po-${t.id}`}>
+      {t.parent_ok ? <>
+        <p style={{ margin: 0 }}>✓ אישור הורה במייל: <b>{pa?.name}</b> · <bdi dir="ltr">{pa?.email}</bdi> · {when(pa?.at)} · נוסח {pa?.version}</p>
+        <form onSubmit={revoke} className="row" style={{ alignItems: 'end' }}>
+          <label className="field" style={{ flex: 1 }}>סיבת ביטול (חובה)<input value={reason} onChange={e => setReason(e.target.value)} required minLength={3} /></label>
+          <button className="btn danger sm" disabled={reason.trim().length < 3}>ביטול אישור ההורה</button>
+        </form>
+      </> : <p className="warn" style={{ margin: 0 }}>
+        מתחת לגיל 18: אי אפשר לאשר לפני שהורה מאשר במייל. {t.parent_sent ? 'נשלח מייל להורה, ממתינים.' : (t.parent?.revoked_at ? 'אפשר לשלוח בקשה חדשה מהפרופיל באפליקציה.' : 'הכישרון עוד לא שלח בקשה להורה (מהפרופיל שלו באפליקציה).')}
+        {pa?.revoked_at && ` האישור הקודם בוטל ${when(pa.revoked_at)} על ידי ${pa.revoked_by === 'parent' ? 'ההורה' : 'מנהל/ת'}${pa.revoke_reason ? `: ${pa.revoke_reason}` : ''}.`}
+      </p>}
+    </div>
   )
 }
 
@@ -375,19 +388,20 @@ function Invites({ act }) {
 function Talents({ talents, openTalent }) {
   const [q, setQ] = useState('')
   const [st, setSt] = useState('all')
-  const list = useMemo(() => (talents || []).filter(t => (st === 'all' || t.status === st) && (!q.trim() || [t.display_name, t.settlement, t.headline, catName(t.category_id)].some(v => v?.includes(q.trim())))), [talents, q, st])
+  const MINOR = { minor: t => t.minor, nobirth: t => t.age_known === false, parent: t => needsParent(t) }
+  const list = useMemo(() => (talents || []).filter(t => (st === 'all' || (MINOR[st] ? MINOR[st](t) : t.status === st)) && (!q.trim() || [t.display_name, t.settlement, t.headline, catName(t.category_id)].some(v => v?.includes(q.trim())))), [talents, q, st])
   return <>
     <div className="ph"><div><h2>כל הכישרונות</h2><p>{talents ? `${talents.length} כישרונות בבטא` : ''}</p></div></div>
     <div className="tools">
       <input type="search" placeholder="חיפוש לפי שם, יישוב או שירות" value={q} onChange={e => setQ(e.target.value)} aria-label="חיפוש כישרון" />
-      {[['all', 'הכל'], ...Object.entries(STATUS)].map(([k, l]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{l}</button>)}
+      {[['all', 'הכל'], ...Object.entries(STATUS), ['minor', 'קטינים'], ['parent', 'ממתינים לאישור הורה'], ['nobirth', 'בלי תאריך לידה']].map(([k, l]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{l}</button>)}
     </div>
     {!talents ? <p className="empty" aria-busy="true">טוען…</p> : (
       <div className="tbl-wrap"><table className="cards">
         <thead><tr><th>כישרון</th><th>יישוב</th><th>קטגוריה</th><th>סטטוס</th><th>תמונה</th><th className="num">קטלוג</th><th className="num">רילס/סטורי</th><th>אושר ע״י</th></tr></thead>
         <tbody>{list.map(t => (
           <tr key={t.id} className="click" tabIndex={0} onClick={() => openTalent(t.id)} onKeyDown={e => e.key === 'Enter' && openTalent(t.id)}>
-            <td className="lead"><b>{t.display_name}</b>{t.is_admin && <span className="pill" style={{ marginInlineStart: '.4rem' }}>{t.is_demo ? '🎭 צל' : '🛡️ מנהל/ת'}</span>}<div className="muted" style={{ fontSize: '.85rem' }}>{t.headline}</div></td>
+            <td className="lead"><b>{t.display_name}</b> <AgeTags p={t} talent />{t.is_admin && <span className="pill" style={{ marginInlineStart: '.4rem' }}>{t.is_demo ? '🎭 צל' : '🛡️ מנהל/ת'}</span>}<div className="muted" style={{ fontSize: '.85rem' }}>{t.headline}</div></td>
             <td data-l="יישוב">{t.settlement}</td>
             <td data-l="קטגוריה">{t.category_id ? `${catEmoji(t.category_id)} ${catName(t.category_id)}` : '—'}</td>
             <td data-l="סטטוס"><span className={`pill ${t.status}`}>{STATUS[t.status]}</span></td>
@@ -412,7 +426,7 @@ function Reports({ reports, act, openTalent }) {
     <div className="grid">
       {list.map(r => (
         <article key={r.id} className="card tc">
-          <div className="row" style={{ justifyContent: 'space-between' }}><b>{r.reason}</b><span className={`pill ${r.status}`}>{RSTATUS[r.status]}</span></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><b>{r.urgent && r.status === 'open' && <span className="pill rejected" style={{ marginInlineEnd: '.4rem' }}>⚠️ דחוף · מערב קטין/ה</span>}{r.reason}</b><span className={`pill ${r.status}`}>{RSTATUS[r.status]}</span></div>
           <dl className="kv">
             <dt>על מה</dt><dd>{TARGET[r.target_type] || r.target_type}{r.target_label ? `: ${r.target_label}` : ' (כבר נמחק)'}</dd>
             <dt>מי דיווח</dt><dd>{r.reporter}</dd>
@@ -434,7 +448,24 @@ function Reports({ reports, act, openTalent }) {
   </>
 }
 
-function Stats({ stats }) {
+// The 16–17 sign-up switch (built off = open; the owner decides when to close it, e.g. until a lawyer approves)
+function MinorsSwitch({ act }) {
+  const [open, setOpen] = useState(null)
+  const [note, setNote] = useState('')
+  useEffect(() => { api.adminMinorsOpen().then(setOpen).catch(() => {}) }, [])
+  if (open === null) return null
+  const flip = e => { e.preventDefault(); act(async () => { await api.adminMinorsSignup(!open, note.trim()); setOpen(!open); setNote('') }, open ? 'ההרשמה לבני 16–17 נסגרה' : 'ההרשמה לבני 16–17 נפתחה') }
+  return (
+    <form className="card tc" id="minors-switch" onSubmit={flip} style={{ marginTop: '1rem' }}>
+      <b>הרשמה לבני 16–17: {open ? 'פתוחה' : 'סגורה'}</b>
+      <p className="muted" style={{ margin: 0 }}>{open ? 'סגירה עוצרת הרשמה חדשה מתחת לגיל 18 (סקאוטים וכישרונות). מי שכבר רשום לא מושפע. גיל המינימום נשאר 16.' : 'כרגע רק בני 18 ומעלה נרשמים.'}</p>
+      <label className="field">הערה ליומן (חובה)<input value={note} onChange={e => setNote(e.target.value)} required minLength={3} placeholder="למשל: עד אישור עורך הדין" /></label>
+      <button className={`btn ${open ? 'danger' : 'brand'} sm`} disabled={note.trim().length < 3}>{open ? 'סגירת ההרשמה לבני 16–17' : 'פתיחת ההרשמה לבני 16–17'}</button>
+    </form>
+  )
+}
+
+function Stats({ stats, act }) {
   if (!stats) return <p className="empty" aria-busy="true">טוען…</p>
   const s = stats
   const fun = [['שיחות', s.conversations], ['הצעות מחיר', s.offers], ['עסקאות', s.deals], ['אישור קבלה', s.deals_done], ['ביקורות', s.reviews]]
@@ -442,6 +473,7 @@ function Stats({ stats }) {
   const C = ({ v, l, hot }) => <div className={`stat${hot && v ? ' hot' : ''}`}><b>{v}</b><span>{l}</span></div>
   return <>
     <div className="ph"><div><h2>מספרים</h2><p>מספרים בסיסיים בינתיים. את המדדים הקבועים נקבע יחד ונוסיף כאן.</p></div></div>
+    <MinorsSwitch act={act} />
     <div className="stats">
       <C v={s.talents} l="כישרונות (בלי מנהלים)" /><C v={s.scouts} l="סקאוטים (בלי מנהלים)" /><C v={s.admins} l="מנהלים" /><C v={s.signups_7d} l="נרשמו ב־7 הימים האחרונים" />
       <C v={s.waiting_entry ?? 0} l="סקאוטים שממתינים לכניסה" hot /><C v={s.pending} l="כישרונות שממתינים לאישור" hot /><C v={s.approved} l="כישרונות מאושרים" /><C v={s.in_discover} l="מופיעים בגילוי (מאושר + תמונה)" /><C v={s.open_reports} l="דיווחים פתוחים" hot />
@@ -563,10 +595,10 @@ function TalentDrawer({ id, t, onClose, act }) {
           )}</div>
         </div>
         <footer>
-          {needsParent(t) && t.status !== 'approved' && <ParentOk t={t} act={act} />}
+          <ParentOk t={t} act={act} />
           <label className="field">הערה ליומן (לא חובה)<input value={note} onChange={e => setNote(e.target.value)} placeholder="למשל: דיברתי איתה בטלפון" /></label>
           <div className="row">
-            {t.status !== 'approved' && <button className="btn brand" disabled={needsParent(t)} aria-describedby={needsParent(t) ? `po-${t.id}` : undefined} onClick={set('approved', 'אושר/ה')}>אישור</button>}
+            {t.status !== 'approved' && <button className="btn brand" disabled={blockApprove(t)} aria-describedby={blockApprove(t) ? `po-${t.id}` : undefined} onClick={set('approved', 'אושר/ה')}>אישור</button>}
             {t.status === 'pending' && <button className="btn ghost" onClick={() => confirm('לדחות?') && set('rejected', 'נדחה/תה')()}>דחייה</button>}
             {t.status === 'approved' && <button className="btn danger" onClick={() => confirm('להשהות? הכישרון ייעלם מהגילוי.') && set('suspended', 'הושהה/תה')()}>השהיה</button>}
             {(t.status === 'rejected' || t.status === 'suspended') && <button className="btn ghost" onClick={set('pending', 'הוחזר/ה להמתנה')}>החזרה להמתנה</button>}

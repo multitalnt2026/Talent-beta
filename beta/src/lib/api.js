@@ -66,7 +66,12 @@ function supabaseApi() {
   const HE = [[/price_min|start_price/, 'המחיר המינימלי בטאלנט הוא ₪50'], [/not enough tokens/, 'אין מספיק טוקנים'], [/payment not confirmed/, 'הכישרון עוד לא אישר/ה את התשלום'],
     [/approved users write/, 'החשבון שלכם ממתין לאישור צוות הבטא. אחרי האישור אפשר לשמור, לעשות לייק ולכתוב לכישרונות.'],
     [/three interests/, 'בחרו לפחות 3 תחומי עניין'], [/under 16/, 'טאלנט פתוחה מגיל 16'], [/under 18/, 'טאלנט פתוחה מגיל 16'],
-    [/bad birth date/, 'בדקו את תאריך הלידה'], [/parent approval needed/, 'כישרון מתחת לגיל 18 צריך אישור הורה מתועד לפני אישור הפרופיל'],
+    [/bad birth date/, 'בדקו את תאריך הלידה'], [/parent approval needed/, 'מתחת לגיל 18 צריך קודם אישור הורה. שולחים אותו מהפרופיל שלי.'],
+    [/minors closed/, 'ההרשמה לבני 16–17 עוד לא פתוחה. נשמח לראות אתכם כשתהיה.'], [/birth date needed/, 'לכישרון הזה עוד אין תאריך לידה. הוא מוסיף אותו מהפרופיל שלו.'],
+    [/birth date fixed/, 'תאריך הלידה כבר נשמר ואי אפשר לשנות אותו. לתיקון פנו לצוות.'], [/minor phone/, 'מתחת לגיל 18 לא מציגים מספר טלפון. משתמשים בקישור תשלום או במזומן.'],
+    [/talent unavailable/, 'הכישרון לא זמין כרגע לעסקאות חדשות'], [/already approved/, 'כבר יש אישור הורה'], [/bad email/, 'בדקו את כתובת המייל'],
+    [/own email/, 'צריך את המייל של ההורה, לא את שלכם'], [/^too many$/, 'נשלחו כבר 3 בקשות היום. נסו שוב מחר.'], [/mail off|mail failed/, 'שליחת המייל לא הצליחה. נסו שוב בעוד כמה דקות.'],
+    [/invalid link/, 'הקישור לא תקין'], [/link used/, 'הקישור כבר שימש לאישור'], [/link expired/, 'פג תוקף הקישור'], [/agree needed/, 'צריך לסמן את האישור'], [/not active/, 'אין אישור פעיל לביטול'],
     [/admins must be 18/, 'מנהלים בטאלנט צריכים להיות בני 18 ומעלה'], [/invite not open/, 'ההזמנה כבר לא פתוחה'], [/note needed/, 'כתבו הערה קצרה: מי אישר ואיך'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
     [/declaration needed/, 'צריך לאשר את ההצהרה'], [/deal cancelled/, 'העסקה בוטלה'], [/cannot cancel/, 'אי אפשר לבטל עסקה שכבר בוצעה או בוטלה'], [/not your deal/, 'זו לא עסקה שלכם'],
     [/invalid invite/, 'קוד ההזמנה לא תקף, פג או שכבר נוצל'], [/name needed/, 'איך קוראים לכם?'], [/settlement needed/, 'באיזה יישוב אתם גרים?'],
@@ -224,7 +229,16 @@ function supabaseApi() {
     async adminDecideReset(id, approve, note) { ok(await sb.rpc('admin_decide_reset', { p_id: id, p_approve: !!approve, p_note: note || null })) },
     async adminSetAccess(id, access, note) { ok(await sb.rpc('admin_set_access', { p_user: id, p_access: access, p_note: note || null })) },
     async adminSetStatus(id, status, note) { ok(await sb.rpc('admin_set_talent_status', { p_talent: id, p_status: status, p_note: note || null })) },
-    async adminParentOk(id, note) { ok(await sb.rpc('admin_parent_ok', { p_user: id, p_note: note })) },
+    async adminParentRevoke(id, reason) { ok(await sb.rpc('admin_parent_revoke', { p_user: id, p_reason: reason })) },
+    async adminMinorsSignup(open, note) { ok(await sb.rpc('admin_set_minors_signup', { p_open: open, p_note: note })) },
+    async adminMinorsOpen() { return ok(await sb.rpc('admin_minors_signup')) },
+    // ── under 18: own birth date (old accounts), the parent's approval by e-mail, and the parent's page
+    async setBirthDate(d) { ok(await sb.rpc('set_my_birth_date', { p_birth: d })) },
+    async parentStatus() { return ok(await sb.rpc('my_parent_status')) },
+    async askParent(email) { await fn('parent-consent', { email: email.trim() }, true) },
+    async parentInfo(token) { return ok(await sb.rpc('parent_consent_info', { p_token: token })) },
+    async parentConfirm(token, name, agree, version) { ok(await sb.rpc('parent_consent_confirm', { p_token: token, p_name: name, p_agree: agree, p_version: version })) },
+    async parentRevoke(token, reason) { ok(await sb.rpc('parent_consent_revoke', { p_token: token, p_reason: reason || null })) },
     async adminInvites() { return ok(await sb.rpc('admin_invites')) },
     async adminCancelInvite(id, note) { ok(await sb.rpc('admin_cancel_invite', { p_id: id, p_note: note || null })) },
     async adminRateLimits() { return ok(await sb.rpc('admin_rate_limits')) },
@@ -641,11 +655,19 @@ function demoApi() {
     async adminReports() { return wait(db.reports) },
     async adminStats() { return wait({ scouts: 31, talents: 18, admins: 4, signups_7d: 9, pending: db.pending.length, approved: db.talents.filter(t => t.status === 'approved').length, in_discover: db.talents.length, conversations: 22, offers: 11, deals: 7, deals_done: 4, reviews: 3, open_reports: db.reports.filter(r => r.status === 'open').length, live_reels: 3, live_stories: 2, invites_left: 40 }) },
     async adminLog() { return wait(db.log) },
-    async adminParentOk(id, note) {
-      if (!note || note.trim().length < 3) throw new Error('כתבו הערה קצרה: מי אישר ואיך')
-      const p = db.pending.find(p => p.id === id); if (p) p.parent_ok = true
-      db.log.unshift({ id: Date.now(), action: 'parent_ok', target_type: 'user', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
+    async adminParentRevoke(id, reason) {
+      if (!reason || reason.trim().length < 3) throw new Error('כתבו סיבה קצרה')
+      const p = db.pending.find(p => p.id === id); if (p) p.parent_ok = false
+      db.log.unshift({ id: Date.now(), action: 'parent_revoked', target_type: 'user', target_id: id, note: reason, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait()
     },
+    async adminMinorsSignup() { return wait() },
+    async adminMinorsOpen() { return wait(true) },
+    async setBirthDate() { return wait() },
+    async parentStatus() { return wait({ has_birth: true, minor: false, state: 'missing' }) },
+    async askParent() { return wait() },
+    async parentInfo() { return wait({ state: 'invalid' }) },
+    async parentConfirm() { return wait() },
+    async parentRevoke() { return wait() },
     async adminInvites() { return wait(db.invites.map(i => ({ ...i }))) },
     async adminCancelInvite(id, note) {
       const i = db.invites.find(i => i.id === id); if (!i || i.status !== 'open') throw new Error('ההזמנה כבר לא פתוחה')

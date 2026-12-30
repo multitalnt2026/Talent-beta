@@ -84,6 +84,8 @@ async function user(label) { const c = mk(); const phone = rnd(); const r = awai
     ['invite_redemptions', q => q.select('code')],
     ['admin_actions', q => q.select('id')],
     ['talent_views', q => q.select('talent_id')],
+    ['parent_consent_requests', q => q.select('id')],
+    ['app_settings', q => q.select('key')],
   ]
   for (const [tb, f] of privateReads) for (const p of notAdmin) {
     const r = await f(p.c.from(tb)); const own = (r.data || []).filter(x => x.user_id && x.user_id === p.id)
@@ -167,9 +169,10 @@ async function user(label) { const c = mk(); const phone = rnd(); const r = awai
   for (const fn of adminFns) for (const p of [G, SA, TA, A1]) { const r = await p.c.rpc(fn); t(`${fn}: ${p.label} refused`, !!r.error) }
   for (const fn of adminFns) { const r = await A2.c.rpc(fn); t(`${fn}: verified admin works`, !r.error, r.error?.message) }
   { const r = await A1.c.rpc('admin_set_access', { p_user: SP.id, p_access: 'approved', p_note: 'x' }); t('admin_set_access: admin without 2FA refused', !!r.error) }
-  { const r = await A1.c.rpc('admin_parent_ok', { p_user: MI.id, p_note: 'אמא בטלפון' }); t('admin_parent_ok: admin without 2FA refused', !!r.error) }
+  { const r = await A2.c.rpc('admin_parent_ok', { p_user: MI.id, p_note: 'אמא בטלפון' }); t('admin_parent_ok: closed even to a verified admin (e-mail only, 0023)', !!r.error) }
   { const r = await A2.c.rpc('admin_set_talent_status', { p_talent: MI.id, p_status: 'approved', p_note: 'x' }); t('minor: approval blocked without parent ok', /parent approval needed/.test(r.error?.message || ''), JSON.stringify(r.error)) }
-  { await A2.c.rpc('admin_parent_ok', { p_user: MI.id, p_note: 'אמא בטלפון' }); const r = await A2.c.rpc('admin_set_talent_status', { p_talent: MI.id, p_status: 'approved', p_note: 'x' }); t('minor: approved after parent ok', !r.error, r.error?.message) }
+  { const mk1 = await svc.rpc('parent_consent_create', { p_user: MI.id, p_email: `parent${RUN}@test.local` })
+    await G.c.rpc('parent_consent_confirm', { p_token: mk1.data.token, p_name: 'הורה בדיקה', p_agree: true, p_version: 'p1-draft' }); const r = await A2.c.rpc('admin_set_talent_status', { p_talent: MI.id, p_status: 'approved', p_note: 'x' }); t('minor: approved after parent ok', !r.error, r.error?.message) }
   { const r = await MI.c.from('talents').update({ share_exact: true, lat: 32.1234567, lng: 35.1234567 }).eq('id', MI.id).select('share_exact, lat'); t('minor: exact location never shared', r.data?.[0]?.share_exact === false && Math.abs(r.data[0].lat * 100 - Math.round(r.data[0].lat * 100)) < 1e-9, JSON.stringify(r)) }
   { const r = await SU.c.from('likes').insert({ scout_id: SU.id, talent_id: TA.id }).select(); t('suspended: cannot like', !!r.error || !r.data?.length) }
   { const r = await SP.c.from('conversations').insert({ scout_id: SP.id, talent_id: TA.id }).select(); t('pending scout: cannot start a chat', !!r.error || !r.data?.length) }
