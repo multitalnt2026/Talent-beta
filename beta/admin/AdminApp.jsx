@@ -173,7 +173,7 @@ function Login({ onDone }) {
 }
 
 // [key, icon, label, short label for the phone tab bar]
-const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['invites', '🎟️', 'הזמנות', 'הזמנות'], ['safety', '🛡️', 'חסימות ומחיקות', 'אבטחה'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
+const TABS = [['pending', '⏳', 'ממתינים לאישור', 'ממתינים'], ['talents', '✨', 'כל הכישרונות', 'כישרונות'], ['reports', '🚩', 'דיווחים', 'דיווחים'], ['invites', '🎟️', 'הזמנות', 'הזמנות'], ['safety', '🛡️', 'חסימות ומחיקות', 'אבטחה'], ['pro', '⭐', 'טאלנט פרו', 'פרו'], ['cleanup', '🧹', 'ניקוי ועלויות', 'ניקוי'], ['stats', '📊', 'מספרים', 'מספרים'], ['log', '🗒️', 'יומן פעולות', 'יומן']]
 
 function Shell({ me, onSignOut }) {
   const [tab, setTab] = useState(() => (location.hash.slice(1) in Object.fromEntries(TABS)) ? location.hash.slice(1) : 'pending')
@@ -223,6 +223,8 @@ function Shell({ me, onSignOut }) {
         {tab === 'reports' && <Reports {...ctx} />}
         {tab === 'invites' && <Invites {...ctx} />}
         {tab === 'safety' && <Safety {...ctx} />}
+        {tab === 'pro' && <Pro {...ctx} />}
+        {tab === 'cleanup' && <Cleanup {...ctx} />}
         {tab === 'stats' && <Stats {...ctx} />}
         {tab === 'log' && <Log {...ctx} />}
       </main>
@@ -379,6 +381,136 @@ function Invites({ act }) {
           <td data-l="סטטוס"><span className={`pill ${INV_PILL[i.status]}`}>{INV_STATUS[i.status] || i.status}</span></td>
           <td data-l="תפוגה" className="num">{day(i.expires_at)}</td>
           <td>{i.status === 'open' && <button className="btn ghost sm" onClick={() => cancel(i)}>ביטול</button>}</td>
+        </tr>)}</tbody>
+      </table></div>
+    )}
+  </>
+}
+
+// טאלנט פרו (0027): marked by hand for now; the same tables take a payment provider later
+const PRO_STATE = { paying: ['משלם/ת עכשיו', 'approved'], stopped: ['שילם/ה והפסיק/ה', 'suspended'], never: ['עוד לא שילם/ה', 'pending'] }
+const METHODS = [['bit', 'ביט'], ['paybox', 'פייבוקס'], ['cash', 'מזומן'], ['transfer', 'העברה'], ['other', 'אחר']]
+const monthStart = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01` }
+function Pro({ talents, act }) {
+  const [list, setList] = useState(null)
+  const load = useCallback(() => api.adminProList().then(setList).catch(() => setList([])), [])
+  useEffect(() => { load() }, [load])
+  const [f, setF] = useState({ talent: '', until: '', note: '', amount: '40', month: monthStart(), method: 'bit' })
+  const approved = (talents || []).filter(t => t.status === 'approved')
+  const name = id => approved.find(t => t.id === id)?.display_name || (list || []).find(x => x.talent_id === id)?.name || ''
+  const grant = e => { e.preventDefault(); if (!f.talent || !f.until) return; act(() => api.adminProGrant(f.talent, f.until, f.note), `טאלנט פרו סומן ל${name(f.talent)} עד ${new Date(f.until).toLocaleDateString('he-IL')}`).then(load) }
+  const pay = e => { e.preventDefault(); if (!f.talent || !(+f.amount > 0)) return; act(() => api.adminProPayment(f.talent, f.amount, f.month, f.method, f.note), `נרשם תשלום של ₪${f.amount}`).then(load) }
+  const end = x => confirm(`לסיים עכשיו את טאלנט פרו של ${x.name}? יש יום חסד אחד, ואחריו פריטים מעל 5 מוסתרים (לא נמחקים).`) && act(() => api.adminProEnd(x.talent_id, 'סיום ידני'), 'טאלנט פרו הסתיים').then(load)
+  const paying = (list || []).filter(x => x.state === 'paying')
+  return <>
+    <div className="ph"><div><h2>טאלנט פרו</h2><p>סימון ידני ותיעוד תשלומים (למשל בביט). כל פעולה נכנסת ליומן. בלי פרו: עד 5 פריטים בקטלוג. עם פרו: קטלוג בלי הגבלה ועד 20 רילס שמורים.</p></div></div>
+    <div className="stats" style={{ marginBottom: '1rem' }}>
+      <div className="stat"><b>{paying.length}</b><span>משלמים עכשיו</span></div>
+      <div className="stat"><b>₪{paying.reduce((s, x) => s + Number(x.total_nis || 0), 0)}</b><span>שולם בסך הכל (משלמים)</span></div>
+      <div className="stat"><b>{(list || []).filter(x => x.state === 'stopped').length}</b><span>שילמו והפסיקו</span></div>
+    </div>
+    <form className="card" onSubmit={grant} style={{ marginBottom: '1rem' }} aria-label="סימון טאלנט פרו">
+      <h3>סימון או חידוש</h3>
+      <label className="field"><span>כישרון</span><select id="pro-t" value={f.talent} onChange={e => setF({ ...f, talent: e.target.value })} required>
+        <option value="">בחירה…</option>{approved.map(t => <option key={t.id} value={t.id}>{t.display_name}</option>)}</select></label>
+      <label className="field"><span>בתוקף עד (כולל)</span><input id="pro-until" type="date" value={f.until} onChange={e => setF({ ...f, until: e.target.value })} required /></label>
+      <label className="field"><span>הערה (לא חובה)</span><input id="pro-note" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="למשל: שולם בביט לחודש ינואר" /></label>
+      <button className="btn">סימון טאלנט פרו</button>
+    </form>
+    <form className="card" onSubmit={pay} style={{ marginBottom: '1rem' }} aria-label="תיעוד תשלום">
+      <h3>תיעוד תשלום שהתקבל</h3>
+      <p className="muted">לכישרון שנבחר למעלה. לא מחייב שום דבר, רק רושם.</p>
+      <div className="row2">
+        <label className="field"><span>סכום (₪)</span><input id="pro-amount" type="number" min="1" inputMode="decimal" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} required /></label>
+        <label className="field"><span>עבור חודש</span><input id="pro-month" type="month" value={f.month.slice(0, 7)} onChange={e => setF({ ...f, month: e.target.value + '-01' })} required /></label>
+      </div>
+      <label className="field"><span>איך שולם</span><select id="pro-method" value={f.method} onChange={e => setF({ ...f, method: e.target.value })}>{METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <button className="btn ghost" disabled={!f.talent}>רישום התשלום</button>
+    </form>
+    {!list ? <p className="empty" aria-busy="true">טוען…</p> : !list.length ? <p className="empty">עוד אין מנויים או תשלומים.</p> : (
+      <div className="tbl-wrap"><table className="cards">
+        <thead><tr><th>כישרון</th><th>מצב</th><th>בתוקף עד</th><th className="num">חודשים ברצף</th><th className="num">שולם</th><th>חודש אחרון</th><th><span className="sr">פעולה</span></th></tr></thead>
+        <tbody>{list.map(x => <tr key={x.talent_id}>
+          <td className="lead"><b>{x.name}</b></td>
+          <td data-l="מצב"><span className={`pill ${PRO_STATE[x.state]?.[1] || ''}`}>{PRO_STATE[x.state]?.[0] || x.state}</span></td>
+          <td data-l="בתוקף עד" className="num">{x.ends_at ? day(x.ends_at) : x.last_end ? `הסתיים ${day(x.last_end)}` : '—'}</td>
+          <td data-l="חודשים ברצף" className="num">{x.months_in_row}</td>
+          <td data-l="שולם" className="num">₪{Number(x.total_nis)}</td>
+          <td data-l="חודש אחרון" className="num">{x.last_month ? new Date(x.last_month).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }) : '—'}</td>
+          <td>{x.pro && <button className="btn ghost sm" onClick={() => end(x)}>סיום</button>}</td>
+        </tr>)}</tbody>
+      </table></div>
+    )}
+  </>
+}
+
+// Cleanup (0027): when it ran, how much it deleted, space freed, failures; unused files; and the cost estimate
+const mb = b => { const n = Number(b || 0); return n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} GB` : `${(n / 1024 ** 2).toFixed(1)} MB` }
+function Cleanup({ act, toast }) {
+  const [st, setSt] = useState(null), [runs, setRuns] = useState(null), [cost, setCost] = useState(null)
+  const [preview, setPreview] = useState(null), [orph, setOrph] = useState(null), [pick, setPick] = useState(new Set()), [busy, setBusy] = useState(false)
+  const load = useCallback(() => Promise.all([api.adminCleanupStatus().then(setSt), api.adminCleanupRuns().then(setRuns), api.adminCosts().then(setCost)]).catch(e => toast(e.message)), [toast])
+  useEffect(() => { load() }, [load])
+  const go = async (fn, done) => { setBusy(true); try { const r = await fn(); if (done) toast(done(r)); await load(); return r } catch (x) { toast(x.message) } finally { setBusy(false) } }
+  const dry = () => go(() => api.adminCleanup('dry')).then(r => r && setPreview(r))
+  const run = () => confirm('למחוק עכשיו את כל מה שפג תוקפו? (זה מה שהריצה הלילית עושה)') && go(() => api.adminCleanup('run'), r => `נמחקו ${r.posts_deleted} פוסטים ו־${r.files_deleted} קבצים · ${mb(r.bytes_freed)}`).then(() => setPreview(null))
+  const findOrph = () => go(() => api.adminCleanup('orphans')).then(r => { if (r) { setOrph(r.files || []); setPick(new Set()) } })
+  const delOrph = () => { const files = (orph || []).filter(o => pick.has(o.bucket + '/' + o.path)).map(o => ({ bucket: o.bucket, path: o.path }))
+    if (files.length && confirm(`למחוק ${files.length} קבצים? רק קבצים שעדיין לא בשימוש יימחקו.`)) go(() => api.adminCleanup('queue-orphans', files), r => `נמחקו ${r.files_deleted} קבצים · ${mb(r.bytes_freed)}`).then(() => setOrph(null)) }
+  const REASON = { incoming: 'העלאה שלא הושלמה', unused: 'לא בשימוש באף מקום' }
+  const pct = (v, q) => Math.min(100, Math.round(100 * Number(v || 0) / Number(q || 1)))
+  return <>
+    <div className="ph"><div><h2>ניקוי ועלויות</h2><p>כל לילה (02:40 בחורף, 03:40 בקיץ) נמחקים סטוריז אחרי 24 שעות ורילס אחרי 14 יום, עם הקבצים שלהם. פוסט עם דיווח פתוח לא נמחק עד שהדיווח מטופל. המספרים של כל פוסט נשמרים אצל הכישרון.</p></div></div>
+    {st && <div className="stats" style={{ marginBottom: '1rem' }}>
+      <div className="stat"><b>{st.due_posts}</b><span>ממתינים למחיקה עכשיו</span></div>
+      <div className="stat"><b>{st.paused_by_report}</b><span>עצורים בגלל דיווח</span></div>
+      <div className="stat"><b>{st.trash_files}</b><span>קבצים בתור למחיקה</span></div>
+      <div className="stat"><b>{st.last_run ? new Date(st.last_run.started_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</b><span>ריצה אחרונה</span></div>
+    </div>}
+    {st && !st.schedule_ready && <p className="card" role="status" style={{ borderInlineStart: '4px solid var(--warn)' }}>הריצה הלילית עוד לא מחוברת לכתובת של הפרויקט. עד אז אפשר להריץ מכאן.</p>}
+    <div className="srow" style={{ marginBottom: '1rem', flexWrap: 'wrap' }}>
+      <button className="btn ghost" disabled={busy} onClick={dry}>מה יימחק? (בדיקה בלבד)</button>
+      <button className="btn" disabled={busy} onClick={run}>מחיקה עכשיו</button>
+      <button className="btn ghost" disabled={busy} onClick={findOrph}>קבצים שאינם בשימוש</button>
+    </div>
+    {preview && <div className="card" style={{ marginBottom: '1rem' }} aria-live="polite">
+      <h3>בדיקה בלבד: שום דבר לא נמחק</h3>
+      <p>{(preview.posts || []).length} פוסטים ו־{(preview.files || []).length} קבצים יימחקו בריצה הבאה.</p>
+      {(preview.posts || []).length > 0 && <ul className="muted">{preview.posts.slice(0, 30).map(p => <li key={p.id}>{p.kind === 'story' ? 'סטורי' : 'רילס'} · פג {day(p.expired)} · {mb(p.size)}</li>)}</ul>}
+    </div>}
+    {orph && <div className="card" style={{ marginBottom: '1rem' }}>
+      <h3>קבצים שאינם בשימוש ({orph.length})</h3>
+      <p className="muted">נבדקו מול כל הטבלאות. שום דבר לא נמחק עד שתסמנו ותאשרו.</p>
+      {!orph.length ? <p className="empty">אין.</p> : <div className="tbl-wrap"><table className="cards">
+        <thead><tr><th><span className="sr">בחירה</span></th><th>קובץ</th><th className="num">גודל</th><th>תאריך</th><th>למה</th></tr></thead>
+        <tbody>{orph.map(o => { const k = o.bucket + '/' + o.path; return <tr key={k}>
+          <td><input type="checkbox" aria-label={`לבחור ${o.path}`} checked={pick.has(k)} onChange={() => setPick(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n })} /></td>
+          <td className="lead" dir="ltr" style={{ textAlign: 'right', wordBreak: 'break-all' }}>{o.bucket}/{o.path.split('/').pop()}</td>
+          <td data-l="גודל" className="num">{mb(o.size_bytes)}</td><td data-l="תאריך" className="num">{day(o.created_at)}</td><td data-l="למה">{REASON[o.reason] || o.reason}</td>
+        </tr> })}</tbody></table></div>}
+      {orph.length > 0 && <div className="srow"><button className="btn ghost sm" onClick={() => setPick(new Set(orph.map(o => o.bucket + '/' + o.path)))}>סימון הכל</button><button className="btn" disabled={!pick.size || busy} onClick={delOrph}>מחיקת {pick.size} המסומנים</button></div>}
+    </div>}
+    {cost && <div className="card" style={{ marginBottom: '1rem' }}>
+      <h3>עלויות: האם משלמים מעבר ל־Supabase Pro (${Number(cost.plan_fee_usd)} לחודש)?</h3>
+      <p><b>{Number(cost.extra_storage_usd) + Number(cost.extra_egress_usd) > 0 ? `כן: בערך $${(Number(cost.extra_storage_usd) + Number(cost.extra_egress_usd)).toFixed(2)} בחודש מעבר` : 'לא: הכל בתוך הכלול'}</b></p>
+      {[['אחסון (מדויק)', cost.storage_gb, cost.quota_storage_gb, cost.extra_storage_usd, cost.warn_storage], ['תעבורה ב־30 יום (הערכה: צפיות × גודל הקובץ)', cost.egress_gb_30d_estimate, cost.quota_egress_gb, cost.extra_egress_usd, cost.warn_egress]].map(([l, v, q, x, w]) => (
+        <div key={l} style={{ margin: '.6rem 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '.5rem' }}><span>{l}</span><span className="num">{Number(v).toFixed(2)} מתוך {Number(q)} GB{Number(x) > 0 ? ` · $${Number(x).toFixed(2)}` : ''}</span></div>
+          <div role="meter" aria-label={l} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(v, q)} style={{ height: 10, borderRadius: 6, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: pct(v, q) + '%', height: '100%', background: w ? 'var(--warn)' : 'var(--brand)' }} /></div>
+          {w && <p role="alert" style={{ color: 'var(--warn)', margin: '.3rem 0 0' }}>מתקרבים לכלול בחבילה</p>}
+        </div>))}
+      <p className="muted">לפי תיקייה: {Object.entries(cost.buckets || {}).map(([b, x]) => `${b} ${x.files} קבצים, ${mb(x.bytes)}`).join(' · ') || 'אין קבצים'}</p>
+    </div>}
+    <h3>ריצות אחרונות</h3>
+    {!runs ? <p className="empty" aria-busy="true">טוען…</p> : !runs.length ? <p className="empty">עוד לא הייתה ריצה.</p> : (
+      <div className="tbl-wrap"><table className="cards">
+        <thead><tr><th>מתי</th><th>סוג</th><th className="num">פוסטים</th><th className="num">קבצים</th><th className="num">מקום שהתפנה</th><th>כשלים</th></tr></thead>
+        <tbody>{runs.map(r => <tr key={r.id}>
+          <td className="lead num">{new Date(r.started_at).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</td>
+          <td data-l="סוג">{r.dry_run ? 'בדיקה בלבד' : r.started_by === 'schedule' ? 'לילית' : 'ידנית'}{!r.finished_at ? ' · לא הסתיימה' : ''}</td>
+          <td data-l="פוסטים" className="num">{r.posts_deleted}</td><td data-l="קבצים" className="num">{r.files_deleted}</td>
+          <td data-l="מקום שהתפנה" className="num">{mb(r.bytes_freed)}</td>
+          <td data-l="כשלים">{(r.failures || []).length ? <span style={{ color: 'var(--warn)' }}>{r.failures.length} (יינסו שוב)</span> : '—'}</td>
         </tr>)}</tbody>
       </table></div>
     )}

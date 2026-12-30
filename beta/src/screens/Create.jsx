@@ -8,7 +8,7 @@ import { LIMITS, isImage, isVideo } from '../lib/media.js'
 import { UploadBar, VideoTools, blockedText, useUpload, useVideoInfo } from '../components/VideoPrep.jsx'
 
 const HINT = {
-  reel: 'רילס מופיע בלשונית הרילס ונשאר 7 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
+  reel: 'רילס מופיע בלשונית הרילס ונשאר 14 ימים. סקאוטים עושים לייק, שומרים ושולחים הודעה.',
   story: 'סטורי מופיע בראש מסך הגילוי ונעלם אחרי 24 שעות. מושלם לעדכונים: מקום שהתפנה, מבצע, מאחורי הקלעים.'
 }
 

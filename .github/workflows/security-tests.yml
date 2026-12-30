@@ -88,6 +88,12 @@ jobs:
       - name: Uploads (compressing in the browser, cancel, offline, refresh)
         working-directory: beta/tests/security
         run: node media-ui.cjs
+      - name: Content rules (deleting old reels and stories with their files, catalog limit, טאלנט פרו)
+        working-directory: beta/tests/security
+        env:
+          # the nightly schedule calls the function from inside the database container
+          FUNCTIONS_URL_FROM_DB: http://supabase_kong_talent-beta-local:8000/functions/v1/
+        run: node content.cjs
       - name: Keep screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

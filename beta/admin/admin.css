@@ -207,3 +207,8 @@ dialog.drawer::backdrop{background:rgba(5,20,26,.45)}
 .inp{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:.7rem;padding:.45rem .8rem;min-height:44px;font:inherit}
 /* Turnstile (bot check): invisible for most people; when Cloudflare asks for a tick, the box sits at the bottom */
 .cf-box:not(:empty) { position: fixed; inset-inline: 0; bottom: max(1rem, env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 9999 }
+
+/* Pro and cleanup forms (0027) */
+.card .field{margin-bottom:.7rem}
+.row2{display:grid;gap:.7rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.srow{display:flex;gap:.5rem;align-items:center}

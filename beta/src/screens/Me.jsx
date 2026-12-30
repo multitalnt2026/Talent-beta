@@ -157,7 +157,9 @@ function Mine({ top, onCreate, children }) {
   const [items, setItems] = useState([])
   const [pub, setPub] = useState(null) // public card: rating, reviews
   const [editing, setEditing] = useState(false)
-  const loadItems = () => api.myItems(me.id).then(setItems).catch(() => {})
+  const [pro, setPro] = useState(null) // טאלנט פרו, the catalog limit and what is hidden (0027)
+  const loadPro = () => api.myPro().then(setPro).catch(() => {})
+  const loadItems = () => { loadPro(); return api.myItems(me.id).then(setItems).catch(() => {}) }
   const [ps, setPs] = useState(null) // birth date known? under 18? parent approval state
   const loadPs = () => api.parentStatus().then(setPs).catch(() => {})
   useEffect(() => { loadPs() }, [])
@@ -185,7 +187,7 @@ function Mine({ top, onCreate, children }) {
           <div className="stats">
             <div className="stat"><b>{pub?.rating ? `★ ${Number(pub.rating).toFixed(1)}` : 'חדש'}</b><span>דירוג</span></div>
             <div className="stat"><b>{pub?.review_count ?? 0}</b><span>ביקורות</span></div>
-            <div className="stat"><b>{items.length}</b><span>בקטלוג</span></div>
+            <div className="stat"><b>{items.filter(i => !i.hidden_at).length}</b><span>בקטלוג</span></div>
           </div>
 
           <div className="plan hot">
@@ -200,8 +202,9 @@ function Mine({ top, onCreate, children }) {
           {t.status === 'approved' && <Inquiries me={me} />}
           <MyLinks talent />
 
-          <MyPosts me={me} onCreate={onCreate} />
-          <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} />
+          {pro && <ProBox pro={pro} />}
+          <MyPosts me={me} onCreate={onCreate} pro={pro} reloadPro={loadPro} />
+          <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} pro={pro} />
           <Payment me={me} minor={!!ps?.minor} />
 
           <TalentTokens me={me} approved={t.status === 'approved'} />
@@ -215,7 +218,7 @@ function Mine({ top, onCreate, children }) {
 }
 
 // The talent's live reels and stories, with how long each one stays
-function MyPosts({ me, onCreate }) {
+function MyPosts({ me, onCreate, pro, reloadPro }) {
   const toast = useToast()
   const [list, setList] = useState(null)
   const load = () => api.myPosts(me.id).then(l => setList(l.map(p => ({ ...p, url: p.storage_path ? api.mediaUrl(p.storage_path) : null })))).catch(() => setList([]))
@@ -223,16 +226,22 @@ function MyPosts({ me, onCreate }) {
   useEffect(() => { const h = () => load(); addEventListener('talent-posts', h); return () => removeEventListener('talent-posts', h) }, [])
   const remove = async p => {
     if (!confirm(p.kind === 'reel' ? 'למחוק את הרילס?' : 'למחוק את הסטורי?')) return
-    try { await api.removePost(p); load(); loadPosts(true); toast('נמחק') } catch (x) { toast(x.message) }
+    try { await api.removePost(p); load(); loadPosts(true); reloadPro?.(); toast('נמחק') } catch (x) { toast(x.message) }
   }
+  // טאלנט פרו: keep a reel past its days (up to 20)
+  const keep = async (p, on) => {
+    try { await api.keepReel(p.id, on); load(); loadPosts(true); reloadPro?.(); toast(on ? 'הרילס נשמר. הוא יישאר כל עוד טאלנט פרו פעיל.' : 'השמירה בוטלה') } catch (x) { toast(x.message) }
+  }
+  const days = pro?.reel_days ?? 14, hours = pro?.story_hours ?? 24
   return (
     <div className="box" id="my-posts">
-      <div className="hrow"><h3>🎬 רילס וסטוריז</h3><span className="more2">{list ? `${list.length} באוויר` : ''}</span></div>
-      <p>רילס נשאר 7 ימים, סטורי 24 שעות.{me.talent?.status !== 'approved' ? ' הם יופיעו לסקאוטים אחרי שהכישרון יאושר.' : ''}</p>
+      <div className="hrow"><h3>🎬 רילס וסטוריז</h3><span className="more2">{list ? `${list.filter(p => !p.hidden_at).length} באוויר` : ''}</span></div>
+      <p>רילס נשאר {days} ימים, סטורי {hours} שעות. אחר כך הם נמחקים, והמספרים שלהם (צפיות, לייקים, תגובות) נשמרים בביצועים.{pro?.pro ? ` בטאלנט פרו אפשר לשמור עד ${pro.keep_limit} רילס לתמיד (שמורים: ${pro.kept_reels}).` : ''}{me.talent?.status !== 'approved' ? ' הם יופיעו לסקאוטים אחרי שהכישרון יאושר.' : ''}</p>
       {list?.map(p => (
         <div key={p.id} className="fs">
           <div className="fth">{p.cover_path ? <Art src={api.mediaUrl(p.cover_path)} /> : p.url ? <Art src={p.url} video={p.media_type === 'video'} /> : <Art cat={me.talent?.category_id} />}</div>
-          <div style={{ flex: 1, minWidth: 0 }}><b>{p.kind === 'reel' ? '🎬 רילס' : '⏱️ סטורי'}</b><small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.caption || 'בלי כיתוב'} · {timeLeft(p.expires_at)}</small></div>
+          <div style={{ flex: 1, minWidth: 0 }}><b>{p.kind === 'reel' ? '🎬 רילס' : '⏱️ סטורי'}</b><small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.caption || 'בלי כיתוב'} · {p.hidden_at ? 'מוסתר: טאלנט פרו הסתיים' : p.kept_at ? '⭐ שמור לתמיד' : timeLeft(p.expires_at)}</small></div>
+          {p.kind === 'reel' && pro?.pro && !p.hidden_at && <button className="linkb" aria-pressed={!!p.kept_at} onClick={() => keep(p, !p.kept_at)}>{p.kept_at ? 'ביטול שמירה' : 'שמירה לתמיד'}</button>}
           <button className="linkb" onClick={() => remove(p)}>מחיקה</button>
         </div>
       ))}
@@ -244,8 +253,17 @@ function MyPosts({ me, onCreate }) {
   )
 }
 
-function Catalog({ me, items, reload, cat, openNow }) {
+function Catalog({ me, items, reload, cat, openNow, pro }) {
   const toast = useToast()
+  const limit = pro?.catalog_limit ?? null // null = no limit (טאלנט פרו)
+  const shown = items.filter(i => !i.hidden_at), hidden = items.filter(i => i.hidden_at)
+  const full = limit != null && shown.length >= limit
+  // after Pro ended: the talent picks which items stay (up to the limit)
+  const [pick, setPick] = useState(null)
+  const startPick = () => setPick(new Set(shown.map(i => i.id)))
+  const togglePick = id => setPick(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.size < limit ? n.add(id) : toast(`אפשר לבחור עד ${limit}`); return n })
+  const savePick = async () => { try { await api.chooseItems([...pick]); setPick(null); reload(); loadTalents(true); toast('נשמר. הפריטים שבחרתם מוצגים.') } catch (x) { toast(x.message) } }
+  const openAdd = () => full ? toast(`בלי טאלנט פרו אפשר עד ${limit} פריטים. כדי להוסיף, מחקו פריט קודם.`) : setOpen(true)
   const [f, setF] = useState({ title: '', price: '', unit: '', description: '', photos: [] })
   const [open, setOpen] = useState(false)
   useEffect(() => { if (openNow) { setOpen(true); setTimeout(() => document.getElementById('my-cat')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100) } }, [openNow])
@@ -257,16 +275,21 @@ function Catalog({ me, items, reload, cat, openNow }) {
   const remove = async i => { try { await api.removeItem(i.id); reload(); loadTalents(true) } catch (x) { toast(x.message) } }
   return (
     <div className="box" id="my-cat">
-      <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2">{items.length} פריטים</span>
-        <button type="button" className="addp" aria-label="הוספת פריט לקטלוג" aria-expanded={open} onClick={() => setOpen(true)}><Svg name="plus" /></button></div>
-      <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).</p>
+      <div className="hrow"><h3>🛍️ הקטלוג שלי</h3><span className="more2" id="cat-count">{limit != null ? `${shown.length} מתוך ${limit}` : `${shown.length} פריטים`}</span>
+        <button type="button" className="addp" aria-label="הוספת פריט לקטלוג" aria-expanded={open} onClick={openAdd}><Svg name="plus" /></button></div>
+      <p>שירותים ומוצרים עם מחיר. המחיר הנמוך מופיע בכרטיס בגילוי („החל מ־”).{limit != null ? ` בלי טאלנט פרו אפשר עד ${limit} פריטים.` : ''}</p>
+      {hidden.length > 0 && limit != null && !pick && <div className="box" role="status" style={{ background: 'var(--soft)' }}>
+        <p style={{ margin: 0 }}>{hidden.length === 1 ? 'פריט אחד מוסתר' : `${hidden.length} פריטים מוסתרים`} כי טאלנט פרו הסתיים. הם לא נמחקו. אפשר לבחור אילו {limit} יוצגו{pro?.restore_until ? `, וחידוש עד ${new Date(pro.restore_until).toLocaleDateString('he-IL')} מחזיר את כולם` : ''}.</p>
+        <button className="btn soft" style={{ marginTop: '.5rem' }} onClick={startPick}>בחירת {limit} הפריטים שיוצגו</button></div>}
       {items.map(i => (
-        <div key={i.id} className="fs">
+        <div key={i.id} className="fs" style={i.hidden_at && !pick ? { opacity: .55 } : undefined}>
+          {pick && <input type="checkbox" aria-label={`להציג את ${i.title}`} checked={pick.has(i.id)} onChange={() => togglePick(i.id)} style={{ width: 22, height: 22 }} />}
           <div className="fth">{i.photos?.[0] ? <Art src={api.mediaUrl(i.photos[0])} /> : <Art cat={cat} />}</div>
-          <div className="tx"><b>{catEmoji(cat)} {i.title}</b><small style={{ display: 'block' }}>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}</small></div>
-          <button className="btn soft mini" aria-label={`מחיקת ${i.title}`} onClick={() => remove(i)}>מחיקה</button>
+          <div className="tx"><b>{catEmoji(cat)} {i.title}</b><small style={{ display: 'block' }}>{nis(i.price_nis)}{i.unit ? ` ${i.unit}` : ''}{i.hidden_at ? ' · מוסתר' : ''}</small></div>
+          {!pick && <button className="btn soft mini" aria-label={`מחיקת ${i.title}`} onClick={() => remove(i)}>מחיקה</button>}
         </div>
       ))}
+      {pick && <div className="srow" style={{ marginTop: '.6rem' }}><button className="btn" onClick={savePick}>שמירה ({pick.size} מתוך {limit})</button><button className="btn ghost" onClick={() => setPick(null)}>ביטול</button></div>}
       {open ? (
         <form onSubmit={add} style={{ marginTop: '.75rem' }}>
           <MediaPicker id="ci-ph" purpose="catalog" value={f.photos} onChange={photos => setF(x => ({ ...x, photos }))} max={1} photosOnly label="תמונה של הפריט" hint="תמונה אחת, חובה" />
@@ -282,9 +305,30 @@ function Catalog({ me, items, reload, cat, openNow }) {
           <label className="field"><span>תיאור (לא חובה)</span><textarea rows={2} maxLength={400} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} placeholder="מה כולל, כמה זמן, מה מביאים" /></label>
           <div className="srow"><button className="btn" disabled={!f.photos.length}>הוספה לקטלוג</button><button type="button" className="btn ghost" onClick={() => setOpen(false)}>ביטול</button></div>
         </form>
-      ) : <button className="btn soft" style={{ width: '100%', marginTop: '.6rem' }} onClick={() => setOpen(true)}>＋ הוספת פריט</button>}
+      ) : !pick && <button className="btn soft" style={{ width: '100%', marginTop: '.6rem' }} onClick={openAdd} aria-disabled={full}>{full ? `הגעתם ל־${limit} פריטים` : '＋ הוספת פריט'}</button>}
     </div>
   )
+}
+
+// טאלנט פרו: status, the notices before it ends (7 days, 1 day), the grace day, and what was hidden after
+function ProBox({ pro }) {
+  const d = x => new Date(x).toLocaleDateString('he-IL')
+  if (pro.pro) return (
+    <div className="box" id="pro-box" role="status" style={{ marginTop: '.85rem', ...(pro.notice ? { outline: '2px solid var(--cta)' } : {}) }}>
+      <h3>⭐ טאלנט פרו {pro.notice === 'last' ? 'מסתיים מחר' : pro.notice === 'soon' ? `מסתיים ב־${d(pro.ends_at)}` : 'פעיל'}</h3>
+      <p style={{ margin: 0 }}>{pro.notice ? 'כדי להמשיך, פנו לצוות טאלנט לחידוש. ' : `בתוקף עד ${d(pro.ends_at)}. `}קטלוג בלי הגבלה, ועד {pro.keep_limit} רילס שמורים לתמיד (שמורים: {pro.kept_reels}).</p>
+    </div>)
+  if (pro.in_grace) return (
+    <div className="box" id="pro-box" role="status" style={{ marginTop: '.85rem', outline: '2px solid var(--cta)' }}>
+      <h3>⭐ טאלנט פרו הסתיים</h3>
+      <p style={{ margin: 0 }}>עד {d(pro.grace_until)} הכל נשאר כמו שהוא. אחר כך יוצגו עד {pro.catalog_free_limit} פריטים בקטלוג (תוכלו לבחור אילו), והרילס השמורים יוסתרו ל־30 יום ואז יימחקו. חידוש מחזיר הכל.</p>
+    </div>)
+  if (pro.catalog_hidden || pro.reels_hidden) return (
+    <div className="box" id="pro-box" role="status" style={{ marginTop: '.85rem' }}>
+      <h3>⭐ טאלנט פרו הסתיים</h3>
+      <p style={{ margin: 0 }}>{[pro.catalog_hidden && `${pro.catalog_hidden} פריטים בקטלוג מוסתרים`, pro.reels_hidden && `${pro.reels_hidden} רילס מוסתרים`].filter(Boolean).join(' ו־')}. שום דבר לא נמחק עדיין{pro.restore_until ? `: חידוש עד ${d(pro.restore_until)} מחזיר הכל` : ''}.</p>
+    </div>)
+  return null
 }
 
 // Under 18: what is missing and where it stands. Accounts from before birth dates add theirs here (once).

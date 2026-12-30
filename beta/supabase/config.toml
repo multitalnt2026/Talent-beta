@@ -92,3 +92,6 @@ verify_jwt = false
 
 [functions.media-verify]
 verify_jwt = false
+
+[functions.content-cleanup]
+verify_jwt = false

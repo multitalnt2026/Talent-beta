@@ -84,6 +84,9 @@ function supabaseApi() {
     [/too many attempts/, 'יותר מדי קודים שגויים. נסו שוב בעוד שעה, או פנו לצוות הבטא.'], [/reauth needed/, 'כדי למחוק את החשבון, הקלידו שוב את הסיסמה.'],
     [/open deal/, 'יש לכם עסקה פתוחה. סיימו או בטלו אותה, ואז אפשר למחוק את החשבון.'], [/last admin/, 'אתם המנהל/ת האחרון/ה. קודם צרפו מנהל/ת נוסף/ת.'],
     [/not yourself/, 'אי אפשר למחוק את החשבון שלכם מכאן. מוחקים אותו מהאפליקציה.'], [/admins only/, 'רק מנהלים אחרי אימות דו-שלבי'],
+    [/catalog limit/, 'בלי טאלנט פרו אפשר עד 5 פריטים בקטלוג. כדי להוסיף, מחקו פריט או הסתירו אותו.'], [/keep limit/, 'אפשר לשמור עד 20 רילס. בטלו שמירה של רילס אחר קודם.'],
+    [/pro only/, 'שמירת רילס לתמיד היא חלק מטאלנט פרו'], [/pick one of your reels/, 'בחרו אחד מהרילס שלכם'], [/hidden is fixed/, 'את זה משנים רק מהמסך המתאים'],
+    [/end must be later/, 'תאריך הסיום צריך להיות אחרי הסיום הנוכחי'], [/talents only/, 'רק לכישרונות'],
     [/reset failed|failed|^database$|^storage|^auth$/, 'משהו השתבש. נסו שוב בעוד רגע.']]
   const he = m => (HE.find(([r]) => r.test(m)) || [])[1] || m
   const ok = ({ data, error }) => { if (error) throw new Error(he(error.message)); return data }
@@ -247,12 +250,18 @@ function supabaseApi() {
       if (on) ok(await sb.from(kind).upsert({ scout_id: uid, talent_id: talentId }, { ignoreDuplicates: true }))
       else ok(await sb.from(kind).delete().eq('scout_id', uid).eq('talent_id', talentId))
     },
-    // ── reels (7 days) and stories (24 hours). The server sets how long they stay.
+    // ── reels (14 days) and stories (24 hours): the server sets how long they stay (content_rules)
     async posts() { return ok(await sb.from('post_cards').select('*').order('created_at', { ascending: false })) },
-    async myPosts(uid) { return ok(await sb.from('media_posts').select('*').eq('talent_id', uid).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })) },
+    // mine: live, kept (Pro) or hidden after Pro ended (only I see the hidden ones)
+    async myPosts(uid) { return ok(await sb.from('media_posts').select('*').eq('talent_id', uid).or(`expires_at.gt.${new Date().toISOString()},kept_at.not.is.null`).order('created_at', { ascending: false })) },
     // the server check creates the reel or story itself (so a retry never makes two)
     async addPost(uid, { kind, file, caption, trim, coverAt, onStep, signal }) { return this.upload('post', file, { kind, caption, trim, coverAt, onStep, signal }) },
-    async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)); await this.removeMedia([p.storage_path, p.cover_path].filter(Boolean)) },
+    // the server deletes the video and the cover (content-cleanup), and keeps the post's numbers
+    async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)) },
+    // ── טאלנט פרו and the content rules (0027)
+    async myPro() { return ok(await sb.rpc('my_pro')) },
+    async keepReel(id, keep) { ok(await sb.rpc('keep_reel', { p_post: id, p_keep: !!keep })) },
+    async chooseItems(ids) { ok(await sb.rpc('choose_catalog_items', { p_keep: ids })) },
     // ── admin site (every function checks "admin" on the server and writes the action log)
     async adminTalents() { return ok(await sb.rpc('admin_talents')) },
     async adminReports() { return ok(await sb.rpc('admin_reports')) },
@@ -282,7 +291,17 @@ function supabaseApi() {
     async adminRetryDeletion(id, note) { return fn('account-delete', { action: 'retry', request_id: id, note }, true) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
     async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
-    async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path, ...(/^(.+\/[0-9a-f-]{36})\.(mp4|jpg)$/.exec(path) ? [path.replace(/\.(mp4|jpg)$/, '-c.jpg')] : [])]) }, // new uploads keep their cover next to them
+    // the files go through the server's cleanup (0027), not from the browser
+    async adminRemovePost(id, note) { ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })) },
+    async adminProList() { return ok(await sb.rpc('admin_pro_list')) },
+    async adminProGrant(id, until, note) { return ok(await sb.rpc('admin_pro_grant', { p_talent: id, p_until: until, p_note: note || null })) },
+    async adminProEnd(id, note) { ok(await sb.rpc('admin_pro_end', { p_talent: id, p_note: note || null })) },
+    async adminProPayment(id, amount, month, method, note) { return ok(await sb.rpc('admin_pro_payment', { p_talent: id, p_amount: +amount, p_month: month, p_method: method, p_note: note || null })) },
+    async adminCleanupRuns() { return ok(await sb.rpc('admin_cleanup_runs')) },
+    async adminCleanupStatus() { return ok(await sb.rpc('admin_cleanup_status')) },
+    async adminCosts() { return ok(await sb.rpc('admin_costs')) },
+    // mode: 'dry' (list only), 'run' (delete now), 'orphans' (unused files), 'queue-orphans' (delete the chosen unused files)
+    async adminCleanup(mode, files) { return fn('content-cleanup', { mode, files }, true) },
     async adminCatalog(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
     async adminPosts(id) { return ok(await sb.from('media_posts').select('*').eq('talent_id', id).order('created_at', { ascending: false })) },
     // ── two-step sign-in for admins: SMS code, then a code from an authenticator app (Supabase MFA).
@@ -640,6 +659,9 @@ function demoApi() {
     async myPosts() { return wait(db.posts.filter(p => p.talent_id === 'me')) },
     async addPost(uid, { kind, file, caption }) { const m = await this.uploadMedia(uid, file); db.posts.unshift({ id: 'post' + Date.now(), talent_id: 'me', kind, like_count: 0, liked: false, comment_count: 0, storage_path: m.path, media_type: m.type, caption, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (kind === 'story' ? 864e5 : 7 * 864e5)).toISOString() }); return wait() },
     async removePost(p) { db.posts = db.posts.filter(x => x.id !== p.id); return wait() },
+    async myPro() { return wait({ pro: false, notice: null, catalog_used: db.myItems.length, catalog_limit: 5, catalog_free_limit: 5, catalog_hidden: 0, kept_reels: 0, keep_limit: 20, reels_hidden: 0, reel_days: 14, story_hours: 24 }) },
+    async keepReel() { throw new Error('שמירת רילס לתמיד היא חלק מטאלנט פרו') },
+    async chooseItems() { return wait() },
     async likePost(postId, on) { const p = db.posts.find(p => p.id === postId); if (p && !!p.liked !== on) { p.liked = on; p.like_count = (p.like_count || 0) + (on ? 1 : -1) } return wait(null, 50) },
     async comments(postId) {
       const p = db.posts.find(p => p.id === postId)
@@ -696,6 +718,14 @@ function demoApi() {
     async adminCloseReport(id, status, note) { const r = db.reports.find(r => r.id === id); if (r) r.status = status; db.log.unshift({ id: Date.now(), action: 'report_' + status, target_type: 'report', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async adminRemoveReview(id, note) { db.reports.forEach(r => { if (r.target_type === 'review' && r.target_id === id) r.target_label = null }); db.log.unshift({ id: Date.now(), action: 'review_removed', target_type: 'review', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
     async adminRemovePost(id, note) { db.posts = db.posts.filter(p => p.id !== id); db.log.unshift({ id: Date.now(), action: 'post_removed', target_type: 'media', target_id: id, note, at: new Date().toISOString(), admin_name: db.me?.display_name }); return wait() },
+    async adminProList() { return wait([]) },
+    async adminProGrant() { throw new Error('בדמו אין טאלנט פרו') },
+    async adminProEnd() { return wait() },
+    async adminProPayment() { throw new Error('בדמו אין טאלנט פרו') },
+    async adminCleanupRuns() { return wait([]) },
+    async adminCleanupStatus() { return wait({ due_posts: 0, paused_by_report: 0, trash_files: 0, trash_stuck: 0, scheduled: true, schedule_ready: false, last_run: null }) },
+    async adminCosts() { return wait({ buckets: {}, storage_gb: 0, egress_gb_30d_estimate: 0, quota_storage_gb: 100, quota_egress_gb: 250, plan_fee_usd: 25, extra_storage_usd: 0, extra_egress_usd: 0, warn_storage: false, warn_egress: false }) },
+    async adminCleanup(mode) { return wait(mode === 'orphans' ? { files: [] } : { posts_deleted: 0, files_deleted: 0, bytes_freed: 0, failures: [], posts: [], files: [] }) },
     async adminCatalog(id) { return wait(db.talents.find(t => t.id === id)?.items || []) },
     async adminPosts(id) { return wait(db.posts.filter(p => p.talent_id === id)) },
     // two-step sign-in (demo): the authenticator code is 123456
