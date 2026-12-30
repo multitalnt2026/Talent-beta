@@ -23,6 +23,7 @@ export default function ChatThread() {
   const [offerOpen, setOfferOpen] = useState(false)
   const [reviewDeal, setReviewDeal] = useState(null)
   const [reporting, setReporting] = useState(false)
+  const [safety, setSafety] = useState(null) // the offer about to be accepted: a safety reminder first
   const log = useRef(null)
   const [sending, setSending] = useState(false)
   const [badge, setBadge] = useState(null) // the talent sees the scout's ranking badge
@@ -113,7 +114,7 @@ export default function ChatThread() {
             // payment details saved on this offer win; older offers use the talent's profile details
             const pay = o.pay_link || o.bit_phone ? { pay_link: o.pay_link, bit_phone: o.bit_phone } : th.pay
             return <OfferCard key={m.id} o={o} deal={th.deals[o.id]} pay={pay} isTalent={isTalent} other={other} reviewed={th.reviewed}
-              onAccept={act(() => api.acceptOffer(o.id))} onClose={act(() => api.closeOffer(o.id))}
+              onAccept={() => setSafety(o)} onClose={act(() => api.closeOffer(o.id))}
               onPaid={act(d => api.markPaid(d.id))} onDone={act(d => api.confirmDeal(d.id))}
               onReceived={confirmReceipt} onReview={setReviewDeal} onCancel={cancelDeal} toast={toast} />
           }
@@ -141,6 +142,21 @@ export default function ChatThread() {
       {offerOpen && <OfferSheet me={me} other={other} onClose={() => setOfferOpen(false)}
         onSend={act(async o => { await api.sendOffer(id, o); setOfferOpen(false) })} />}
       {reviewDeal && <ReviewModal deal={reviewDeal} name={th.conv.talent_name} onDone={async () => { setReviewDeal(null); await load() }} />}
+      {safety && <Sheet onClose={() => setSafety(null)} labelledBy="sf-h">
+        <div className="grab" aria-hidden="true" />
+        <div className="shead"><div className="tx"><b id="sf-h">🛟 לפני שנפגשים</b></div>
+          <button className="icon-btn" aria-label="סגירה" onClick={() => setSafety(null)}><Svg name="x" /></button></div>
+        <div className="sbody" id="safety">
+          <ul style={{ margin: '0 0 1rem', paddingInlineStart: '1.2rem', lineHeight: 1.7 }}>
+            <li>עדיף להיפגש במקום ציבורי, או אונליין.</li>
+            <li>מתחת לגיל 18? כדאי שהורה יידע איפה ומתי, או יהיה נוכח.</li>
+            <li>משאירים את ההתכתבות כאן בצ׳אט, ולא עוברים לאפליקציה אחרת.</li>
+            <li>משהו לא מרגיש בסדר? מדווחים בכפתור הדגל למעלה, ונבדוק מהר.</li>
+          </ul>
+          <button className="btn big" style={{ width: '100%' }} onClick={() => { const o = safety; setSafety(null); act(() => api.acceptOffer(o.id))() }}>הבנתי, אישור ההצעה</button>
+          <button className="btn ghost" style={{ width: '100%', marginTop: '.5rem' }} onClick={() => { setSafety(null); setReporting(true) }}>🚩 דיווח על השיחה</button>
+        </div>
+      </Sheet>}
       {reporting && <ReportSheet what={`השיחה עם ${other}`} onPick={report} onClose={() => setReporting(false)} />}
     </section>
   )

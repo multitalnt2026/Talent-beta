@@ -22,6 +22,9 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
   const [cap, setCap] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+  // under 18 without a parent's approval: nothing is published (the server refuses too)
+  const [blocked, setBlocked] = useState(false)
+  useEffect(() => { api.parentStatus().then(p => setBlocked(!!p?.minor && p.state !== 'approved')).catch(() => {}) }, [])
 
   const [secs, setSecs] = useState(0)
   const long = k => `הסרטון ארוך מ־${MAX_SEC[k]} שניות. ${k === 'story' ? 'סטורי' : 'רילס'} יכול להיות עד ${MAX_SEC[k]} שניות.`
@@ -60,6 +63,8 @@ export default function CreateSheet({ kind: k0 = 'reel', onClose }) {
       <form id="crf" className="sbody form" noValidate onSubmit={publish}>
         <h2 id="cr-t" style={{ margin: '.3rem 0 0', fontSize: '1.35rem' }}>יצירת תוכן</h2>
         <p style={{ margin: '.15rem 0 0', color: 'var(--muted)' }}>תמונות בקטלוג, רילס וסטוריז מביאים לכישרון שלכם עוד סקאוטים.</p>
+        {blocked && <div className="box" role="alert" id="cr-minor"><h3>👨‍👩‍👧 קודם אישור הורה</h3><p style={{ margin: 0 }}>מתחת לגיל 18 אפשר לפרסם אחרי שהורה מאשר במייל. שולחים את הבקשה מ״הכישרון שלי״.</p>
+          <button type="button" className="btn" style={{ width: '100%', marginTop: '.6rem' }} onClick={() => { onClose(); nav('/me') }}>ל״הכישרון שלי״</button></div>}
         <div className="seg2" role="group" aria-label="סוג תוכן" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
           <button type="button" aria-pressed={kind === 'reel'} onClick={tab('reel')}>🎬 רילס</button>
           <button type="button" aria-pressed={kind === 'story'} onClick={tab('story')}>⏱️ סטורי</button>

@@ -16,6 +16,7 @@ import { WORK } from './Det.jsx'
 import { Privacy } from './Gate.jsx'
 import { FREQ, POLICIES } from '../lib/cancel.js'
 import { captchaToken } from '../lib/captcha.js'
+import { ilToday } from '../lib/age.js'
 
 const STATUS = {
   pending: { tag: '⏳ ממתין לאישור', t: 'הכישרון ממתין לאישור', d: 'צוות הבטא בודק כל כישרון חדש. עד האישור הכישרון לא מופיע בגילוי, אבל אפשר כבר למלא הכל.' },
@@ -157,6 +158,9 @@ function Mine({ top, onCreate, children }) {
   const [pub, setPub] = useState(null) // public card: rating, reviews
   const [editing, setEditing] = useState(false)
   const loadItems = () => api.myItems(me.id).then(setItems).catch(() => {})
+  const [ps, setPs] = useState(null) // birth date known? under 18? parent approval state
+  const loadPs = () => api.parentStatus().then(setPs).catch(() => {})
+  useEffect(() => { loadPs() }, [])
   useEffect(() => { loadItems(); if (t.status === 'approved') api.talent(me.id).then(setPub).catch(() => {}) }, [])
   // The + button, or a fresh sign-up, opens the talent form
   useEffect(() => { if (loc.state?.edit || !t.headline) setEditing(true) }, [loc.state?.edit])
@@ -174,6 +178,7 @@ function Mine({ top, onCreate, children }) {
           </div>
 
           {st.t && <div className="box" role="status" style={{ marginTop: '.85rem' }}><h3>{st.t}</h3><p style={{ margin: 0 }}>{st.d}</p></div>}
+          {ps && <ParentBox ps={ps} reload={loadPs} />}
           {!(t.media || []).some(m => m.type === 'image') && <button className="box boxbtn" style={{ marginTop: '.85rem', outline: '2px solid var(--cta)' }} onClick={() => setEditing(true)}>
             <h3>📷 חסרה תמונה</h3><p style={{ margin: 0 }}>בלי לפחות תמונה אחת החנות שלכם לא מופיעה בגילוי. לחצו כדי להוסיף.</p></button>}
 
@@ -197,7 +202,7 @@ function Mine({ top, onCreate, children }) {
 
           <MyPosts me={me} onCreate={onCreate} />
           <Catalog me={me} items={items} reload={loadItems} cat={t.category_id} openNow={loc.state?.catalog} />
-          <Payment me={me} />
+          <Payment me={me} minor={!!ps?.minor} />
 
           <TalentTokens me={me} approved={t.status === 'approved'} />
 
@@ -282,14 +287,44 @@ function Catalog({ me, items, reload, cat, openNow }) {
   )
 }
 
-function Payment({ me }) {
+// Under 18: what is missing and where it stands. Accounts from before birth dates add theirs here (once).
+function ParentBox({ ps, reload }) {
+  const toast = useToast()
+  const [birth, setBirth] = useState('')
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = fn => async e => { e.preventDefault(); setBusy(true); try { await fn() } catch (x) { toast(x.message) } finally { setBusy(false) } }
+  if (!ps.has_birth) return (
+    <form className="box" id="me-birth" style={{ marginTop: '.85rem' }} onSubmit={run(async () => { await api.setBirthDate(birth); toast('תאריך הלידה נשמר'); reload() })}>
+      <h3>🎂 חסר תאריך לידה</h3>
+      <p>צריך אותו לפני שצוות הבטא מאשר את הכישרון. הוא נשמר באופן פרטי: רק אתם וצוות הבטא רואים אותו, ואי אפשר לשנות אותו אחר כך.</p>
+      <label className="field"><span>תאריך לידה</span><input type="date" value={birth} onChange={e => setBirth(e.target.value)} max={ilToday()} min="1900-01-01" autoComplete="bday" required /></label>
+      <button className="btn" style={{ width: '100%' }} disabled={busy || !birth}>שמירה</button>
+    </form>
+  )
+  if (!ps.minor || ps.state === 'approved') return null
+  const sent = ps.state === 'sent'
+  return (
+    <form className="box" id="me-parent" role="status" style={{ marginTop: '.85rem', outline: '2px solid var(--cta)' }} onSubmit={run(async () => { await api.askParent(email); setEmail(''); toast('המייל נשלח להורה'); reload() })}>
+      <h3>👨‍👩‍👧 {ps.state === 'revoked' ? 'אישור ההורה בוטל' : sent ? 'מחכים לאישור ההורה' : 'חסר אישור הורה'}</h3>
+      <p>מתחת לגיל 18, עד שהורה מאשר: הפרופיל לא מופיע, ואי אפשר לפרסם רילס, סטורי ופריטים, לשלוח הצעות או להוסיף פרטי תשלום. אפשר לגלוש ולהתכתב.</p>
+      {sent && <p>שלחנו מייל ל־<bdi dir="ltr">{ps.sent_to}</bdi>. הקישור בתוקף 7 ימים. לא הגיע? בדקו בספאם, או שלחו שוב.</p>}
+      {ps.state === 'expired' && <p>הקישור הקודם פג. שלחו בקשה חדשה.</p>}
+      <label className="field"><span>המייל של אמא, אבא או אפוטרופוס</span>
+        <input type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} autoComplete="off" inputMode="email" required /></label>
+      <button className="btn" style={{ width: '100%' }} disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())}>{sent ? 'שליחה שוב' : 'שליחת בקשת אישור'}</button>
+    </form>
+  )
+}
+
+function Payment({ me, minor }) {
   const toast = useToast()
   const [p, setP] = useState({ pay_link: '', bit_phone: '', show_phone: false })
   useEffect(() => { api.payment(me.id).then(x => x && setP({ pay_link: x.pay_link || '', bit_phone: x.bit_phone || '', show_phone: !!x.show_phone })).catch(() => {}) }, [])
   const save = async e => {
     e.preventDefault()
     if (p.pay_link && !/^https:\/\//i.test(p.pay_link)) return toast('הקישור צריך להתחיל ב־https://')
-    try { await api.savePayment(me.id, p); toast('פרטי התשלום נשמרו') } catch (x) { toast(x.message) }
+    try { await api.savePayment(me.id, minor ? { ...p, bit_phone: '', show_phone: false } : p); toast('פרטי התשלום נשמרו') } catch (x) { toast(x.message) }
   }
   return (
     <form className="box" onSubmit={save}>
@@ -298,11 +333,12 @@ function Payment({ me }) {
       <label className="field"><span>קישור תשלום (ביט, PayBox או PayPal)</span>
         <input value={p.pay_link} onChange={e => setP({ ...p, pay_link: e.target.value })} dir="ltr" inputMode="url" placeholder="https://" />
       </label>
+      {minor ? <p className="muted small" id="pay-minor">מתחת לגיל 18 לא מציגים מספר טלפון. סקאוטים משלמים בקישור תשלום (בקשת תשלום בביט או PayBox) או במזומן במפגש.</p> : <>
       <label className="field"><span>או מספר נייד לביט</span>
         <input value={p.bit_phone} onChange={e => setP({ ...p, bit_phone: e.target.value })} dir="ltr" inputMode="tel" placeholder="050-1234567" />
       </label>
       <label className="check"><input type="checkbox" checked={p.show_phone} onChange={e => setP({ ...p, show_phone: e.target.checked })} />
-        <span>להציג את הטלפון שלי באישור העסקה, אחרי שאישרתי שקיבלתי את התשלום (לא חובה)</span></label>
+        <span>להציג את הטלפון שלי באישור העסקה, אחרי שאישרתי שקיבלתי את התשלום (לא חובה)</span></label></>}
       <button className="btn" style={{ width: '100%' }}>שמירת פרטי התשלום</button>
     </form>
   )
