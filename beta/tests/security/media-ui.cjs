@@ -34,6 +34,8 @@ async function signIn(browser, u, opts = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'he-IL', ...opts }); const p = await ctx.newPage()
   await p.goto(APP); await p.click('#l-login'); await p.fill('#gp-n', u.ph); await p.click('#g-phone button.btn.big')
   await p.fill('#g-pin input', u.pw); await p.click('#g-pin button.btn.big'); await p.waitForSelector('#nav', { timeout: 15000 })
+  // sign-in finishes in the background (loads the account, then goes home): wait for it, or the app moves us back
+  await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(500)
   return { ctx, p }
 }
 const openCreate = async p => { await p.click('#n-post'); await p.waitForSelector('#cr-m', { state: 'attached' }) }
