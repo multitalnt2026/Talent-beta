@@ -58,6 +58,9 @@ jobs:
       - name: Hidden data in videos
         working-directory: beta/tests/security
         run: node strip.test.mjs
+      - name: Server rights as in the live database
+        working-directory: beta/tests/security
+        run: node grants.cjs
       - name: API tests
         working-directory: beta/tests/security
         run: node api.cjs
