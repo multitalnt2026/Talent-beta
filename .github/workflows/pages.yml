@@ -40,6 +40,11 @@ jobs:
       - run: npx vite build -c vite.admin.config.js --base=/Talent-beta/admin/
       - name: Put the admin site under /admin
         run: rm -rf dist/admin && cp -r dist-admin dist/admin && touch dist/.nojekyll
+      # the test site (/staging, published by staging.yml) is kept as it is
+      - name: Keep the test site
+        run: |
+          git fetch --depth 1 origin gh-pages
+          if git cat-file -e FETCH_HEAD:staging 2>/dev/null; then git archive FETCH_HEAD staging | tar -x -C dist; fi
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

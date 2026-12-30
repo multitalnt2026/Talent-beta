@@ -33,6 +33,15 @@ export function asCaller(jwt: string): SupabaseClient {
   })
 }
 
+// The test site sets MAIL_ALLOW (addresses or @domains, comma separated): mail goes only to those.
+// Production leaves it unset, so nothing changes there.
+export function mailAllowed(addr: string): boolean {
+  const list = (Deno.env.get('MAIL_ALLOW') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+  if (!list.length) return true
+  const a = (addr || '').trim().toLowerCase()
+  return list.some(x => x.startsWith('@') ? a.endsWith(x) : a === x)
+}
+
 export function bearer(req: Request): string | null {
   const h = req.headers.get('authorization') || ''
   return /^Bearer\s+(.+)$/i.exec(h)?.[1] || null

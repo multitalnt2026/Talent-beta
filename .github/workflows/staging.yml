@@ -1,0 +1,53 @@
+# The test site: every push to the "staging" branch publishes it beside the real app.
+#   app:   https://multitalnt2026.github.io/Talent-beta/staging/
+#   admin: https://multitalnt2026.github.io/Talent-beta/staging/admin/
+# It talks to its own Supabase project ("Talent staging") with fake data only, and shows a "סביבת בדיקות" banner.
+# Order of work: a change goes to "staging" first; it goes to talentbeta-app (the real site) only after the owner approves.
+# The Supabase key here is the test project's public "publishable" key (safe in the browser).
+name: Publish the test site
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages-staging
+  cancel-in-progress: true
+jobs:
+  tests:
+    uses: ./.github/workflows/security-tests.yml
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: beta
+    env:
+      VITE_STAGING: '1'
+      VITE_SUPABASE_URL: https://zgerinmxpoifsvdujjdo.supabase.co
+      VITE_SUPABASE_ANON_KEY: STAGING_PUBLISHABLE_KEY_TBD
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      VITE_EMAIL_RECOVERY: ${{ vars.EMAIL_RECOVERY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: beta/package-lock.json
+      - run: npm ci
+      - run: npx vite build --base=/Talent-beta/staging/ --outDir dist-staging
+      - run: npx vite build -c vite.admin.config.js --base=/Talent-beta/staging/admin/
+      # the real app and admin site stay exactly as they are; only /staging is replaced
+      - name: Put the test site beside the real one
+        run: |
+          rm -rf dist-staging/admin && cp -r dist-admin dist-staging/admin
+          mkdir site && git fetch --depth 1 origin gh-pages && git archive FETCH_HEAD | tar -x -C site
+          rm -rf site/staging && mv dist-staging site/staging && touch site/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: beta/site
+          publish_branch: gh-pages
+          force_orphan: true

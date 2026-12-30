@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate, matchPath } from 'react-router-dom'
 import { useAuth } from './lib/auth.jsx'
-import { DEMO, api } from './lib/api.js'
+import { DEMO, STAGING, api } from './lib/api.js'
 import { Svg, useToast } from './lib/ui.jsx'
 import { useMarks } from './lib/marks.jsx'
 import Gate, { Privacy, EMAIL, recovering } from './screens/Gate.jsx'
@@ -91,6 +91,7 @@ export default function App() {
 
   return (
     <div id="app" data-view={view} data-role={me?.role === 'talent' ? 'talent' : 'scout'}>
+      {STAGING && <div className="demo-bar stage-bar" role="status">סביבת בדיקות · נתונים מומצאים, לא האתר האמיתי</div>}
       {DEMO && !showGate && <div className="demo-bar" role="status">מצב דמו · נתונים לדוגמה</div>}
       {waiting && peek && !showGate && <div className="wait-bar" role="status">⏳ החשבון ממתין לאישור. בינתיים אפשר להציץ. <button className="linkb" onClick={() => { try { sessionStorage.removeItem(PEEK) } catch { /* ignore */ } setPeek(false) }}>מה הסטטוס?</button></div>}
 

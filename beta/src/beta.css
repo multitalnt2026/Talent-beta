@@ -8,6 +8,9 @@
 /* demo banner */
 .demo-bar{position:relative;z-index:5;background:var(--ink);color:var(--paper);text-align:center;font-size:.75rem;padding:calc(2px + env(safe-area-inset-top,0px)) 8px 2px;flex:none}
 #app:has(.demo-bar) .fab{margin-top:22px}
+/* test site: coral, bold, on every screen */
+.stage-bar{z-index:70;background:#ff6b4a;color:#10242a;font-weight:700;font-size:.8rem}
+.stage-bar~.demo-bar{padding-top:2px}
 
 /* locked "coming soon" rows are notes, not buttons */
 div.lock{cursor:default}

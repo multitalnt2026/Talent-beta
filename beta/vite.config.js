@@ -2,17 +2,21 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// the test site (VITE_STAGING=1) gets its own home-screen name, so it isn't mistaken for the real app
+const STAGING = process.env.VITE_STAGING === '1'
+
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // the admin site lives under /admin on GitHub Pages: the app's offline cache must not answer for it
-      workbox: { navigateFallbackDenylist: [/\/admin(\/|$)/] },
+      // the admin site (/admin) and the test site (/staging) live beside the app on GitHub Pages:
+      // the app's offline cache must not answer for them
+      workbox: { navigateFallbackDenylist: STAGING ? [/\/admin(\/|$)/] : [/\/admin(\/|$)/, /\/staging(\/|$)/] },
       includeAssets: ['talent-apple2-180.png', 'talent-favicon2-64.png'],
       manifest: {
-        name: 'טאלנט',
-        short_name: 'טאלנט',
+        name: STAGING ? 'טאלנט בדיקות' : 'טאלנט',
+        short_name: STAGING ? 'בדיקות' : 'טאלנט',
         description: 'כישרונות מהקהילה, קרוב לבית',
         lang: 'he',
         dir: 'rtl',

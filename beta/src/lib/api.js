@@ -9,6 +9,9 @@ import { MediaError, isImage, isVideo, newUploadId, prepareImage, prepareVideo, 
 const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 export const DEMO = !URL || !KEY
+// the test site (separate Supabase project, fake data): a banner on every screen, see docs/staging.md
+export const STAGING = import.meta.env.VITE_STAGING === '1'
+if (STAGING && typeof document !== 'undefined') document.title = 'בדיקות · ' + document.title
 
 // A wrong key or URL would otherwise crash the app into a blank page.
 // Instead we explain what to fix (values are never shown).
@@ -70,7 +73,7 @@ function supabaseApi() {
     [/minors closed/, 'ההרשמה לבני 16–17 עוד לא פתוחה. נשמח לראות אתכם כשתהיה.'], [/birth date needed/, 'לכישרון הזה עוד אין תאריך לידה. הוא מוסיף אותו מהפרופיל שלו.'],
     [/birth date fixed/, 'תאריך הלידה כבר נשמר ואי אפשר לשנות אותו. לתיקון פנו לצוות.'], [/minor phone/, 'מתחת לגיל 18 לא מציגים מספר טלפון. משתמשים בקישור תשלום או במזומן.'],
     [/talent unavailable/, 'הכישרון לא זמין כרגע לעסקאות חדשות'], [/already approved/, 'כבר יש אישור הורה'], [/bad email/, 'בדקו את כתובת המייל'],
-    [/own email/, 'צריך את המייל של ההורה, לא את שלכם'], [/^too many$/, 'נשלחו כבר 3 בקשות היום. נסו שוב מחר.'], [/mail off|mail failed/, 'שליחת המייל לא הצליחה. נסו שוב בעוד כמה דקות.'],
+    [/own email/, 'צריך את המייל של ההורה, לא את שלכם'], [/^too many$/, 'נשלחו כבר 3 בקשות היום. נסו שוב מחר.'], [/mail off|mail failed/, 'שליחת המייל לא הצליחה. נסו שוב בעוד כמה דקות.'], [/not on test list/, 'באתר הבדיקות נשלחים מיילים רק לכתובות שאושרו מראש.'],
     [/invalid link/, 'הקישור לא תקין'], [/link used/, 'הקישור כבר שימש לאישור'], [/link expired/, 'פג תוקף הקישור'], [/agree needed/, 'צריך לסמן את האישור'], [/not active/, 'אין אישור פעיל לביטול'],
     [/admins must be 18/, 'מנהלים בטאלנט צריכים להיות בני 18 ומעלה'], [/invite not open/, 'ההזמנה כבר לא פתוחה'], [/note needed/, 'כתבו הערה קצרה: מי אישר ואיך'], [/private only/, 'טאלנט מיועדת לאנשים פרטיים. עסק עם יותר משני עובדים לא יכול להירשם בבטא.'],
     [/declaration needed/, 'צריך לאשר את ההצהרה'], [/deal cancelled/, 'העסקה בוטלה'], [/cannot cancel/, 'אי אפשר לבטל עסקה שכבר בוצעה או בוטלה'], [/not your deal/, 'זו לא עסקה שלכם'],
