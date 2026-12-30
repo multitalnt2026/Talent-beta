@@ -39,6 +39,8 @@ async function signIn(browser, u) {
   p.on('console', m => m.type() === 'error' && console.log('console error:', m.text().slice(0, 300)))
   await p.goto(APP); await p.click('#l-login'); await p.fill('#gp-n', u.ph); await p.click('#g-phone button.btn.big')
   await p.fill('#g-pin input', u.pw); await p.click('#g-pin button.btn.big'); await p.waitForSelector('#nav', { timeout: 15000 }).catch(async e => { await p.screenshot({ path: SHOTS + 'signin-fail.png' }); throw e })
+  // sign-in finishes in the background (loads the account, then goes home): wait for it, or the app moves us back
+  await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(500)
   return { ctx, p }
 }
 
