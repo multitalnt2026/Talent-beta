@@ -7,17 +7,22 @@ import { ago, loadPosts, usePosts, timeLeft } from '../lib/posts.js'
 import { useTalents } from '../lib/talents.js'
 import { Av, G, CAT, Sheet, SoundBtn, Svg, catEmoji, nis, playVideo, stopVideo, useToast } from '../lib/ui.jsx'
 import ReportSheet from '../components/ReportSheet.jsx'
+import { preloadNext, quietPlayback } from '../lib/media.js'
 
-// only the reel on screen plays (and nothing plays while something is open on top)
+// Only the reel on screen plays, and nothing plays while something is open on top.
+// Only the reel on screen and the next one have a video element at all (the rest show their cover), so scrolling
+// through 20 reels downloads covers, not 20 videos. Data saver / reduce motion: nothing starts by itself.
 export function useReelPlayback(feed, deps, paused) {
+  const [active, setActive] = useState(0)
   useEffect(() => {
     const f = feed.current; if (!f) return
     const io = new IntersectionObserver(es => es.forEach(e => {
       e.target.classList.toggle('play', e.isIntersecting)
+      if (e.isIntersecting && e.target.dataset.i) setActive(+e.target.dataset.i)
       // a reel on screen counts as a view (once a day per person, counted on the server)
       if (e.isIntersecting && e.target.dataset.post) api.logView(e.target.dataset.talent, e.target.dataset.post).catch(() => {})
       const v = e.target.querySelector('video')
-      if (v) { if (e.isIntersecting && !f.dataset.paused) playVideo(v); else stopVideo(v) }
+      if (v) { if (e.isIntersecting && !f.dataset.paused && !quietPlayback()) playVideo(v); else stopVideo(v) }
     }), { root: f, threshold: 0.6 })
     f.querySelectorAll('.reel').forEach(r => io.observe(r))
     return () => io.disconnect()
@@ -25,8 +30,9 @@ export function useReelPlayback(feed, deps, paused) {
   useEffect(() => {
     const f = feed.current; if (!f) return
     if (paused) { f.dataset.paused = '1'; f.querySelectorAll('video').forEach(stopVideo) }
-    else { delete f.dataset.paused; const v = f.querySelector('.reel.play video'); if (v) playVideo(v) }
+    else { delete f.dataset.paused; const v = f.querySelector('.reel.play video'); if (v && !quietPlayback()) playVideo(v) }
   }, [paused, feed])
+  return active
 }
 
 // Reels tab, like the prototype: full-screen vertical feed, "for you" / "favourites"
@@ -40,7 +46,7 @@ export default function Reels({ onNeedJoin }) {
   const byId = useMemo(() => new Map((talents || []).map(t => [t.id, t])), [talents])
   // talent details open on top of the reels (/reels/t/:id): pause, and come back to the same reel on close
   const loc = useLocation()
-  useReelPlayback(feed, [reels], loc.pathname !== '/reels')
+  const active = useReelPlayback(feed, [reels], loc.pathname !== '/reels')
 
   // swipe right: favourites; swipe left: back to "for you"
   const touch = useRef(null)
@@ -74,13 +80,13 @@ export default function Reels({ onNeedJoin }) {
           </article>
         )}
         {!list && <article className="reel" style={{ display: 'flex' }}><div className="rempty" aria-busy="true"><p>טוען רילס…</p></div></article>}
-        {reels.map(p => <Reel key={p.id} p={p} t={byId.get(p.talent_id)} head={head} onNeedJoin={onNeedJoin} />)}
+        {reels.map((p, i) => <Reel key={p.id} i={i} near={i === active || i === active + 1} on={i === active} p={p} t={byId.get(p.talent_id)} head={head} onNeedJoin={onNeedJoin} />)}
       </div>
     </section>
   )
 }
 
-export function Reel({ p, t, head, onNeedJoin, onDetails }) {
+export function Reel({ p, t, head, onNeedJoin, onDetails, i = 0, near = true, on = false }) {
   const { me } = useAuth()
   const marks = useMarks()
   const toast = useToast()
@@ -124,12 +130,12 @@ export function Reel({ p, t, head, onNeedJoin, onDetails }) {
   const dbl = e => { if (e.target.closest('button')) return; if (!me?.role) return likePost(); likePost(true); setBurst(Date.now()) }
 
   return (
-    <article className="reel" data-post={p.id} data-talent={p.talent_id} aria-label={`רילס של ${p.display_name}`} onDoubleClick={dbl}>
+    <article className="reel" data-i={i} data-post={p.id} data-talent={p.talent_id} aria-label={`רילס של ${p.display_name}`} onDoubleClick={dbl}>
       <div className="bg" style={p.url ? undefined : { backgroundImage: `linear-gradient(160deg,${g[0]},${g[1]} 45%,${G[((CAT[p.category_id]?.g ?? 0) + 3) % 6][1]})` }}>
         {p.url
           ? (p.media_type === 'video'
-            ? <video data-snd src={p.url} muted loop playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <img src={p.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />)
+            ? <ReelVideo p={p} near={near} on={on} />
+            : <img src={p.url} alt="" loading={near ? 'eager' : 'lazy'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />)
           : <span className="e">{catEmoji(p.category_id)}</span>}
       </div>
       <div className="shade" />
@@ -256,7 +262,7 @@ export function TalentReels({ t, onClose, onNeedJoin }) {
   const { list } = usePosts()
   const feed = useRef(null)
   const reels = useMemo(() => (list || []).filter(p => p.kind === 'reel' && p.talent_id === t.id), [list, t.id])
-  useReelPlayback(feed, [reels], false)
+  const active = useReelPlayback(feed, [reels], false)
   const touch = useRef(null)
   const start = e => { const p = e.touches[0]; touch.current = e.touches.length === 1 && !e.target.closest('.rrail,.cap button,.thead') ? { x: p.clientX, y: p.clientY, t: Date.now() } : null }
   const end = e => {
@@ -268,7 +274,7 @@ export function TalentReels({ t, onClose, onNeedJoin }) {
   return (
     <Sheet cls="full trl fromr" swipe label={`הרילס של ${t.display_name}`} onClose={onClose}>
       <div className="reels hide-sb" ref={feed} onTouchStart={start} onTouchEnd={end}>
-        {reels.map(p => <Reel key={p.id} p={p} t={t} head={null} onNeedJoin={onNeedJoin} onDetails={onClose} />)}
+        {reels.map((p, i) => <Reel key={p.id} i={i} near={i === active || i === active + 1} on={i === active} p={p} t={t} head={null} onNeedJoin={onNeedJoin} onDetails={onClose} />)}
       </div>
       <div className="thead">
         <button type="button" className="rback" aria-label={`חזרה לפרטים של ${t.display_name}`} onClick={onClose}><Svg name="back" />לפרטים</button>
@@ -277,4 +283,24 @@ export function TalentReels({ t, onClose, onNeedJoin }) {
       <div className="thint" aria-hidden="true">החליקו ימינה לפרטים · משכו למטה ליציאה</div>
     </Sheet>
   )
+}
+
+// A reel's video: the cover until it is near the screen; then the video (the next one only loads its start).
+// When it leaves, the element is removed, which frees the phone's memory. Data saver / reduce motion: a play button.
+const FILL = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }
+function ReelVideo({ p, near, on }) {
+  const poster = p.cover_path ? api.mediaUrl(p.cover_path) : undefined
+  const ref = useRef(null)
+  const [tap, setTap] = useState(false)
+  const quiet = quietPlayback()
+  useEffect(() => {
+    const v = ref.current; if (!v) return
+    if (on && (!quiet || tap) && !v.closest('[data-paused]')) playVideo(v)
+    if (!on) { stopVideo(v); setTap(false) }
+  }, [on, near, tap, quiet])
+  if (!near) return poster ? <img src={poster} alt="" loading="lazy" style={FILL} /> : null
+  return <>
+    <video ref={ref} data-snd src={p.url} poster={poster} muted loop playsInline preload={on ? 'auto' : preloadNext()} style={FILL} />
+    {on && quiet && !tap && <button type="button" className="rplay" aria-label="הפעלת הסרטון" onClick={e => { e.stopPropagation(); setTap(true) }}>▶</button>}
+  </>
 }

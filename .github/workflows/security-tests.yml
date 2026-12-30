@@ -4,6 +4,7 @@
 #   e2e.cjs   the real app in a browser at phone, iPad and desktop sizes
 #   captcha.cjs  every sign-in path (app and admin site) sends the Turnstile token
 #   minors.cjs / minors-ui.cjs  users aged 16–18: ages, the parent's e-mail approval, revoking, the admin view
+#   media.cjs / media-ui.cjs  uploads: the server check of every file, limits, and compressing on the phone in a browser
 # Runs on every pull request, and before every publish to GitHub Pages (pages.yml waits for it).
 name: Security tests
 on:
@@ -75,6 +76,15 @@ jobs:
       - name: Browser tests (phone, iPad, desktop)
         working-directory: beta/tests/security
         run: node e2e.cjs
+      - name: Test videos and photos (made here with ffmpeg)
+        working-directory: beta/tests/security
+        run: sudo apt-get install -y --no-install-recommends ffmpeg > /dev/null && bash media-files.sh out/media
+      - name: Uploads (server check)
+        working-directory: beta/tests/security
+        run: node media.cjs
+      - name: Uploads (compressing in the browser, cancel, offline, refresh)
+        working-directory: beta/tests/security
+        run: node media-ui.cjs
       - name: Keep screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

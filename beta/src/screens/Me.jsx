@@ -231,7 +231,7 @@ function MyPosts({ me, onCreate }) {
       <p>רילס נשאר 7 ימים, סטורי 24 שעות.{me.talent?.status !== 'approved' ? ' הם יופיעו לסקאוטים אחרי שהכישרון יאושר.' : ''}</p>
       {list?.map(p => (
         <div key={p.id} className="fs">
-          <div className="fth">{p.url ? <Art src={p.url} video={p.media_type === 'video'} /> : <Art cat={me.talent?.category_id} />}</div>
+          <div className="fth">{p.cover_path ? <Art src={api.mediaUrl(p.cover_path)} /> : p.url ? <Art src={p.url} video={p.media_type === 'video'} /> : <Art cat={me.talent?.category_id} />}</div>
           <div style={{ flex: 1, minWidth: 0 }}><b>{p.kind === 'reel' ? '🎬 רילס' : '⏱️ סטורי'}</b><small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.caption || 'בלי כיתוב'} · {timeLeft(p.expires_at)}</small></div>
           <button className="linkb" onClick={() => remove(p)}>מחיקה</button>
         </div>
@@ -269,7 +269,7 @@ function Catalog({ me, items, reload, cat, openNow }) {
       ))}
       {open ? (
         <form onSubmit={add} style={{ marginTop: '.75rem' }}>
-          <MediaPicker id="ci-ph" value={f.photos} onChange={photos => setF(x => ({ ...x, photos }))} max={1} photosOnly label="תמונה של הפריט" hint="תמונה אחת, חובה" />
+          <MediaPicker id="ci-ph" purpose="catalog" value={f.photos} onChange={photos => setF(x => ({ ...x, photos }))} max={1} photosOnly label="תמונה של הפריט" hint="תמונה אחת, חובה" />
           <label className="field"><span>שם הפריט</span><input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} required placeholder="למשל: שיעור פרטי" /></label>
           <div className="row2">
             <label className="field"><span>מחיר (₪, לפחות 50)</span><input type="number" min={50} inputMode="numeric" value={f.price} onChange={e => setF({ ...f, price: e.target.value })} required /></label>
@@ -369,7 +369,7 @@ function TalentSheet({ onClose }) {
     setBusy(true)
     try {
       await api.saveTalent(me.id, f)
-      const gone = (t.media || []).map(m => m.path).filter(p => !f.media.some(m => m.path === p))
+      const gone = (t.media || []).filter(o => !f.media.some(m => m.path === o.path)).flatMap(m => [m.path, m.cover]).filter(Boolean)
       api.removeMedia(gone).catch(() => {})
       await refresh(); loadTalents(true); toast('הכישרון נשמר'); onClose() } catch (x) { toast(x.message) } finally { setBusy(false) }
   }

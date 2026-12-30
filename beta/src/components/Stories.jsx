@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
+import { LIMITS } from '../lib/media.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
 import { ago, loadPosts, markSeen, seenStories, timeLeft, usePosts } from '../lib/posts.js'
@@ -115,13 +116,14 @@ export function StoryViewer({ groups, start, onClose, fromDetails }) {
         <div className="sframe" id="sv-frame">
           {f.url
             ? (f.media_type === 'video'
-              ? <video key={f.id} data-snd src={f.url} playsInline onEnded={next} onTimeUpdate={e => { if (e.currentTarget.currentTime > 15) next() }} ref={v => { if (v) paused ? v.pause() : playVideo(v) }} />
+              ? <video key={f.id} data-snd src={f.url} poster={f.cover_path ? api.mediaUrl(f.cover_path) : undefined} playsInline preload="auto" onEnded={next}
+                  onTimeUpdate={e => { if (e.currentTarget.currentTime > LIMITS.sec + 0.5) next() }} ref={v => { if (v) paused ? v.pause() : playVideo(v) }} />
               : <img key={f.id} src={f.url} alt="" />)
             : <div className="bgx" style={{ background: `radial-gradient(circle at 30% 20%,rgba(255,255,255,.45),transparent 50%),linear-gradient(160deg,${cg[0]},${cg[1]})` }}><span>{catEmoji(g.cat)}</span></div>}
           {f.caption && <div className="scap"><span>{f.caption}</span></div>}
         </div>
         <div className="ssegs" aria-hidden="true">
-          {g.f.map((p, k) => <i key={p.id + (k === fi ? fi : '')} className={k < fi ? 'done' : k === fi ? 'cur' : ''}><b style={k === fi ? { animationPlayState: paused ? 'paused' : 'running', animationDuration: f.media_type === 'video' && f.url ? '15s' : '5s' } : undefined} /></i>)}
+          {g.f.map((p, k) => <i key={p.id + (k === fi ? fi : '')} className={k < fi ? 'done' : k === fi ? 'cur' : ''}><b style={k === fi ? { animationPlayState: paused ? 'paused' : 'running', animationDuration: f.media_type === 'video' && f.url ? `${Math.min(LIMITS.sec, (f.duration_ms || LIMITS.sec * 1000) / 1000)}s` : '5s' } : undefined} /></i>)}
         </div>
         <div className="shd">
           <Av name={g.name} url={g.avatar} cls="sm" seed={g.id} />

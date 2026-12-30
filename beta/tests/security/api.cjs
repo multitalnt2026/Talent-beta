@@ -145,10 +145,10 @@ const INT = ['crafts', 'beauty', 'sport']
     const conv = (await S.c.from('conversations').insert({ scout_id: S.id, talent_id: Tl.id }).select('id').single()).data?.id
     t('deletion setup: conversation', !!conv)
     await S.c.from('messages').insert({ conversation_id: conv, sender_id: S.id, body: 'שלום' })
-    const img = `${conv}/test.jpg`; const up = await S.c.storage.from('chat').upload(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
+    const img = `${conv}/test.jpg`; const up = await svc.storage.from('chat').upload(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
     t('deletion setup: chat photo', !up.error, up.error?.message)
     await S.c.from('messages').insert({ conversation_id: conv, sender_id: S.id, kind: 'image', media_path: img })
-    const av = await S.c.storage.from('media').upload(`${S.id}/a.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
+    const av = await svc.storage.from('media').upload(`${S.id}/a.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
     t('deletion setup: media file', !av.error, av.error?.message)
     await sql(`insert into user_birthdates(user_id,birth_date) values ($1,'1990-01-01') on conflict do nothing`, [S.id])
     // chat photo access
