@@ -7,7 +7,8 @@ import { TalentReels } from './Reels.jsx'
 import { api, catName } from '../lib/api.js'
 import { useAuth } from '../lib/auth.jsx'
 import { useMarks } from '../lib/marks.jsx'
-import { Art, Av, Sheet, Svg, catEmoji, mediaList, nis, useToast } from '../lib/ui.jsx'
+import { Art, Av, Sheet, Svg, catEmoji, mediaList, nis, playVideo, stopVideo, useToast } from '../lib/ui.jsx'
+import { quietPlayback } from '../lib/media.js'
 import ReportSheet, { REVIEW_REASONS } from '../components/ReportSheet.jsx'
 import { ScoutBadge } from '../components/Tokens.jsx'
 
@@ -182,8 +183,15 @@ function Gallery({ t }) {
   if (!list.length) return <Art cat={t.category_id} />
   return <>
     <div className="dgal hide-sb" onScroll={e => { const el = e.currentTarget; setI(Math.round(Math.abs(el.scrollLeft) / el.clientWidth)) }}>
-      {list.map((m, k) => <div key={m.path} className="dg" aria-label={`${m.type === 'video' ? 'סרטון' : 'תמונה'} ${k + 1} מתוך ${list.length}`}><Art src={m.url} video={m.type === 'video'} /></div>)}
+      {list.map((m, k) => <div key={m.path} className="dg" aria-label={`${m.type === 'video' ? 'סרטון' : 'תמונה'} ${k + 1} מתוך ${list.length}`}>{m.type === 'video' ? <GalleryVideo m={m} on={k === i} /> : <Art src={m.url} />}</div>)}
     </div>
     {list.length > 1 && <div className="dots" aria-hidden="true">{list.map((m, k) => <i key={m.path} className={k === i ? 'on' : ''} />)}</div>}
   </>
+}
+
+// a video in the gallery plays only while it is the one showing (not on data saver / reduce motion: tap to play)
+function GalleryVideo({ m, on }) {
+  const ref = useRef(null)
+  useEffect(() => { const v = ref.current; if (!v) return; if (on && !quietPlayback()) playVideo(v); else stopVideo(v) }, [on])
+  return <video ref={ref} className="art" data-snd src={m.url} poster={m.poster} muted loop playsInline controls={quietPlayback()} preload={on ? 'metadata' : 'none'} />
 }

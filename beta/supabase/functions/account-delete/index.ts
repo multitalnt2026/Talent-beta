@@ -38,6 +38,10 @@ async function run(db: SupabaseClient, reqId: string, uid: string) {
     await set({ chat_paths: chat })
 
     await removeFolder(db, 'media', uid)
+    // unfinished uploads: incoming/<user>/<upload id>/…
+    const up = await db.storage.from('incoming').list(uid, { limit: 1000 })
+    if (up.error) throw new Error('storage list')
+    for (const f of up.data || []) if (!f.id) await removeFolder(db, 'incoming', `${uid}/${f.name}`)
     if (chat.length) {
       const rm = await db.storage.from('chat').remove(chat)
       if (rm.error) throw new Error('storage remove')

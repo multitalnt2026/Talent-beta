@@ -52,8 +52,8 @@ async function user(label) { const c = mk(); const phone = rnd(); const r = awai
   const offer = (await TA.c.from('offers').insert({ conversation_id: conv, title: 'הצעה', price_nis: 120 }).select('id').single()).data?.id
   t('control: talent sends an offer', !!offer)
   { const r = await SA.c.rpc('accept_offer', { p_offer: offer }); t('control: scout accepts the offer', !r.error, r.error?.message) }
-  await S2.c.storage.from('chat').upload(`${conv2}/p.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
-  await TA.c.storage.from('media').upload(`${TA.id}/x.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
+  await svc.storage.from('chat').upload(`${conv2}/p.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
+  await svc.storage.from('media').upload(`${TA.id}/x.jpg`, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: 'image/jpeg' })
   // the deleted user keeps an access token from before the deletion (valid up to an hour)
   const fr = mk(); await fr.auth.signInWithPassword({ phone: '+' + DL.phone, password: 'abcd1234' })
   const dtok = (await fr.auth.getSession()).data.session.access_token

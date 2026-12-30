@@ -25,11 +25,13 @@ export function Svg({ name, size }) {
 }
 
 // Talent photos and videos, with ready-to-show URLs. The cover is the first photo.
-export const mediaList = t => (t?.media || []).map(m => ({ ...m, url: api.mediaUrl(m.path) }))
-export const cover = t => { const l = mediaList(t); return l.find(m => m.type === 'image') || l[0] || null }
+// New uploads also have a small copy (m.cover): cards in lists load that, the details page loads the full file.
+export const mediaList = t => (t?.media || []).map(m => ({ ...m, url: api.mediaUrl(m.path), poster: m.cover ? api.mediaUrl(m.cover) : undefined }))
+export const cover = t => { const l = mediaList(t); const c = l.find(m => m.type === 'image') || l[0] || null; return c && c.poster ? { ...c, type: 'image', url: c.poster } : c }
 
 export function Art({ cat, emoji, src, video }) {
-  if (src && video) return <video className="art" src={src} muted loop autoPlay playsInline aria-hidden="true" />
+  // a small preview never plays by itself (older videos without a cover show their first frame)
+  if (src && video) return <video className="art" src={src + '#t=0.1'} muted playsInline preload="metadata" aria-hidden="true" />
   if (src) return <img className="art" src={src} alt="" loading="lazy" />
   const g = G[CAT[cat]?.g ?? 0]
   return (
@@ -174,20 +176,6 @@ export function SoundBtn({ cls = 'snd', label }) {
   )
 }
 
-// Longest video allowed, in seconds
-export const MAX_SEC = { story: 15, reel: 60, talent: 60 }
-// A video file's length in seconds (0 if the phone can't tell)
-export const videoSeconds = file => new Promise(res => {
-  const v = document.createElement('video'), u = URL.createObjectURL(file)
-  let t = 0
-  const done = d => { clearTimeout(t); URL.revokeObjectURL(u); res(d) }
-  v.preload = 'metadata'; v.muted = true
-  v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? v.duration : 0)
-  v.onerror = () => done(0)
-  t = setTimeout(() => done(0), 6000)
-  v.src = u
-})
-export const tooLong = (sec, max) => sec > max + 0.5
 
 export const SOON = [
   { e: '💳', t: 'תשלום באפליקציה', d: 'בבטא משלמים ישירות לכישרון: קישור תשלום או ביט.' },

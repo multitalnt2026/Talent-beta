@@ -25,7 +25,7 @@ function Av({ name, seed, src }) {
 }
 function Media({ m }) {
   return m.type === 'video' || m.media_type === 'video'
-    ? <video src={url(m.path || m.storage_path)} muted playsInline controls preload="metadata" />
+    ? <video src={url(m.path || m.storage_path)} poster={m.cover || m.cover_path ? url(m.cover || m.cover_path) : undefined} muted playsInline controls preload={m.cover || m.cover_path ? 'none' : 'metadata'} />
     : <img src={url(m.path || m.storage_path)} alt="" loading="lazy" />
 }
 

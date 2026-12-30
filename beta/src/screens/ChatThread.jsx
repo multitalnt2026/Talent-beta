@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
+import { isImage } from '../lib/media.js'
 import { useAuth } from '../lib/auth.jsx'
 import { Art, Av, Sheet, Svg, nis, useToast } from '../lib/ui.jsx'
 import ReviewModal from '../components/ReviewModal.jsx'
@@ -76,8 +77,7 @@ export default function ChatThread() {
   const sendPhoto = async e => {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
-    if (!/^image\//.test(f.type)) return toast('אפשר לצרף רק תמונות')
-    if (f.size > 20 * 1024 * 1024) return toast('התמונה גדולה מדי')
+    if (!isImage(f)) return toast('אפשר לצרף רק תמונות')
     setSending(true); try { await api.sendImage(id, f); await load() } catch (x) { toast(x.message) } finally { setSending(false) }
   }
 

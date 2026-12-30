@@ -89,3 +89,6 @@ verify_jwt = false
 
 [functions.parent-consent]
 verify_jwt = false
+
+[functions.media-verify]
+verify_jwt = false

@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { policyName, refundPct } from './cancel.js'
 import { MIN_AGE, ageFrom } from './age.js'
-import { stripVideo } from './strip.js'
+import { MediaError, isImage, isVideo, newUploadId, prepareImage, prepareVideo, sendFile } from './media.js'
 
 const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
@@ -147,7 +147,7 @@ function supabaseApi() {
     },
     async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_interests: f.interests || [] })) },
     async setAvatar(id, file) {
-      const { path } = await this.uploadMedia(id, file)
+      const { path } = await this.upload('avatar', file)
       ok(await sb.from('profiles').update({ avatar_url: this.mediaUrl(path) }).eq('id', id))
     },
     async cancelQuote(deal) { return ok(await sb.rpc('cancel_quote', { p_deal: deal })) },
@@ -164,14 +164,48 @@ function supabaseApi() {
     },
     // ── photos and videos (storage bucket "media", folder = user id)
     mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
-    async uploadMedia(uid, file) {
-      const type = file.type.startsWith('video/') ? 'video' : 'image'
-      const blob = type === 'image' ? await shrink(file, 1600, true) : await stripVideo(file)
-      const ext = type === 'image' ? 'jpg' : (file.name.split('.').pop() || 'mp4').toLowerCase()
-      const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-      ok(await sb.storage.from('media').upload(path, blob, { contentType: type === 'image' ? 'image/jpeg' : file.type, upsert: false }))
-      return { path, type }
+    // Every photo and video: compressed on the phone → private folder → server check → published (src/lib/media.js).
+    // purpose: post (with kind, caption) | talent | catalog | avatar | chat (with conv).
+    // onStep(step, 0..1): 'prepare' → 'upload' → 'check'. Returns {path, type, cover, w, h, dur_ms, post?, before, after}.
+    async upload(purpose, file, { kind, caption, conv, trim, coverAt, onStep, signal } = {}) {
+      const video = isVideo(file)
+      if (!video && !isImage(file)) throw new MediaError('not media')
+      if (video && !['post', 'talent'].includes(purpose)) throw new MediaError('photos only')
+      const s = (await sb.auth.getSession()).data.session
+      if (!s) throw new Error(he('not signed in'))
+      onStep?.('prepare', 0)
+      const prep = video
+        ? await prepareVideo(file, { start: trim?.start, end: trim?.end, coverAt, signal, onProgress: p => onStep?.('prepare', p) })
+        : await prepareImage(file, { thumb: ['post', 'talent'].includes(purpose) })
+      const id = newUploadId()
+      const files = [[video ? 'main.mp4' : 'main.jpg', prep.main], ...(prep.cover && !['chat', 'avatar'].includes(purpose) ? [['cover.jpg', prep.cover]] : [])]
+      const total = files.reduce((n, [, b]) => n + b.size, 0); let done = 0
+      for (const [name, blob] of files) {
+        await sendFile({ url: URL, key: KEY, token: s.access_token, path: `${s.user.id}/${id}/${name}`, blob, signal,
+          onProgress: p => onStep?.('upload', (done + p * blob.size) / total) })
+        done += blob.size
+      }
+      onStep?.('check', 0)
+      // the same id may be asked again safely (a lost answer on a weak network): the server answers the same
+      for (let i = 0; ; i++) {
+        let r, j
+        try {
+          r = await fetch(`${URL}/functions/v1/media-verify`, { method: 'POST', signal, headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${s.access_token}` },
+            body: JSON.stringify({ id, purpose, kind, caption, conv }) })
+          j = await r.json().catch(() => ({}))
+        } catch {
+          if (signal?.aborted) throw new MediaError('cancelled')
+          // offline: wait for the connection (up to 10 minutes); the files are already up, only the check is left
+          if (!navigator.onLine && i < 8) { await new Promise(res => { const t = setTimeout(res, 600000); addEventListener('online', () => { clearTimeout(t); res() }, { once: true }) }); continue }
+          if (i < 4) { await new Promise(res => setTimeout(res, 1500 * (i + 1))); continue }
+          throw new MediaError(navigator.onLine ? 'upload' : 'offline')
+        }
+        if (r.ok) return { ...j, before: file.size, after: total }
+        if ((r.status === 409 && j.error === 'busy' || r.status >= 500) && i < 4) { await new Promise(res => setTimeout(res, 1500 * (i + 1))); continue }
+        throw new MediaError(j.error || 'upload')
+      }
     },
+    async uploadMedia(uid, file, { purpose = 'talent', ...opts } = {}) { const r = await this.upload(purpose, file, opts); return { path: r.path, type: r.type, cover: r.cover, w: r.w, h: r.h, dur_ms: r.dur_ms } },
     async removeMedia(paths) { if (paths.length) await sb.storage.from('media').remove(paths) },
     async saveTalent(id, f) {
       ok(await sb.from('profiles').update({ display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: !!f.shabbat }).eq('id', id))
@@ -213,12 +247,9 @@ function supabaseApi() {
     // ── reels (7 days) and stories (24 hours). The server sets how long they stay.
     async posts() { return ok(await sb.from('post_cards').select('*').order('created_at', { ascending: false })) },
     async myPosts(uid) { return ok(await sb.from('media_posts').select('*').eq('talent_id', uid).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })) },
-    async addPost(uid, { kind, file, caption }) {
-      const m = await this.uploadMedia(uid, file)
-      try { ok(await sb.from('media_posts').insert({ talent_id: uid, kind, storage_path: m.path, media_type: m.type, caption: caption || null })) }
-      catch (x) { await this.removeMedia([m.path]); throw x }
-    },
-    async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)); await this.removeMedia([p.storage_path]) },
+    // the server check creates the reel or story itself (so a retry never makes two)
+    async addPost(uid, { kind, file, caption, trim, coverAt, onStep, signal }) { return this.upload('post', file, { kind, caption, trim, coverAt, onStep, signal }) },
+    async removePost(p) { ok(await sb.from('media_posts').delete().eq('id', p.id)); await this.removeMedia([p.storage_path, p.cover_path].filter(Boolean)) },
     // ── admin site (every function checks "admin" on the server and writes the action log)
     async adminTalents() { return ok(await sb.rpc('admin_talents')) },
     async adminReports() { return ok(await sb.rpc('admin_reports')) },
@@ -248,7 +279,7 @@ function supabaseApi() {
     async adminRetryDeletion(id, note) { return fn('account-delete', { action: 'retry', request_id: id, note }, true) },
     async adminCloseReport(id, status, note) { ok(await sb.rpc('admin_close_report', { p_report: id, p_status: status, p_note: note || null })) },
     async adminRemoveReview(id, note) { ok(await sb.rpc('admin_remove_review', { p_review: id, p_note: note || null })) },
-    async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path]) },
+    async adminRemovePost(id, note) { const path = ok(await sb.rpc('admin_remove_post', { p_post: id, p_note: note || null })); if (path) await this.removeMedia([path, ...(/^(.+\/[0-9a-f-]{36})\.(mp4|jpg)$/.exec(path) ? [path.replace(/\.(mp4|jpg)$/, '-c.jpg')] : [])]) }, // new uploads keep their cover next to them
     async adminCatalog(id) { return ok(await sb.from('catalog_items').select('*').eq('talent_id', id).order('created_at')) },
     async adminPosts(id) { return ok(await sb.from('media_posts').select('*').eq('talent_id', id).order('created_at', { ascending: false })) },
     // ── two-step sign-in for admins: SMS code, then a code from an authenticator app (Supabase MFA).
@@ -354,12 +385,7 @@ function supabaseApi() {
     },
     async sendText(conv, body) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, body })) },
     // photos in the chat: a private bucket, opened with links that work for an hour
-    async sendImage(conv, file) {
-      const uid = (await this.session()).user.id
-      const path = `${conv}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
-      ok(await sb.storage.from('chat').upload(path, await shrink(file, 1600, true), { contentType: 'image/jpeg', upsert: false }))
-      ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'image', media_path: path }))
-    },
+    async sendImage(conv, file, opts) { await this.upload('chat', file, { ...opts, conv }) },
     // short links (5 minutes): a copied link stops working soon; the screen asks again when one runs out
     async chatImage(path) { return ok(await sb.storage.from('chat').createSignedUrl(path, 300)).signedUrl },
     async sendItem(conv, itemId) { const uid = (await this.session()).user.id; ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: 'item', item_id: itemId })) },
@@ -385,7 +411,6 @@ function supabaseApi() {
     async review(d, rating, body) { ok(await sb.from('reviews').insert({ deal_id: d.id, talent_id: d.talent_id, scout_id: d.scout_id, rating, body: body || null })) }
   }
 }
-// Photos are resized on the phone before upload (max 1600px, JPEG), so they load fast
 // On sign-out: nothing private stays in this browser (only the theme choice). Pages already open are
 // replaced by the sign-in screen; the app keeps no offline copy of private data.
 export function clearLocal() {
@@ -394,22 +419,6 @@ export function clearLocal() {
   try { globalThis.caches?.keys().then(ks => ks.filter(k => !k.startsWith('workbox-precache')).forEach(k => caches.delete(k))) } catch { /* ignore */ }
 }
 
-// Photos are redrawn on a canvas: only the pixels go up (no GPS location, no device details).
-// strict: if the photo can't be redrawn, it is not uploaded at all (the original could carry a location).
-async function shrink(file, max = 1600, strict = false) {
-  try {
-    const bmp = await createImageBitmap(file)
-    const r = Math.min(1, max / Math.max(bmp.width, bmp.height))
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r)
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height)
-    const out = await new Promise(res => c.toBlob(b => res(b), 'image/jpeg', 0.85))
-    if (!out) throw new Error('encode')
-    return out
-  } catch {
-    if (strict) throw new Error('לא הצלחנו לעבד את התמונה. נסו תמונה אחרת (JPG או PNG).')
-    return file
-  }
-}
 const byKey = (arr, k) => Object.fromEntries(arr.map(x => [x[k], x]))
 // "החל מ־₪X": the cheapest active catalog item
 // boost (24 hours) and "talents of the week", bought with tokens
@@ -599,6 +608,7 @@ function demoApi() {
     async saveProfile(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement }); if (f.interests) Object.assign(db.me, { interests: f.interests }); persist(); return wait() },
     mediaUrl(path) { return path },
     async uploadMedia(uid, file) { return wait({ path: globalThis.URL.createObjectURL(file), type: file.type.startsWith('video/') ? 'video' : 'image' }, 300) },
+    async upload(purpose, file) { const m = await this.uploadMedia('me', file); if (purpose === 'avatar') db.me.avatar_url = m.path; return { ...m, before: file.size, after: file.size } },
     async removeMedia() { return wait() },
     async saveTalent(id, f) { Object.assign(db.me, { display_name: f.name, settlement: f.settlement, bio: f.bio, shabbat_keeper: f.shabbat }); if (f.startPrice && +f.startPrice < 50) throw new Error('המחיר המינימלי בטאלנט הוא ₪50'); Object.assign(db.me.talent, { category_id: f.category, headline: f.headline, work_mode: f.workMode, travel_km: f.travelKm, availability: f.availability, media: f.media || [], frequency: f.frequency || null, start_price_nis: f.startPrice ? +f.startPrice : null, price_note: f.priceNote || null, cancel_policy: f.cancelPolicy || null }); persist(); return wait() },
     async talents(cat) { return wait(db.talents.filter(t => !cat || t.category_id === cat).map(t => withPromo(withPrice(t, t.items), db.promo))) },

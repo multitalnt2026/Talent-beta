@@ -34,6 +34,9 @@ async function account(role, birth, name) {
 }
 async function signIn(browser, u) {
   const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'he-IL' }); const p = await ctx.newPage()
+  // what went wrong in the page goes into the test log (CI screenshots are not always at hand)
+  p.on('pageerror', e => console.log('page error:', e.message)); p.on('crash', () => console.log('page crashed'))
+  p.on('console', m => m.type() === 'error' && console.log('console error:', m.text().slice(0, 300)))
   await p.goto(APP); await p.click('#l-login'); await p.fill('#gp-n', u.ph); await p.click('#g-phone button.btn.big')
   await p.fill('#g-pin input', u.pw); await p.click('#g-pin button.btn.big'); await p.waitForSelector('#nav', { timeout: 15000 }).catch(async e => { await p.screenshot({ path: SHOTS + 'signin-fail.png' }); throw e })
   return { ctx, p }
@@ -49,7 +52,7 @@ async function signIn(browser, u) {
     await sql(`update talents set headline = 'צמידים בעבודת יד', category_id = 'crafts' where id = $1`, [M.id]) // else the talent form opens first
     { const { ctx, p } = await signIn(browser, M)
       await p.goto(APP + '#/me'); await p.waitForSelector('#me-parent', { timeout: 10000 }).catch(() => {})
-      t('talent 17: "parent approval" box on my talent page', await p.locator('#me-parent').count() === 1)
+      t('talent 17: "parent approval" box on my talent page', await p.locator('#me-parent').count() === 1, `${p.url()} :: ${(await p.locator('body').innerText().catch(() => '?')).replace(/\s+/g, ' ').slice(0, 300)}`)
       t('talent 17: no age or birth date on screen', !/\d{4}-\d{2}-\d{2}|גיל 1[67]/.test(await p.locator('#mine').innerText()))
       t('talent 17: payment without a phone field', await p.locator('#pay-minor').count() === 1 && await p.locator('input[inputmode=tel]').count() === 0)
       await p.screenshot({ path: SHOTS + 'minor-parent-box.png' })
