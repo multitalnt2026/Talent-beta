@@ -1,8 +1,8 @@
 // Shared by the Talent server functions. They run inside Supabase: the service key comes from
 // Supabase's own environment and never reaches the site, the repository or a log.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
+import { ORIGINS } from './config.ts'
 
-const ORIGINS = ['https://multitalnt2026.github.io', 'http://localhost:5173', 'http://localhost:4173', 'http://localhost:4174', 'http://127.0.0.1:4173', 'http://127.0.0.1:4174']
 
 export function cors(req: Request): Record<string, string> {
   const o = req.headers.get('origin') || ''

@@ -6,6 +6,7 @@
 //        → the sign-in account (Auth API, soft delete: the user can't sign in, the number is freed, rows that
 //          other people need — chats, deals, reviews — stay with an empty name) → every device signed out.
 import { asCaller, bearer, claims, cors, reply, service } from '../_shared/common.ts'
+import { files } from '../_shared/files.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
 const FRESH_SECONDS = 300
@@ -13,12 +14,9 @@ const FRESH_SECONDS = 300
 async function removeFolder(db: SupabaseClient, bucket: string, folder: string) {
   // every file in the user's folder, page by page
   for (let i = 0; i < 50; i++) {
-    const { data, error } = await db.storage.from(bucket).list(folder, { limit: 100 })
-    if (error) throw new Error('storage list')
-    const files = (data || []).filter(f => f.id).map(f => `${folder}/${f.name}`)
-    if (!files.length) return
-    const rm = await db.storage.from(bucket).remove(files)
-    if (rm.error) throw new Error('storage remove')
+    const list = (await files(db).list(bucket, folder, 100)).filter(f => !f.folder).map(f => `${folder}/${f.name}`)
+    if (!list.length) return
+    await files(db).remove(bucket, list).catch(() => { throw new Error('storage remove') })
   }
   throw new Error('storage too many')
 }
@@ -39,13 +37,8 @@ async function run(db: SupabaseClient, reqId: string, uid: string) {
 
     await removeFolder(db, 'media', uid)
     // unfinished uploads: incoming/<user>/<upload id>/…
-    const up = await db.storage.from('incoming').list(uid, { limit: 1000 })
-    if (up.error) throw new Error('storage list')
-    for (const f of up.data || []) if (!f.id) await removeFolder(db, 'incoming', `${uid}/${f.name}`)
-    if (chat.length) {
-      const rm = await db.storage.from('chat').remove(chat)
-      if (rm.error) throw new Error('storage remove')
-    }
+    for (const f of await files(db).list('incoming', uid)) if (f.folder) await removeFolder(db, 'incoming', `${uid}/${f.name}`)
+    if (chat.length) await files(db).remove('chat', chat).catch(() => { throw new Error('storage remove') })
     await set({ chat_paths: [] })
 
     const u = await db.auth.admin.getUserById(uid)

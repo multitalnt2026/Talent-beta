@@ -47,6 +47,9 @@ jobs:
           npm ci
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_EMAIL_RECOVERY=1 npx vite build --outDir /tmp/dist-local
           nohup npx vite preview --outDir /tmp/dist-local --port 4173 --strictPort --host localhost > /tmp/preview.log 2>&1 &
+          # the same app reading photos from another file host (provider-swap.cjs)
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_MEDIA_BASE_URL=http://127.0.0.1:4190 npx vite build --outDir /tmp/dist-swap
+          nohup npx vite preview --outDir /tmp/dist-swap --port 4177 --strictPort --host localhost > /tmp/preview-swap.log 2>&1 &
           # the same app and the admin site with a dummy Turnstile key: captcha.cjs checks every sign-in sends the token
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_EMAIL_RECOVERY=1 VITE_TURNSTILE_SITE_KEY=test-site-key npx vite build --outDir /tmp/dist-cap
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" VITE_SUPABASE_LOCAL=1 VITE_TURNSTILE_SITE_KEY=test-site-key npx vite build -c vite.admin.config.js --outDir /tmp/dist-cap-admin
@@ -58,6 +61,12 @@ jobs:
       - name: Hidden data in videos
         working-directory: beta/tests/security
         run: node strip.test.mjs
+      - name: Screens use only the data layer, functions only the file layer
+        working-directory: beta/tests/security
+        run: node layers.test.mjs
+      - name: Migrations (files, history and structure agree)
+        working-directory: beta/tests/security
+        run: node migrations.cjs
       - name: Server rights as in the live database
         working-directory: beta/tests/security
         run: node grants.cjs
@@ -88,6 +97,9 @@ jobs:
       - name: Uploads (compressing in the browser, cancel, offline, refresh)
         working-directory: beta/tests/security
         run: node media-ui.cjs
+      - name: Another file host, same screens (provider-ready)
+        working-directory: beta/tests/security
+        run: node provider-swap.cjs
       - name: Content rules (deleting old reels and stories with their files, catalog limit, טאלנט פרו)
         working-directory: beta/tests/security
         env:

@@ -168,11 +168,11 @@ const toJpeg = (canvas, q) => new Promise((res, rej) => canvas.toBlob(b => b ? r
 
 // ── upload ──────────────────────────────────────────────────────────────────────────────
 // Resumable (tus): sent in 6 MB parts; a dropped connection retries and continues from the last part.
-export function sendFile({ url, key, token, path, blob, onProgress, signal }) {
+export function sendFile({ endpoint, key, token, path, blob, onProgress, signal }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new MediaError('cancelled'))
     const up = new Upload(blob, {
-      endpoint: `${url}/storage/v1/upload/resumable`,
+      endpoint,
       retryDelays: [0, 1000, 3000, 5000, 10000, 20000, 30000],
       headers: { authorization: `Bearer ${token}`, apikey: key, 'x-upsert': 'true' },
       uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,

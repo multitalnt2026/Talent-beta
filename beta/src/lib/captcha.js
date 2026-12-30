@@ -1,7 +1,7 @@
 // Cloudflare Turnstile, enforced by Supabase Auth on sign-up, sign-in and password reset.
 // Invisible for most people; a box to tick only when Cloudflare is unsure.
 // No site key (local, demo) = no captcha. The site key is public; the secret lives only in Supabase.
-const SITE = (import.meta.env.VITE_TURNSTILE_SITE_KEY || '').trim()
+import { TURNSTILE_SITE_KEY as SITE } from './config.js'
 export const CAPTCHA = !!SITE
 let ready = null
 function load() {

@@ -1,0 +1,4068 @@
+{
+ "views": {
+  "post_cards": "3ef991d3cf3e62981c6c01918667a1b3",
+  "talent_cards": "28909bdde43bb0534003c3ebe3fa1527",
+  "comment_cards": "e15b04c7c7f77efeae0ff60593b740d1",
+  "my_conversations": "2a8a808c224baa9a775b02288d8a0fa2",
+  "promoted_talents": "7a269a6256aa4dc702c2408145049664"
+ },
+ "tables": {
+  "deals": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "likes": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "saves": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "offers": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "invites": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "reports": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "reviews": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "talents": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "messages": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "profiles": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "rate_hits": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "categories": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "post_cards": {
+   "rls": false,
+   "kind": "v",
+   "force_rls": false
+  },
+  "post_likes": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "cleanup_key": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "media_posts": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "app_settings": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "cleanup_runs": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "post_archive": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "talent_cards": {
+   "rls": false,
+   "kind": "v",
+   "force_rls": false
+  },
+  "talent_views": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "token_ledger": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "admin_actions": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "catalog_items": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "comment_cards": {
+   "rls": false,
+   "kind": "v",
+   "force_rls": false
+  },
+  "comment_likes": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "content_rules": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "conversations": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "media_uploads": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "offer_payment": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "post_comments": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "scout_details": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "storage_trash": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "subscriptions": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "talent_payment": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "token_features": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "password_resets": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "talent_features": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "user_birthdates": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "my_conversations": {
+   "rls": false,
+   "kind": "v",
+   "force_rls": false
+  },
+  "parent_approvals": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "promoted_talents": {
+   "rls": false,
+   "kind": "v",
+   "force_rls": false
+  },
+  "deletion_requests": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "post_archive_days": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "invite_redemptions": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "push_subscriptions": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "subscription_payments": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  },
+  "parent_consent_requests": {
+   "rls": true,
+   "kind": "r",
+   "force_rls": false
+  }
+ },
+ "buckets": {
+  "chat": {
+   "types": "image/jpeg",
+   "public": false,
+   "size_limit": 2097152
+  },
+  "media": {
+   "types": "video/mp4,image/jpeg",
+   "public": true,
+   "size_limit": 26214400
+  },
+  "incoming": {
+   "types": "video/mp4,image/jpeg",
+   "public": false,
+   "size_limit": 26214400
+  }
+ },
+ "columns": {
+  "deals.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "likes.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "saves.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "offers.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "invites.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "reports.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "reviews.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "talents.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "messages.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "profiles.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talents.lat": {
+   "null": "YES",
+   "type": "double precision",
+   "default": ""
+  },
+  "talents.lng": {
+   "null": "YES",
+   "type": "double precision",
+   "default": ""
+  },
+  "deals.number": {
+   "null": "NO",
+   "type": "bigint",
+   "default": ""
+  },
+  "invites.code": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "invites.demo": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "invites.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "invites.role": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "invites.uses": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "offers.title": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "profiles.bio": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "rate_hits.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "rate_hits.id": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "nextval('rate_hits_id_seq'::regclass)"
+  },
+  "reviews.body": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "categories.id": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "invites.admin": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "messages.body": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "messages.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": "'text'::text"
+  },
+  "offers.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'sent'::text"
+  },
+  "post_cards.id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_likes.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "profiles.role": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "rate_hits.key": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "talents.media": {
+   "null": "NO",
+   "type": "jsonb",
+   "default": "'[]'::jsonb"
+  },
+  "cleanup_key.id": {
+   "null": "NO",
+   "type": "integer",
+   "default": "1"
+  },
+  "deals.offer_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "deals.scout_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "likes.scout_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "media_posts.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "offers.item_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "rate_hits.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "reports.reason": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "reports.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'open'::text"
+  },
+  "reviews.rating": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "saves.scout_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talents.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'pending'::text"
+  },
+  "categories.name": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "categories.sort": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "cleanup_runs.id": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "nextval('cleanup_runs_id_seq'::regclass)"
+  },
+  "deals.price_nis": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "deals.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "likes.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "offers.pay_link": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.kind": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "profiles.access": {
+   "null": "NO",
+   "type": "text",
+   "default": "'approved'::text"
+  },
+  "reports.details": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "reviews.deal_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "saves.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_cards.id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "token_ledger.id": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "nextval('token_ledger_id_seq'::regclass)"
+  },
+  "admin_actions.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "admin_actions.id": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "nextval('admin_actions_id_seq'::regclass)"
+  },
+  "app_settings.key": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "catalog_items.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "comment_cards.id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "comment_likes.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "conversations.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "deals.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "deals.refund_nis": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "invites.max_uses": {
+   "null": "NO",
+   "type": "integer",
+   "default": "1"
+  },
+  "media_posts.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "media_uploads.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "messages.item_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "offers.bit_phone": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "offers.price_nis": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "post_cards.liked": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "post_cards.width": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "post_comments.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "profiles.is_demo": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "reviews.scout_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "scout_details.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "storage_trash.id": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "nextval('storage_trash_id_seq'::regclass)"
+  },
+  "subscriptions.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "talent_cards.bio": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.lat": {
+   "null": "YES",
+   "type": "double precision",
+   "default": ""
+  },
+  "talent_cards.lng": {
+   "null": "YES",
+   "type": "double precision",
+   "default": ""
+  },
+  "talent_views.day": {
+   "null": "NO",
+   "type": "date",
+   "default": "((now() AT TIME ZONE 'Asia/Jerusalem'::text))::date"
+  },
+  "talents.headline": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "cleanup_key.token": {
+   "null": "NO",
+   "type": "text",
+   "default": "encode(gen_random_bytes(32), 'hex'::text)"
+  },
+  "content_rules.key": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "media_posts.width": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "messages.offer_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "offers.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "post_archive.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.height": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "profiles.is_admin": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "profiles.terms_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "rate_hits.user_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "reports.target_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "reviews.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talents.employees": {
+   "null": "YES",
+   "type": "smallint",
+   "default": ""
+  },
+  "talents.frequency": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talents.travel_km": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "talents.work_mode": {
+   "null": "NO",
+   "type": "text",
+   "default": "'home'::text"
+  },
+  "token_ledger.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "admin_actions.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "app_settings.value": {
+   "null": "NO",
+   "type": "jsonb",
+   "default": ""
+  },
+  "catalog_items.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": "'service'::text"
+  },
+  "catalog_items.unit": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "comment_cards.body": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "content_rules.note": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "deals.cancelled_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deals.cancelled_by": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "deals.paid_outside": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "true"
+  },
+  "invites.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "invites.expires_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_posts.height": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "messages.sender_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "password_resets.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "post_archive.likes": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "post_archive.views": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "post_cards.caption": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.is_demo": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "post_comments.body": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "post_likes.post_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_likes.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "profiles.access_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "reports.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "reviews.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "storage_trash.path": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "subscriptions.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "subscriptions.plan": {
+   "null": "NO",
+   "type": "text",
+   "default": "'talent_pro'::text"
+  },
+  "talent_cards.media": {
+   "null": "YES",
+   "type": "jsonb",
+   "default": ""
+  },
+  "talent_features.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "talents.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "talents.price_note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "token_features.run": {
+   "null": "NO",
+   "type": "interval",
+   "default": ""
+  },
+  "token_ledger.delta": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "catalog_items.title": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "comment_cards.liked": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "content_rules.value": {
+   "null": "NO",
+   "type": "numeric",
+   "default": ""
+  },
+  "deals.scout_paid_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_posts.caption": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "media_posts.kept_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_uploads.bytes": {
+   "null": "YES",
+   "type": "bigint",
+   "default": ""
+  },
+  "messages.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "messages.media_path": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "my_conversations.id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "parent_approvals.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "post_cards.headline": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "profiles.avatar_url": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "profiles.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "profiles.deleted_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "profiles.settlement": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "reports.reporter_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "reports.target_type": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "storage_trash.tries": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "talent_cards.rating": {
+   "null": "YES",
+   "type": "numeric",
+   "default": ""
+  },
+  "talents.approved_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talents.approved_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "talents.category_id": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talents.declared_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talents.share_exact": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "token_features.cost": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "token_features.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "token_features.sort": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "token_ledger.reason": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "admin_actions.action": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "catalog_items.active": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "true"
+  },
+  "catalog_items.photos": {
+   "null": "NO",
+   "type": "ARRAY",
+   "default": "'{}'::text[]"
+  },
+  "cleanup_runs.details": {
+   "null": "YES",
+   "type": "jsonb",
+   "default": ""
+  },
+  "cleanup_runs.dry_run": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "deals.talent_done_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deals.talent_paid_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deletion_requests.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "media_uploads.reason": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "media_uploads.result": {
+   "null": "YES",
+   "type": "jsonb",
+   "default": ""
+  },
+  "media_uploads.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'checking'::text"
+  },
+  "offers.cancel_policy": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "offers.scheduled_for": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "post_archive.post_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_cards.talent_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "reviews.deal_done_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "storage_trash.bucket": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "storage_trash.reason": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "subscriptions.source": {
+   "null": "NO",
+   "type": "text",
+   "default": "'manual'::text"
+  },
+  "talent_cards.is_demo": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "talent_features.cost": {
+   "null": "NO",
+   "type": "integer",
+   "default": ""
+  },
+  "talent_features.kind": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "talent_views.post_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "talents.availability": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "token_features.title": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "token_ledger.deal_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "token_ledger.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "cleanup_runs.failures": {
+   "null": "NO",
+   "type": "jsonb",
+   "default": "'[]'::jsonb"
+  },
+  "comment_cards.post_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "comment_cards.user_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "comment_likes.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "invite_redemptions.at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "media_posts.hidden_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_posts.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "media_posts.upload_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "media_uploads.done_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_uploads.purpose": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "media_uploads.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "parent_approvals.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "password_resets.phone": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "post_archive.comments": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "post_archive_days.day": {
+   "null": "NO",
+   "type": "date",
+   "default": ""
+  },
+  "post_cards.avatar_url": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.cover_path": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.created_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "post_cards.expires_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "post_cards.like_count": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "post_cards.media_type": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.settlement": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_comments.post_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_comments.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "profiles.display_name": {
+   "null": "NO",
+   "type": "text",
+   "default": "''::text"
+  },
+  "promoted_talents.kind": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "subscriptions.ends_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talent_cards.headline": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_features.until": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talents.cancel_policy": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "token_features.active": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "true"
+  },
+  "admin_actions.admin_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "conversations.scout_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "deletion_requests.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "media_posts.cover_path": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "media_posts.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "media_posts.expires_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "media_posts.media_type": {
+   "null": "NO",
+   "type": "text",
+   "default": "'video'::text"
+  },
+  "media_posts.size_bytes": {
+   "null": "YES",
+   "type": "bigint",
+   "default": ""
+  },
+  "offer_payment.offer_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "offer_payment.pay_link": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "offers.conversation_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "password_resets.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'pending'::text"
+  },
+  "post_archive.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_cards.category_id": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.duration_ms": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "promoted_talents.until": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talent_cards.frequency": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.travel_km": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "talent_cards.work_mode": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_views.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_views.viewer_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "token_features.details": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "token_ledger.review_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "admin_actions.target_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "app_settings.updated_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "catalog_items.hidden_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "catalog_items.price_nis": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "catalog_items.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "cleanup_runs.started_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "cleanup_runs.started_by": {
+   "null": "NO",
+   "type": "text",
+   "default": "'schedule'::text"
+  },
+  "comment_cards.by_talent": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "comment_cards.parent_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "conversations.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "deals.scout_received_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deletion_requests.tries": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "invite_redemptions.code": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "media_posts.duration_ms": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "my_conversations.unread": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "offer_payment.bit_phone": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_approvals.method": {
+   "null": "NO",
+   "type": "text",
+   "default": "'admin'::text"
+  },
+  "password_resets.used_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "password_resets.user_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_archive.created_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "post_archive.removed_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "post_archive.size_bytes": {
+   "null": "YES",
+   "type": "bigint",
+   "default": ""
+  },
+  "post_archive_days.views": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "post_cards.display_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_cards.storage_path": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_comments.parent_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "profiles.shabbat_keeper": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "push_subscriptions.keys": {
+   "null": "NO",
+   "type": "jsonb",
+   "default": ""
+  },
+  "scout_details.interests": {
+   "null": "NO",
+   "type": "ARRAY",
+   "default": "'{}'::text[]"
+  },
+  "storage_trash.queued_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "subscriptions.starts_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "subscriptions.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_cards.avatar_url": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.price_note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.settlement": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_features.post_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_payment.pay_link": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talents.start_price_nis": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "token_ledger.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "token_ledger.expires_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "token_ledger.feature_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "user_birthdates.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "catalog_items.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "cleanup_runs.bytes_freed": {
+   "null": "NO",
+   "type": "bigint",
+   "default": "0"
+  },
+  "cleanup_runs.finished_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "comment_cards.avatar_url": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "comment_cards.created_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "comment_cards.like_count": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "comment_likes.comment_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "conversations.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "deletion_requests.reason": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "deletion_requests.source": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "deletion_requests.status": {
+   "null": "NO",
+   "type": "text",
+   "default": "'queued'::text"
+  },
+  "media_posts.storage_path": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "media_uploads.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "messages.conversation_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "my_conversations.last_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "parent_approvals.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "post_cards.comment_count": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "post_comments.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "scout_details.birth_year": {
+   "null": "YES",
+   "type": "smallint",
+   "default": ""
+  },
+  "scout_details.updated_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "storage_trash.claimed_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "storage_trash.last_error": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "subscription_payments.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "subscriptions.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "subscriptions.created_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_cards.category_id": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.share_exact": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "talent_payment.bit_phone": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_payment.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "token_ledger.counterpart": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "admin_actions.target_type": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "catalog_items.description": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "cleanup_key.functions_url": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "deletion_requests.done_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deletion_requests.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "media_posts.hidden_reason": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "my_conversations.scout_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "subscriptions.canceled_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "talent_cards.availability": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.display_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.review_count": {
+   "null": "YES",
+   "type": "bigint",
+   "default": ""
+  },
+  "talent_features.starts_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "talent_features.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "talent_payment.show_phone": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "talent_payment.updated_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "cleanup_runs.files_deleted": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "cleanup_runs.posts_deleted": {
+   "null": "NO",
+   "type": "integer",
+   "default": "0"
+  },
+  "comment_cards.display_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "invite_redemptions.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "my_conversations.last_body": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "my_conversations.last_kind": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "my_conversations.talent_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "parent_consent_requests.id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": "gen_random_uuid()"
+  },
+  "password_resets.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "password_resets.decided_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "password_resets.decided_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "password_resets.token_hash": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "profiles.marketing_consent": {
+   "null": "NO",
+   "type": "boolean",
+   "default": "false"
+  },
+  "promoted_talents.talent_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "push_subscriptions.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "subscription_payments.note": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "subscriptions.provider_ref": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.cancel_policy": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "talent_features.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "user_birthdates.birth_date": {
+   "null": "NO",
+   "type": "date",
+   "default": ""
+  },
+  "user_birthdates.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "catalog_items.hidden_reason": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "conversations.scout_read_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "my_conversations.scout_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_approvals.revoked_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "parent_approvals.revoked_by": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "post_archive_days.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "push_subscriptions.endpoint": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "talent_cards.shabbat_keeper": {
+   "null": "YES",
+   "type": "boolean",
+   "default": ""
+  },
+  "conversations.talent_read_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "deletion_requests.chat_paths": {
+   "null": "NO",
+   "type": "ARRAY",
+   "default": "'{}'::text[]"
+  },
+  "deletion_requests.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "deletion_requests.updated_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "my_conversations.talent_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_approvals.approved_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "parent_approvals.parent_name": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "subscription_payments.method": {
+   "null": "NO",
+   "type": "text",
+   "default": "'bit'::text"
+  },
+  "talent_cards.start_price_nis": {
+   "null": "YES",
+   "type": "integer",
+   "default": ""
+  },
+  "parent_approvals.parent_email": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_approvals.text_version": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "push_subscriptions.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "deletion_requests.requested_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "media_posts.cleanup_claimed_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "my_conversations.other_read_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "parent_approvals.revoke_reason": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_consent_requests.user_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "subscription_payments.for_month": {
+   "null": "NO",
+   "type": "date",
+   "default": ""
+  },
+  "subscription_payments.talent_id": {
+   "null": "NO",
+   "type": "uuid",
+   "default": ""
+  },
+  "subscription_payments.amount_nis": {
+   "null": "NO",
+   "type": "numeric",
+   "default": ""
+  },
+  "subscription_payments.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "subscription_payments.recorded_by": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  },
+  "parent_consent_requests.created_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "now()"
+  },
+  "parent_consent_requests.expires_at": {
+   "null": "NO",
+   "type": "timestamp with time zone",
+   "default": "(now() + '7 days'::interval)"
+  },
+  "parent_consent_requests.token_hash": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "subscription_payments.provider_ref": {
+   "null": "YES",
+   "type": "text",
+   "default": ""
+  },
+  "parent_consent_requests.confirmed_at": {
+   "null": "YES",
+   "type": "timestamp with time zone",
+   "default": ""
+  },
+  "parent_consent_requests.parent_email": {
+   "null": "NO",
+   "type": "text",
+   "default": ""
+  },
+  "subscription_payments.subscription_id": {
+   "null": "YES",
+   "type": "uuid",
+   "default": ""
+  }
+ },
+ "indexes": {
+  "deals.deals_pkey": "CREATE UNIQUE INDEX deals_pkey ON public.deals USING btree (id)",
+  "likes.likes_pkey": "CREATE UNIQUE INDEX likes_pkey ON public.likes USING btree (scout_id, talent_id)",
+  "saves.saves_pkey": "CREATE UNIQUE INDEX saves_pkey ON public.saves USING btree (scout_id, talent_id)",
+  "deals.deals_number": "CREATE UNIQUE INDEX deals_number ON public.deals USING btree (number)",
+  "invites.invites_id": "CREATE UNIQUE INDEX invites_id ON public.invites USING btree (id)",
+  "offers.offers_pkey": "CREATE UNIQUE INDEX offers_pkey ON public.offers USING btree (id)",
+  "invites.invites_pkey": "CREATE UNIQUE INDEX invites_pkey ON public.invites USING btree (code)",
+  "reports.reports_pkey": "CREATE UNIQUE INDEX reports_pkey ON public.reports USING btree (id)",
+  "reviews.reviews_pkey": "CREATE UNIQUE INDEX reviews_pkey ON public.reviews USING btree (id)",
+  "talents.talents_pkey": "CREATE UNIQUE INDEX talents_pkey ON public.talents USING btree (id)",
+  "messages.messages_pkey": "CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)",
+  "profiles.profiles_pkey": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)",
+  "deals.deals_offer_id_key": "CREATE UNIQUE INDEX deals_offer_id_key ON public.deals USING btree (offer_id)",
+  "rate_hits.rate_hits_pkey": "CREATE UNIQUE INDEX rate_hits_pkey ON public.rate_hits USING btree (id)",
+  "categories.categories_pkey": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)",
+  "post_likes.post_likes_pkey": "CREATE UNIQUE INDEX post_likes_pkey ON public.post_likes USING btree (post_id, user_id)",
+  "reviews.reviews_deal_id_key": "CREATE UNIQUE INDEX reviews_deal_id_key ON public.reviews USING btree (deal_id)",
+  "cleanup_key.cleanup_key_pkey": "CREATE UNIQUE INDEX cleanup_key_pkey ON public.cleanup_key USING btree (id)",
+  "media_posts.media_posts_pkey": "CREATE UNIQUE INDEX media_posts_pkey ON public.media_posts USING btree (id)",
+  "app_settings.app_settings_pkey": "CREATE UNIQUE INDEX app_settings_pkey ON public.app_settings USING btree (key)",
+  "cleanup_runs.cleanup_runs_pkey": "CREATE UNIQUE INDEX cleanup_runs_pkey ON public.cleanup_runs USING btree (id)",
+  "post_archive.post_archive_pkey": "CREATE UNIQUE INDEX post_archive_pkey ON public.post_archive USING btree (post_id)",
+  "talent_views.talent_views_once": "CREATE UNIQUE INDEX talent_views_once ON public.talent_views USING btree (talent_id, viewer_id, COALESCE(post_id, '00000000-0000-0000-0000-000000000000'::uuid), day)",
+  "token_ledger.token_ledger_pkey": "CREATE UNIQUE INDEX token_ledger_pkey ON public.token_ledger USING btree (id)",
+  "token_ledger.token_ledger_user": "CREATE INDEX token_ledger_user ON public.token_ledger USING btree (user_id, created_at DESC)",
+  "rate_hits.rate_hits_kind_key_at": "CREATE INDEX rate_hits_kind_key_at ON public.rate_hits USING btree (kind, key, at)",
+  "admin_actions.admin_actions_pkey": "CREATE UNIQUE INDEX admin_actions_pkey ON public.admin_actions USING btree (id)",
+  "catalog_items.catalog_items_pkey": "CREATE UNIQUE INDEX catalog_items_pkey ON public.catalog_items USING btree (id)",
+  "comment_likes.comment_likes_pkey": "CREATE UNIQUE INDEX comment_likes_pkey ON public.comment_likes USING btree (comment_id, user_id)",
+  "content_rules.content_rules_pkey": "CREATE UNIQUE INDEX content_rules_pkey ON public.content_rules USING btree (key)",
+  "conversations.conversations_pkey": "CREATE UNIQUE INDEX conversations_pkey ON public.conversations USING btree (id)",
+  "media_uploads.media_uploads_pkey": "CREATE UNIQUE INDEX media_uploads_pkey ON public.media_uploads USING btree (id)",
+  "offer_payment.offer_payment_pkey": "CREATE UNIQUE INDEX offer_payment_pkey ON public.offer_payment USING btree (offer_id)",
+  "post_comments.post_comments_pkey": "CREATE UNIQUE INDEX post_comments_pkey ON public.post_comments USING btree (id)",
+  "post_comments.post_comments_post": "CREATE INDEX post_comments_post ON public.post_comments USING btree (post_id, created_at)",
+  "scout_details.scout_details_pkey": "CREATE UNIQUE INDEX scout_details_pkey ON public.scout_details USING btree (id)",
+  "storage_trash.storage_trash_pkey": "CREATE UNIQUE INDEX storage_trash_pkey ON public.storage_trash USING btree (id)",
+  "subscriptions.subscriptions_pkey": "CREATE UNIQUE INDEX subscriptions_pkey ON public.subscriptions USING btree (id)",
+  "talent_views.talent_views_talent": "CREATE INDEX talent_views_talent ON public.talent_views USING btree (talent_id, day)",
+  "subscriptions.subscriptions_talent": "CREATE INDEX subscriptions_talent ON public.subscriptions USING btree (talent_id, ends_at)",
+  "talent_payment.talent_payment_pkey": "CREATE UNIQUE INDEX talent_payment_pkey ON public.talent_payment USING btree (talent_id)",
+  "token_features.token_features_pkey": "CREATE UNIQUE INDEX token_features_pkey ON public.token_features USING btree (kind)",
+  "token_ledger.token_ledger_once_deal": "CREATE UNIQUE INDEX token_ledger_once_deal ON public.token_ledger USING btree (deal_id, kind) WHERE (deal_id IS NOT NULL)",
+  "password_resets.password_resets_pkey": "CREATE UNIQUE INDEX password_resets_pkey ON public.password_resets USING btree (id)",
+  "talent_features.talent_features_live": "CREATE INDEX talent_features_live ON public.talent_features USING btree (kind, until)",
+  "talent_features.talent_features_pkey": "CREATE UNIQUE INDEX talent_features_pkey ON public.talent_features USING btree (id)",
+  "user_birthdates.user_birthdates_pkey": "CREATE UNIQUE INDEX user_birthdates_pkey ON public.user_birthdates USING btree (user_id)",
+  "media_posts.media_posts_upload_id_key": "CREATE UNIQUE INDEX media_posts_upload_id_key ON public.media_posts USING btree (upload_id)",
+  "media_uploads.media_uploads_user_time": "CREATE INDEX media_uploads_user_time ON public.media_uploads USING btree (user_id, created_at DESC)",
+  "password_resets.password_resets_phone": "CREATE INDEX password_resets_phone ON public.password_resets USING btree (phone, created_at)",
+  "token_ledger.token_ledger_once_review": "CREATE UNIQUE INDEX token_ledger_once_review ON public.token_ledger USING btree (review_id) WHERE (review_id IS NOT NULL)",
+  "parent_approvals.parent_approvals_pkey": "CREATE UNIQUE INDEX parent_approvals_pkey ON public.parent_approvals USING btree (user_id)",
+  "deletion_requests.deletion_requests_pkey": "CREATE UNIQUE INDEX deletion_requests_pkey ON public.deletion_requests USING btree (id)",
+  "deletion_requests.deletion_requests_user": "CREATE INDEX deletion_requests_user ON public.deletion_requests USING btree (user_id, created_at)",
+  "post_archive_days.post_archive_days_pkey": "CREATE UNIQUE INDEX post_archive_days_pkey ON public.post_archive_days USING btree (talent_id, day)",
+  "invite_redemptions.invite_redemptions_pkey": "CREATE UNIQUE INDEX invite_redemptions_pkey ON public.invite_redemptions USING btree (code, user_id)",
+  "push_subscriptions.push_subscriptions_pkey": "CREATE UNIQUE INDEX push_subscriptions_pkey ON public.push_subscriptions USING btree (endpoint)",
+  "storage_trash.storage_trash_bucket_path_key": "CREATE UNIQUE INDEX storage_trash_bucket_path_key ON public.storage_trash USING btree (bucket, path)",
+  "subscription_payments.subscription_payments_pkey": "CREATE UNIQUE INDEX subscription_payments_pkey ON public.subscription_payments USING btree (id)",
+  "conversations.conversations_talent_id_scout_id_key": "CREATE UNIQUE INDEX conversations_talent_id_scout_id_key ON public.conversations USING btree (talent_id, scout_id)",
+  "subscription_payments.subscription_payments_talent": "CREATE INDEX subscription_payments_talent ON public.subscription_payments USING btree (talent_id, for_month)",
+  "parent_consent_requests.parent_consent_requests_pkey": "CREATE UNIQUE INDEX parent_consent_requests_pkey ON public.parent_consent_requests USING btree (id)",
+  "parent_consent_requests.parent_consent_requests_user": "CREATE INDEX parent_consent_requests_user ON public.parent_consent_requests USING btree (user_id, created_at DESC)",
+  "parent_consent_requests.parent_consent_requests_token_hash_key": "CREATE UNIQUE INDEX parent_consent_requests_token_hash_key ON public.parent_consent_requests USING btree (token_hash)"
+ },
+ "policies": {
+  "public.deals.deal read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((talent_id = auth.uid()) OR (scout_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.likes.likes own": {
+   "cmd": "ALL",
+   "check": "(scout_id = auth.uid())",
+   "roles": "{public}",
+   "using": "(scout_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.saves.saves own": {
+   "cmd": "ALL",
+   "check": "(scout_id = auth.uid())",
+   "roles": "{public}",
+   "using": "(scout_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.messages.msg read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(in_conversation(conversation_id) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.messages.msg send": {
+   "cmd": "INSERT",
+   "check": "((sender_id = auth.uid()) AND in_conversation(conversation_id) AND (((kind = 'text'::text) AND (item_id IS NULL) AND (media_path IS NULL)) OR ((kind = 'item'::text) AND (media_path IS NULL) AND (EXISTS ( SELECT 1\n   FROM (catalog_items i\n     JOIN conversations c ON ((c.talent_id = i.talent_id)))\n  WHERE ((i.id = messages.item_id) AND i.active AND (c.id = messages.conversation_id))))) OR ((kind = 'image'::text) AND (item_id IS NULL) AND (media_path ~~ ((conversation_id)::text || '/%'::text)) AND (media_path !~~ '%..%'::text))))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.offers.offer read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(in_conversation(conversation_id) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.offers.offer send": {
+   "cmd": "INSERT",
+   "check": "((EXISTS ( SELECT 1\n   FROM conversations c\n  WHERE ((c.id = offers.conversation_id) AND (c.talent_id = auth.uid())))) AND (NOT me_minor_blocked()))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reports.report read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((reporter_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reports.report send": {
+   "cmd": "INSERT",
+   "check": "(reporter_id = auth.uid())",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reviews.review read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "true",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reports.report admin": {
+   "cmd": "UPDATE",
+   "check": "",
+   "roles": "{public}",
+   "using": "is_admin()",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reviews.review write": {
+   "cmd": "INSERT",
+   "check": "((scout_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM deals d\n  WHERE ((d.id = reviews.deal_id) AND (d.scout_id = auth.uid()) AND (d.talent_id = reviews.talent_id) AND (d.talent_done_at IS NOT NULL) AND (d.scout_received_at IS NOT NULL)))))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.talents.talents read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(talent_listed(id) OR (id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.talents.talents self": {
+   "cmd": "UPDATE",
+   "check": "(((id = auth.uid()) AND can_edit_self()) OR is_admin())",
+   "roles": "{public}",
+   "using": "(((id = auth.uid()) AND can_edit_self()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.invites.invites admin": {
+   "cmd": "ALL",
+   "check": "is_admin()",
+   "roles": "{public}",
+   "using": "is_admin()",
+   "permissive": "PERMISSIVE"
+  },
+  "public.media_posts.media read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(talent_visible(talent_id) AND ((talent_id = auth.uid()) OR ((hidden_at IS NULL) AND ((expires_at IS NULL) OR (expires_at > now()))) OR ((hidden_at IS NULL) AND (kept_at IS NOT NULL) AND pro_effective(talent_id))))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.profiles.profiles read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((deleted_at IS NULL) OR (id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.profiles.profiles self": {
+   "cmd": "UPDATE",
+   "check": "(((id = auth.uid()) AND (deleted_at IS NULL)) OR is_admin())",
+   "roles": "{public}",
+   "using": "(((id = auth.uid()) AND (deleted_at IS NULL)) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.conversations.conv read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((talent_id = auth.uid()) OR (scout_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.media_posts.media write": {
+   "cmd": "ALL",
+   "check": "((talent_id = auth.uid()) AND (NOT me_minor_blocked()) AND (split_part(storage_path, '/'::text, 1) = (auth.uid())::text) AND ((cover_path IS NULL) OR (split_part(cover_path, '/'::text, 1) = (auth.uid())::text)))",
+   "roles": "{public}",
+   "using": "(talent_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.content_rules.rules read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "true",
+   "permissive": "PERMISSIVE"
+  },
+  "public.conversations.conv start": {
+   "cmd": "INSERT",
+   "check": "((scout_id = auth.uid()) AND talent_visible(talent_id))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.token_ledger.tokens read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((user_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.post_likes.post likes add": {
+   "cmd": "INSERT",
+   "check": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM media_posts m\n  WHERE ((m.id = post_likes.post_id) AND (m.kind = 'reel'::text)))) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.deleted_at IS NULL)))))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.chat photos read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'chat'::text) AND (chat_folder_ok(name) OR is_admin()))",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.media own delete": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.catalog_items.catalog read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(talent_visible(talent_id) AND ((active AND (hidden_at IS NULL)) OR (talent_id = auth.uid())))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.categories.categories read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "true",
+   "permissive": "PERMISSIVE"
+  },
+  "public.likes.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.post_comments.comments add": {
+   "cmd": "INSERT",
+   "check": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM media_posts m\n  WHERE (m.id = post_comments.post_id))))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.post_likes.post likes read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(EXISTS ( SELECT 1\n   FROM media_posts m\n  WHERE (m.id = post_likes.post_id)))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.saves.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "storage.objects.incoming own read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'incoming'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.catalog_items.catalog write": {
+   "cmd": "ALL",
+   "check": "((talent_id = auth.uid()) AND (NOT me_minor_blocked()))",
+   "roles": "{public}",
+   "using": "(talent_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.offers.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.post_comments.comments read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(EXISTS ( SELECT 1\n   FROM media_posts m\n  WHERE (m.id = post_comments.post_id)))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.push_subscriptions.push own": {
+   "cmd": "ALL",
+   "check": "(user_id = auth.uid())",
+   "roles": "{public}",
+   "using": "(user_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.talent_payment.payment chat": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(is_admin() OR (EXISTS ( SELECT 1\n   FROM deals d\n  WHERE ((d.talent_id = talent_payment.talent_id) AND (d.scout_id = auth.uid()) AND (d.cancelled_at IS NULL)))))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.talent_payment.payment self": {
+   "cmd": "ALL",
+   "check": "(talent_id = auth.uid())",
+   "roles": "{public}",
+   "using": "(talent_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.media admin delete": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'media'::text) AND is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.admin_actions.admin log read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "is_admin()",
+   "permissive": "PERMISSIVE"
+  },
+  "public.post_likes.post likes remove": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{public}",
+   "using": "(user_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.reviews.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.talent_features.features own": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((talent_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.token_features.features read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "true",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.incoming own delete": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'incoming'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.incoming own insert": {
+   "cmd": "INSERT",
+   "check": "((bucket_id = 'incoming'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text) AND (array_length(storage.foldername(name), 1) = 2) AND (storage.filename(name) = ANY (ARRAY['main.mp4'::text, 'main.jpg'::text, 'cover.jpg'::text])) AND can_edit_self() AND my_upload_quota_ok())",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "storage.objects.incoming own update": {
+   "cmd": "UPDATE",
+   "check": "",
+   "roles": "{authenticated}",
+   "using": "((bucket_id = 'incoming'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.messages.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.post_comments.comments remove": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{public}",
+   "using": "((user_id = auth.uid()) OR is_admin() OR (EXISTS ( SELECT 1\n   FROM media_posts m\n  WHERE ((m.id = post_comments.post_id) AND (m.talent_id = auth.uid())))))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.comment_likes.comment likes add": {
+   "cmd": "INSERT",
+   "check": "((user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM post_comments c\n  WHERE (c.id = comment_likes.comment_id))) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.deleted_at IS NULL)))))",
+   "roles": "{public}",
+   "using": "",
+   "permissive": "PERMISSIVE"
+  },
+  "public.post_likes.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.scout_details.scout details own": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.comment_likes.comment likes read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(EXISTS ( SELECT 1\n   FROM post_comments c\n  WHERE (c.id = comment_likes.comment_id)))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.media_posts.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.offer_payment.offer payment read": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "(is_admin() OR (EXISTS ( SELECT 1\n   FROM (offers o\n     JOIN conversations c ON ((c.id = o.conversation_id)))\n  WHERE ((o.id = offer_payment.offer_id) AND ((c.talent_id = auth.uid()) OR ((c.scout_id = auth.uid()) AND (EXISTS ( SELECT 1\n           FROM deals d\n          WHERE ((d.offer_id = o.id) AND (d.cancelled_at IS NULL))))))))))",
+   "permissive": "PERMISSIVE"
+  },
+  "public.scout_details.scout details edit": {
+   "cmd": "UPDATE",
+   "check": "(id = auth.uid())",
+   "roles": "{public}",
+   "using": "(id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.catalog_items.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.comment_likes.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.comment_likes.comment likes remove": {
+   "cmd": "DELETE",
+   "check": "",
+   "roles": "{public}",
+   "using": "(user_id = auth.uid())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.conversations.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.post_comments.approved users write": {
+   "cmd": "INSERT",
+   "check": "can_act()",
+   "roles": "{authenticated}",
+   "using": "",
+   "permissive": "RESTRICTIVE"
+  },
+  "public.invite_redemptions.redemptions admin": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "is_admin()",
+   "permissive": "PERMISSIVE"
+  },
+  "public.user_birthdates.birthdate own or admin": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "((user_id = auth.uid()) OR is_admin())",
+   "permissive": "PERMISSIVE"
+  },
+  "public.parent_approvals.parent approvals admin": {
+   "cmd": "SELECT",
+   "check": "",
+   "roles": "{public}",
+   "using": "is_admin()",
+   "permissive": "PERMISSIVE"
+  }
+ },
+ "triggers": {
+  "deals.deal_tokens": "CREATE TRIGGER deal_tokens AFTER UPDATE OF talent_done_at, scout_received_at ON public.deals FOR EACH ROW EXECUTE FUNCTION deal_tokens_trigger()",
+  "reviews.review_fill": "CREATE TRIGGER review_fill BEFORE INSERT ON public.reviews FOR EACH ROW EXECUTE FUNCTION review_fill()",
+  "offers.offers_policy": "CREATE TRIGGER offers_policy BEFORE INSERT ON public.offers FOR EACH ROW EXECUTE FUNCTION offer_policy()",
+  "offers.offers_to_chat": "CREATE TRIGGER offers_to_chat AFTER INSERT ON public.offers FOR EACH ROW EXECUTE FUNCTION offer_to_chat()",
+  "reviews.review_tokens": "CREATE TRIGGER review_tokens AFTER INSERT ON public.reviews FOR EACH ROW EXECUTE FUNCTION review_tokens_trigger()",
+  "offers.offers_pay_move": "CREATE TRIGGER offers_pay_move BEFORE INSERT OR UPDATE OF pay_link, bit_phone ON public.offers FOR EACH ROW EXECUTE FUNCTION offer_pay_move()",
+  "deals.deals_cancel_lock": "CREATE TRIGGER deals_cancel_lock BEFORE UPDATE ON public.deals FOR EACH ROW EXECUTE FUNCTION deal_cancel_lock()",
+  "users.guard_admin_recovery": "CREATE TRIGGER guard_admin_recovery BEFORE UPDATE OF recovery_token ON auth.users FOR EACH ROW EXECUTE FUNCTION guard_admin_recovery()",
+  "talents.talents_media_trash": "CREATE TRIGGER talents_media_trash AFTER UPDATE OF media ON public.talents FOR EACH ROW EXECUTE FUNCTION trash_old_files()",
+  "talents.talents_minor_guard": "CREATE TRIGGER talents_minor_guard BEFORE UPDATE OF status ON public.talents FOR EACH ROW EXECUTE FUNCTION guard_minor_approval()",
+  "invites.invites_expiry_guard": "CREATE TRIGGER invites_expiry_guard BEFORE INSERT OR UPDATE ON public.invites FOR EACH ROW EXECUTE FUNCTION invite_expiry_guard()",
+  "media_posts.media_posts_keep": "CREATE TRIGGER media_posts_keep BEFORE UPDATE ON public.media_posts FOR EACH ROW EXECUTE FUNCTION media_post_keep()",
+  "profiles.profiles_role_guard": "CREATE TRIGGER profiles_role_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION guard_profile_role()",
+  "talents.talents_status_guard": "CREATE TRIGGER talents_status_guard BEFORE UPDATE ON public.talents FOR EACH ROW EXECUTE FUNCTION guard_talent_status()",
+  "media_posts.media_posts_flags": "CREATE TRIGGER media_posts_flags BEFORE INSERT OR UPDATE ON public.media_posts FOR EACH ROW EXECUTE FUNCTION guard_content_flags()",
+  "media_posts.media_posts_trash": "CREATE TRIGGER media_posts_trash AFTER DELETE ON public.media_posts FOR EACH ROW EXECUTE FUNCTION trash_old_files()",
+  "buckets.protect_buckets_delete": "CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+  "media_posts.media_posts_expiry": "CREATE TRIGGER media_posts_expiry BEFORE INSERT ON public.media_posts FOR EACH ROW EXECUTE FUNCTION media_post_expiry()",
+  "objects.protect_objects_delete": "CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+  "profiles.profiles_avatar_trash": "CREATE TRIGGER profiles_avatar_trash AFTER UPDATE OF avatar_url ON public.profiles FOR EACH ROW EXECUTE FUNCTION trash_old_files()",
+  "profiles.profiles_purge_parent": "CREATE TRIGGER profiles_purge_parent AFTER UPDATE OF deleted_at ON public.profiles FOR EACH ROW EXECUTE FUNCTION purge_parent_requests()",
+  "talents.talents_declared_guard": "CREATE TRIGGER talents_declared_guard BEFORE UPDATE ON public.talents FOR EACH ROW EXECUTE FUNCTION guard_talent_declared()",
+  "talents.talents_location_guard": "CREATE TRIGGER talents_location_guard BEFORE INSERT OR UPDATE ON public.talents FOR EACH ROW EXECUTE FUNCTION talent_location_guard()",
+  "media_posts.media_posts_archive": "CREATE TRIGGER media_posts_archive BEFORE DELETE ON public.media_posts FOR EACH ROW EXECUTE FUNCTION archive_post_counts()",
+  "catalog_items.catalog_items_flags": "CREATE TRIGGER catalog_items_flags BEFORE INSERT OR UPDATE ON public.catalog_items FOR EACH ROW EXECUTE FUNCTION guard_content_flags()",
+  "catalog_items.catalog_items_limit": "CREATE TRIGGER catalog_items_limit BEFORE INSERT OR UPDATE OF hidden_at, talent_id ON public.catalog_items FOR EACH ROW EXECUTE FUNCTION catalog_limit_check()",
+  "catalog_items.catalog_items_trash": "CREATE TRIGGER catalog_items_trash AFTER DELETE OR UPDATE OF photos ON public.catalog_items FOR EACH ROW EXECUTE FUNCTION trash_old_files()",
+  "objects.update_objects_updated_at": "CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EACH ROW EXECUTE FUNCTION storage.update_updated_at_column()",
+  "offer_payment.offer_payment_guard": "CREATE TRIGGER offer_payment_guard BEFORE INSERT OR UPDATE ON public.offer_payment FOR EACH ROW EXECUTE FUNCTION offer_payment_guard()",
+  "post_comments.post_comments_check": "CREATE TRIGGER post_comments_check BEFORE INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION post_comment_check()",
+  "scout_details.scout_details_check": "CREATE TRIGGER scout_details_check BEFORE INSERT OR UPDATE ON public.scout_details FOR EACH ROW EXECUTE FUNCTION check_scout_details()",
+  "talent_payment.talent_payment_guard": "CREATE TRIGGER talent_payment_guard BEFORE INSERT OR UPDATE ON public.talent_payment FOR EACH ROW EXECUTE FUNCTION talent_payment_guard()",
+  "admin_actions.admin_actions_no_change": "CREATE TRIGGER admin_actions_no_change BEFORE DELETE OR UPDATE ON public.admin_actions FOR EACH ROW EXECUTE FUNCTION admin_actions_locked()",
+  "buckets.protect_bucket_control_insert": "CREATE TRIGGER protect_bucket_control_insert BEFORE INSERT ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns('service_role')",
+  "buckets.protect_bucket_control_update": "CREATE TRIGGER protect_bucket_control_update BEFORE UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns()",
+  "buckets.wake_lifecycle_on_policy_write": "CREATE TRIGGER wake_lifecycle_on_policy_write AFTER INSERT OR UPDATE OF lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.wake_lifecycle_state()",
+  "admin_actions.admin_actions_no_truncate": "CREATE TRIGGER admin_actions_no_truncate BEFORE TRUNCATE ON public.admin_actions FOR EACH STATEMENT EXECUTE FUNCTION admin_actions_locked()",
+  "buckets.protect_active_lifecycle_states": "CREATE TRIGGER protect_active_lifecycle_states BEFORE DELETE ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_active_lifecycle_states()",
+  "one_time_tokens.guard_admin_recovery_ott": "CREATE TRIGGER guard_admin_recovery_ott BEFORE INSERT ON auth.one_time_tokens FOR EACH ROW EXECUTE FUNCTION guard_admin_recovery_ott()",
+  "buckets.enforce_bucket_name_length_trigger": "CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF name ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_name_length()",
+  "buckets.protect_bucket_control_update_role": "CREATE TRIGGER protect_bucket_control_update_role AFTER UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_lifecycle_service_role('service_role')",
+  "buckets.wake_lifecycle_on_versioning_enable": "CREATE TRIGGER wake_lifecycle_on_versioning_enable AFTER UPDATE OF versioning_status ON storage.buckets FOR EACH ROW WHEN ((new.lifecycle_configuration IS NOT NULL)) EXECUTE FUNCTION storage.wake_lifecycle_state()",
+  "buckets.enforce_versioning_status_transition": "CREATE TRIGGER enforce_versioning_status_transition BEFORE UPDATE OF versioning_status ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_versioning_status_transition()"
+ },
+ "functions": {
+  "my_pro()": {
+   "body": "67bf4b356599e37df54e7b80bb2fa0e6",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "can_act()": {
+   "body": "5528e12615dc6f1f79420054bc288313",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "min_age()": {
+   "body": "e79e601ef518a9661fe936254584018e",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "integer"
+  },
+  "il_today()": {
+   "body": "fb5c51ad953bfdc5b04544f4da1d0e57",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "date"
+  },
+  "is_admin()": {
+   "body": "dad29080d3a0b2b113621423b345cadb",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "my_deals()": {
+   "body": "4b1a123146507904c54959d79f21160c",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, number bigint, conversation_id uuid, title text, price_nis integer, scheduled_for timestamp with time zone, created_at timestamp with time zone, i_am text, other_name text, scout_paid_at timestamp with time zone, talent_paid_at timestamp with time zone, talent_done_at timestamp with time zone, scout_received_at timestamp with time zone, reviewed boolean, cancelled_at timestamp with time zone, cancelled_by text, refund_nis integer)"
+  },
+  "has_phone()": {
+   "body": "2c53b60154c1dd50ceda01fb72b4a0fd",
+   "config": "search_path=public, auth",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "my_tokens()": {
+   "body": "bfa1e8cf231317a8c1a257fd9b26d829",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "my_profile()": {
+   "body": "10983dcd3f35cc51d338ee8b90290d45",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "profiles"
+  },
+  "admin_costs()": {
+   "body": "c9641623ad05f7f397638f1b01313c18",
+   "config": "search_path=public, storage",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "admin_stats()": {
+   "body": "af378a0400a1f560682e5fe542534a32",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "paths_check()": {
+   "body": "014ebab915e20dbeaa3ff3327e081d96",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "review_fill()": {
+   "body": "e3f6d0f144de50bb6a93175d83b5a36d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "admin_resets()": {
+   "body": "f62ca135bea27a3ff8d2677afde9b65a",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, phone text, user_id uuid, display_name text, role text, access text, status text, created_at timestamp with time zone, decided_at timestamp with time zone, asks_24h integer)"
+  },
+  "cleanup_kick()": {
+   "body": "d3a69991fe59dea1844fc6d2924b5fac",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "bigint"
+  },
+  "offer_policy()": {
+   "body": "8ed20fecac52b52734417ac206824398",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "admin_invites()": {
+   "body": "8d918b7bf1ee7d4159b621aeec551ba8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, code_hint text, role text, admin boolean, note text, uses integer, max_uses integer, expires_at timestamp with time zone, created_at timestamp with time zone, status text)"
+  },
+  "admin_reports()": {
+   "body": "e95bf0a3a7f68d717cddf82a6ca00503",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, status text, reason text, details text, created_at timestamp with time zone, target_type text, target_id uuid, reporter text, target_label text, target_talent uuid, urgent boolean)"
+  },
+  "admin_talents()": {
+   "body": "2804f7ca0ed9e05f9b07c45a008a44fd",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, display_name text, settlement text, category_id text, headline text, bio text, status text, media jsonb, created_at timestamp with time zone, approved_at timestamp with time zone, approved_by_name text, is_admin boolean, is_demo boolean, items integer, posts integer, minor boolean, age_known boolean, parent_ok boolean, parent jsonb, parent_sent boolean)"
+  },
+  "can_edit_self()": {
+   "body": "dc983eb4d34cfd7c6642a1ec9a787b37",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "is_admin_flag()": {
+   "body": "e168ceb6a2e280b2bf96715d22c70b7d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "offer_to_chat()": {
+   "body": "7e7e7df8fd184e7b35d8e67e4225b1a8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "pro_apply_all()": {
+   "body": "0e1bdf14c956b0f9438aa136d60a0632",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "integer"
+  },
+  "promoted_list()": {
+   "body": "e9330bb7b10bb716c53d4a5a75b454ed",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(talent_id uuid, kind text, until timestamp with time zone)"
+  },
+  "admin_pro_list()": {
+   "body": "347af85b9702559406ce99e41d0a6fb6",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(talent_id uuid, name text, pro boolean, ends_at timestamp with time zone, last_end timestamp with time zone, months_in_row integer, months_paid integer, total_nis numeric, last_month date, state text)"
+  },
+  "offer_pay_move()": {
+   "body": "5dba22a218e1b39dd92d516a5eb74d54",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "rule(p_key text)": {
+   "body": "e8be95891c791f8d84e62ec1eaecadaf",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "numeric"
+  },
+  "admin_deletions()": {
+   "body": "afbef71366d16938aba2eb7fdea0c8e3",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, user_id uuid, display_name text, source text, status text, reason text, tries integer, created_at timestamp with time zone, updated_at timestamp with time zone, done_at timestamp with time zone)"
+  },
+  "admin_signed_in()": {
+   "body": "a6585bd11ab15fc22599573851a74d6d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "cleanup_orphans()": {
+   "body": "adc030938735ce045347f80fe99a1222",
+   "config": "search_path=public, storage",
+   "definer": true,
+   "returns": "TABLE(bucket text, path text, size_bytes bigint, created_at timestamp with time zone, reason text)"
+  },
+  "media_post_keep()": {
+   "body": "8e23c5c09ddd6581820979488937b537",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "my_talent_stats()": {
+   "body": "4c9c5f0f6546ef2408baf30b80ff8a9e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "trash_old_files()": {
+   "body": "9d082d09db84ddbb4decd834741aa5da",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "deal_cancel_lock()": {
+   "body": "54c9835de2a9ef80467d82b6d44180c3",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "me_minor_blocked()": {
+   "body": "ab2323aed0c0ea82ea84e793b453fd43",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "my_parent_status()": {
+   "body": "cb832eeb58dcbe2f335abe2e26492350",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "admin_rate_limits()": {
+   "body": "82f407a39a4571a658ad0241abdef771",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(kind text, key text, user_id uuid, display_name text, tries_24h integer, wait_seconds integer, last_at timestamp with time zone)"
+  },
+  "delete_my_account()": {
+   "body": "fe106b4e04c5b63da588305c637d4cda",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "is_pro(p_user uuid)": {
+   "body": "4577215ce53cc02aab75cc9fad285c1b",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "media_post_expiry()": {
+   "body": "7871f9fa39a5d1c93b6723bd175188a4",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "my_deletion_block()": {
+   "body": "e737789ada295ac8cab14e036fb751d2",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "admin_cleanup_runs()": {
+   "body": "c5f5bdb4d24626b8272454e441f4da59",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id bigint, started_at timestamp with time zone, finished_at timestamp with time zone, dry_run boolean, started_by text, posts_deleted integer, files_deleted integer, bytes_freed bigint, failures jsonb, details jsonb)"
+  },
+  "age_on(p_birth date)": {
+   "body": "ac7d0e5a729f030277708adf4760e54a",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "integer"
+  },
+  "guard_profile_role()": {
+   "body": "fb95bc33a0e15f44bdec2c301d2db6c7",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "minors_signup_open()": {
+   "body": "dfba95417ac0b7992e9b7992cd78c896",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "my_upload_quota_ok()": {
+   "body": "62bb184cf0077ab96c17e8224793ac5d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "post_comment_check()": {
+   "body": "674f6dcb1c04a026df315ec955e2c00e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "admin_minors_signup()": {
+   "body": "3d2449ea1745cccf26773111e98a5c19",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "age_bucket(a integer)": {
+   "body": "675fabfcc7a67aff10a67bda0aec4a6c",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "text"
+  },
+  "archive_post_counts()": {
+   "body": "2979d4b00e65be3cc95d681df4b59925",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "catalog_limit_check()": {
+   "body": "d4f2e0c164128ad284069f54e12eaed3",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "check_scout_details()": {
+   "body": "93283f65d6982d67b9ddc12d196f68e3",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "deal_tokens_trigger()": {
+   "body": "78e10d5b451534922f667da8a3ece90b",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "guard_content_flags()": {
+   "body": "a1679fcea2e0f56fe49d30f6a40a7241",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "guard_talent_status()": {
+   "body": "0cb02c2c2e7e9708fdca7854991937d1",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "invite_expiry_guard()": {
+   "body": "60780c2918ba6b5ea6a4f0575da5bd50",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "is_minor(p_user uuid)": {
+   "body": "b25aa1bee5d7c7b435d9cf1bdddaa6f1",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "media_path_of(p text)": {
+   "body": "c5ec160b2a940bd5f14c493aa349e382",
+   "config": "",
+   "definer": false,
+   "returns": "text"
+  },
+  "offer_payment_guard()": {
+   "body": "265570d51cd2b41bf193fbefcf65e220",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "admin_actions_locked()": {
+   "body": "8bc4e2ccbedf136423f262e55864523a",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "trigger"
+  },
+  "admin_cleanup_status()": {
+   "body": "2eb1b65d897620d6efb776bc63385972",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "guard_admin_recovery()": {
+   "body": "ba660cf8660ef5880fc8364608ea03d1",
+   "config": "search_path=public, auth",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "guard_minor_approval()": {
+   "body": "27192e177f7d24a9b94420b2715cfae9",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "mark_paid(p_deal uuid)": {
+   "body": "b64e57bf7a52646ae2b483fa900d3942",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "mark_read(p_conv uuid)": {
+   "body": "095c8381224ad5e0899d2b034a6d0e17",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "parent_ok(p_user uuid)": {
+   "body": "65c1fb78e6bf1a4f64f69e82e442c1a9",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "pro_apply(p_user uuid)": {
+   "body": "220efd37117e1460b5335c999769ad38",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "talent_payment_guard()": {
+   "body": "333a49324849cfd2e63a8c21f7c9ca9f",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "talent_visible(t uuid)": {
+   "body": "f20c0c83b5d3dcadf799039ea773c5c6",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "guard_talent_declared()": {
+   "body": "2f8d9c6a8a0c5f914439291e5f738902",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "in_conversation(c uuid)": {
+   "body": "f1606500f5848aaa890186d99449cc60",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "post_due(m media_posts)": {
+   "body": "8683a0fc736e744be2a68bded7d18638",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "purge_parent_requests()": {
+   "body": "2d64a171fe86f5def73969429b8f8b68",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "review_tokens_trigger()": {
+   "body": "23db4e3e76f19528fc6e2d4525c27f2b",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "talent_location_guard()": {
+   "body": "d2471b9ee9446c493750f19419d983d4",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "cancel_deal(p_deal uuid)": {
+   "body": "b59273169d9c61d38e143c67333341e7",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "reset_hash(p_token text)": {
+   "body": "fe8ba1618bfce6b764d358ed441e406a",
+   "config": "search_path=public, extensions",
+   "definer": false,
+   "returns": "text"
+  },
+  "scout_card(p_scout uuid)": {
+   "body": "feef1d43ca7b7146fc93637cb1e0e3a5",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "switch_view(p_role text)": {
+   "body": "75027e389815843c381356a687292c4b",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "cancel_quote(p_deal uuid)": {
+   "body": "49b61440be90836e0f0bcff32be30540",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "check_birth(p_birth date)": {
+   "body": "3888b665ca38b88b3bfd80160efd11e2",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "integer"
+  },
+  "check_invite(p_code text)": {
+   "body": "35f63abfb83ba4c4abf4f5cdf5839759",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "close_offer(p_offer uuid)": {
+   "body": "ba973e64a7ff72cb9ae102a31a632afd",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "confirm_deal(p_deal uuid)": {
+   "body": "c98777d7264dafb0c6f62ce3ad9346c8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "deal_receipt(p_deal uuid)": {
+   "body": "4e3b573b5da28142a704b9e1f6acfade",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "pro_last_end(p_user uuid)": {
+   "body": "2696da4c7bad990b87f8d2a46eec8fcf",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "timestamp with time zone"
+  },
+  "accept_offer(p_offer uuid)": {
+   "body": "52d9262f462af6889088576cb6d0bac6",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "uuid"
+  },
+  "account_purge(p_user uuid)": {
+   "body": "c8f63dd094f803e5fdc510f70e5a0de7",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text[]"
+  },
+  "guard_admin_recovery_ott()": {
+   "body": "4b5a7078dc4ba1d826f4843230ac52b6",
+   "config": "search_path=public, auth",
+   "definer": true,
+   "returns": "trigger"
+  },
+  "minor_blocked(p_user uuid)": {
+   "body": "cca28e65ece0a43685ee06cb7a681885",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "pro_effective(p_user uuid)": {
+   "body": "852bc02b6a115f90db0dc833185d7e0f",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "scout_badges(p_ids uuid[])": {
+   "body": "fbce3ae3e768095fd1ff2bdb4c41157e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(scout_id uuid, level text)"
+  },
+  "token_balance(p_user uuid)": {
+   "body": "9fe99661a61694f541147c2a04805b8d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "integer"
+  },
+  "admin_people(p_access text)": {
+   "body": "8849a5c508d56870334b9cce3bfdb8af",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id uuid, display_name text, avatar_url text, settlement text, role text, access text, age_range text, interests text[], created_at timestamp with time zone, access_at timestamp with time zone, minor boolean, age_known boolean, parent_ok boolean, parent jsonb)"
+  },
+  "chat_folder_ok(p_name text)": {
+   "body": "dc3c34e683885c40740e5c11110ef634",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "deletion_block(p_user uuid)": {
+   "body": "3db992673acde3d2e6a83db435ff4a7b",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "cleanup_key_ok(p_token text)": {
+   "body": "e889dc4e8c6241befdd263e4ebf54e3e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "talent_listed(p_talent uuid)": {
+   "body": "d7debd3fc8c5dfaf14cda9b41f3bdc88",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "upload_quota_ok(p_user uuid)": {
+   "body": "851c7872f0eca2c4ea7d902d9c773e33",
+   "config": "search_path=public, storage",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "public_age_range(p_user uuid)": {
+   "body": "0624543e8e405f92660078547084b4d8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "admin_parent_info(p_user uuid)": {
+   "body": "af3bf93724498a51c0f96f75a01774d4",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "award_deal_tokens(p_deal uuid)": {
+   "body": "7cf62929f2349e1faa2dcf7e397eda08",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "check_invite_code(p_code text)": {
+   "body": "8f76a521ecb3b8801fc6da8a0b5ffc06",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "age_range(p_birth_year integer)": {
+   "body": "fa3d911a0fd3414df0e5de133cdc2c82",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "text"
+  },
+  "set_my_birth_date(p_birth date)": {
+   "body": "442565e7f16cbd2abd30a1616a6a4b73",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "scout_level_of(p_tokens integer)": {
+   "body": "f698001c6a893c13859b16a4d8e1be18",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "text"
+  },
+  "parent_consent_info(p_token text)": {
+   "body": "5170af89b1f1d434759bb73b8b982ca2",
+   "config": "search_path=public, extensions",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "revoke_user_sessions(p_user uuid)": {
+   "body": "b45f09dce928475b81f4ba846905e1a0",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "choose_catalog_items(p_keep uuid[])": {
+   "body": "7354258475a0c8b3901f28679e9f09c5",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "incoming_abandoned(p_limit integer)": {
+   "body": "0f6f100de76788e7e33dffdc78ed8ee7",
+   "config": "search_path=public, storage",
+   "definer": true,
+   "returns": "TABLE(name text)"
+  },
+  "cleanup_queue_orphans(p_paths jsonb)": {
+   "body": "f95d531168081ef287c1b13abedbe8da",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "integer"
+  },
+  "log_view(p_talent uuid, p_post uuid)": {
+   "body": "1f04cb3dab175acfb4c130267e2c3bbe",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "reset_claim(p_id uuid, p_token text)": {
+   "body": "2c58b3919091a00a0cdb87631d0b558e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(user_id uuid, phone text)"
+  },
+  "buy_feature(p_kind text, p_post uuid)": {
+   "body": "d8ddb21d09e5d565c957270c91373b6e",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "uuid"
+  },
+  "reset_status(p_id uuid, p_token text)": {
+   "body": "22624e0a77c4f2a91ec3360010d6be70",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "keep_reel(p_post uuid, p_keep boolean)": {
+   "body": "36a67c57abfb4d2c184d127794ea8421",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "save_scout_details(p_interests text[])": {
+   "body": "5a3a8b7e87a5025b8cbce5fa04bc45ca",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "cleanup_begin(p_dry boolean, p_by text)": {
+   "body": "e0d87b78272ce0172304db4405f10f2a",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "bigint"
+  },
+  "file_in_use(p_bucket text, p_path text)": {
+   "body": "815a73067e086935ba1b9cfd3d7b189a",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "admin_parent_ok(p_user uuid, p_note text)": {
+   "body": "e88057a0e92cf60b693540e6490c3662",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_pro_end(p_talent uuid, p_note text)": {
+   "body": "4cb9129248875513b03e30cb4067c0f7",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "cleanup_end(p_run bigint, p_details jsonb)": {
+   "body": "90f541a60033661cedda2f03c87d2eec",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "refund_pct(p_policy text, p_hours numeric)": {
+   "body": "702742415cb1d118820b3828aa4f634d",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "integer"
+  },
+  "admin_cancel_invite(p_id uuid, p_note text)": {
+   "body": "f566a72339a633cad69a70da4702427c",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_remove_post(p_post uuid, p_note text)": {
+   "body": "0ec98073b02b025824e71870b13478c2",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "cleanup_claim(p_run bigint, p_limit integer)": {
+   "body": "e273f96403ff1acbc31534a2c12c04dc",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(post_id uuid, talent_id uuid, kind text, paths text[], size_bytes bigint, expires_at timestamp with time zone)"
+  },
+  "rate_hit(p_kind text, p_key text, p_user uuid)": {
+   "body": "62b486fb5c9fc458bd936b0ad4171f29",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_parent_revoke(p_user uuid, p_reason text)": {
+   "body": "ef4cb61dfec3f5f6aa9dd4228c9c945d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_remove_review(p_review uuid, p_note text)": {
+   "body": "c0c9ea6c72dcc134dc3e079825ebd8d9",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "parent_consent_create(p_user uuid, p_email text)": {
+   "body": "c25efd3ee14d8fe8c9dc3f6974c260a6",
+   "config": "search_path=public, extensions",
+   "definer": true,
+   "returns": "jsonb"
+  },
+  "parent_revoke_effects(p_user uuid, p_reason text)": {
+   "body": "0ca556418799bd912e688b39061b7702",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "cleanup_trash_claim(p_run bigint, p_limit integer)": {
+   "body": "d5d658b408eeb6d57e8205dcd7f9a306",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(id bigint, bucket text, path text, reason text)"
+  },
+  "parent_consent_revoke(p_token text, p_reason text)": {
+   "body": "936efe6cb93365a05bd2df257a116eac",
+   "config": "search_path=public, extensions",
+   "definer": true,
+   "returns": "void"
+  },
+  "request_password_reset(p_phone text, p_token text)": {
+   "body": "c8877bfc2e1a1854bc37f160fb9ee16f",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "uuid"
+  },
+  "admin_set_minors_signup(p_open boolean, p_note text)": {
+   "body": "045c63785dd1b9297ddb02a77c48a4aa",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "trash_file(p_bucket text, p_path text, p_reason text)": {
+   "body": "daa1e7ed3429d1c180e8e8d850b3a0e0",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_rate_release(p_kind text, p_key text, p_note text)": {
+   "body": "51ca29e23056945d321e198d427fc4d7",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_pro_grant(p_talent uuid, p_until date, p_note text)": {
+   "body": "33213f43efff2dd8de3ca952eb5ecb4d",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "uuid"
+  },
+  "admin_set_access(p_user uuid, p_access text, p_note text)": {
+   "body": "41cc63d103a096fc30d91c1646e7d2fc",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_close_report(p_report uuid, p_status text, p_note text)": {
+   "body": "416c6db3d7d044a7499895d22d52d861",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_decide_reset(p_id uuid, p_approve boolean, p_note text)": {
+   "body": "1dd23112fdf926e8ce03aa38cfad238c",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_log(p_action text, p_type text, p_id uuid, p_note text)": {
+   "body": "dbfa1b667d8decc9411cf0cfad9ae9f3",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "report_has_minor(p_type text, p_target uuid, p_reporter uuid)": {
+   "body": "7d40f953604309988193f500cb6c54ab",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "complete_password_reset(p_id uuid, p_token text, p_password text)": {
+   "body": "2b04a0277b2c23dcc6cdc35a05923fb8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "boolean"
+  },
+  "admin_set_talent_status(p_talent uuid, p_status text, p_note text)": {
+   "body": "af357a4c0dc254047ecd9be87dab0d68",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "rate_wait(p_kind text, p_key text, p_max integer, p_window interval)": {
+   "body": "9400c73ced4c194588b279bfd0828bf6",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "integer"
+  },
+  "my_calendar(p_from timestamp with time zone, p_to timestamp with time zone)": {
+   "body": "3d8d76065aaf881cb904c65a3ba3cd9f",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "TABLE(offer_id uuid, conversation_id uuid, title text, price_nis integer, scheduled_for timestamp with time zone, status text, i_am text, other_name text)"
+  },
+  "admin_log_as(p_admin uuid, p_action text, p_type text, p_id uuid, p_note text)": {
+   "body": "6d8aa54dfc358aeceaf2f02a671b3d15",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "redeem_invite(p_code text, p_name text, p_settlement text, p_marketing boolean)": {
+   "body": "ecbbe76a2a1e2424fc38ac0e70a70f46",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "parent_consent_confirm(p_token text, p_name text, p_agree boolean, p_version text)": {
+   "body": "a6e270d63f7650735c3e7a5cebceeb25",
+   "config": "search_path=public, extensions",
+   "definer": true,
+   "returns": "void"
+  },
+  "cleanup_trash_done(p_run bigint, p_id bigint, p_ok boolean, p_bytes bigint, p_error text)": {
+   "body": "3b8ee78fb307cec6e2c19b70917b7c20",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "admin_pro_payment(p_talent uuid, p_amount numeric, p_month date, p_method text, p_note text)": {
+   "body": "9240d6a3721d7be570f2811f07bfcdc0",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "uuid"
+  },
+  "cleanup_post_done(p_run bigint, p_post uuid, p_ok boolean, p_files integer, p_bytes bigint, p_error text)": {
+   "body": "b0c499494a36441ec5e3febc542749c8",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "void"
+  },
+  "register_scout(p_name text, p_settlement text, p_birth_date date, p_interests text[], p_marketing boolean)": {
+   "body": "54bcb5a98bb74ba19c5aa3c9d8be4397",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  },
+  "register_talent(p_code text, p_name text, p_settlement text, p_marketing boolean, p_employees integer, p_declared boolean, p_birth_date date)": {
+   "body": "1b7343d4c3cecd8093d25a57bb9ec455",
+   "config": "search_path=public",
+   "definer": true,
+   "returns": "text"
+  }
+ },
+ "extensions": [
+  "pg_cron",
+  "pg_net",
+  "pg_stat_statements",
+  "pgcrypto",
+  "plpgsql",
+  "supabase_vault",
+  "uuid-ossp"
+ ],
+ "constraints": {
+  "deals.deals_pkey": "PRIMARY KEY (id)",
+  "likes.likes_pkey": "PRIMARY KEY (scout_id, talent_id)",
+  "saves.saves_pkey": "PRIMARY KEY (scout_id, talent_id)",
+  "offers.offers_pkey": "PRIMARY KEY (id)",
+  "invites.invites_pkey": "PRIMARY KEY (code)",
+  "reports.reports_pkey": "PRIMARY KEY (id)",
+  "reviews.reviews_pkey": "PRIMARY KEY (id)",
+  "talents.talents_pkey": "PRIMARY KEY (id)",
+  "messages.messages_pkey": "PRIMARY KEY (id)",
+  "profiles.profiles_pkey": "PRIMARY KEY (id)",
+  "offers.offers_price_min": "CHECK ((price_nis >= 50))",
+  "talents.talents_id_fkey": "FOREIGN KEY (id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "deals.deals_offer_id_key": "UNIQUE (offer_id)",
+  "rate_hits.rate_hits_pkey": "PRIMARY KEY (id)",
+  "deals.deals_offer_id_fkey": "FOREIGN KEY (offer_id) REFERENCES offers(id)",
+  "deals.deals_scout_id_fkey": "FOREIGN KEY (scout_id) REFERENCES profiles(id)",
+  "likes.likes_scout_id_fkey": "FOREIGN KEY (scout_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "profiles.profiles_id_fkey": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "saves.saves_scout_id_fkey": "FOREIGN KEY (scout_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "categories.categories_pkey": "PRIMARY KEY (id)",
+  "deals.deals_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id)",
+  "invites.invites_role_check": "CHECK ((role = ANY (ARRAY['talent'::text, 'scout'::text])))",
+  "likes.likes_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "offers.offers_item_id_fkey": "FOREIGN KEY (item_id) REFERENCES catalog_items(id)",
+  "offers.offers_status_check": "CHECK ((status = ANY (ARRAY['sent'::text, 'accepted'::text, 'declined'::text, 'cancelled'::text])))",
+  "post_likes.post_likes_pkey": "PRIMARY KEY (post_id, user_id)",
+  "saves.saves_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "talents.talents_media_max5": "CHECK (((jsonb_typeof(media) = 'array'::text) AND (jsonb_array_length(media) <= 5)))",
+  "reviews.reviews_deal_id_key": "UNIQUE (deal_id)",
+  "cleanup_key.cleanup_key_pkey": "PRIMARY KEY (id)",
+  "media_posts.media_posts_pkey": "PRIMARY KEY (id)",
+  "messages.messages_kind_check": "CHECK ((kind = ANY (ARRAY['text'::text, 'offer'::text, 'system'::text, 'item'::text, 'image'::text])))",
+  "offers.offers_pay_link_check": "CHECK (((pay_link IS NULL) OR (pay_link ~* '^https://'::text)))",
+  "profiles.profiles_role_check": "CHECK ((role = ANY (ARRAY['talent'::text, 'scout'::text])))",
+  "reports.reports_status_check": "CHECK ((status = ANY (ARRAY['open'::text, 'handled'::text, 'dismissed'::text])))",
+  "reviews.reviews_deal_id_fkey": "FOREIGN KEY (deal_id) REFERENCES deals(id) ON DELETE CASCADE",
+  "reviews.reviews_rating_check": "CHECK (((rating >= 1) AND (rating <= 5)))",
+  "talents.talents_status_check": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'suspended'::text])))",
+  "offers.offers_price_nis_check": "CHECK ((price_nis >= 0))",
+  "reviews.reviews_scout_id_fkey": "FOREIGN KEY (scout_id) REFERENCES profiles(id)",
+  "app_settings.app_settings_pkey": "PRIMARY KEY (key)",
+  "cleanup_runs.cleanup_runs_pkey": "PRIMARY KEY (id)",
+  "deals.deals_cancelled_by_check": "CHECK (((cancelled_by IS NULL) OR (cancelled_by = ANY (ARRAY['talent'::text, 'scout'::text, 'system'::text]))))",
+  "messages.messages_item_id_fkey": "FOREIGN KEY (item_id) REFERENCES catalog_items(id) ON DELETE SET NULL",
+  "post_archive.post_archive_pkey": "PRIMARY KEY (post_id)",
+  "profiles.profiles_access_check": "CHECK ((access = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))",
+  "reviews.reviews_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id)",
+  "token_ledger.token_ledger_pkey": "PRIMARY KEY (id)",
+  "messages.messages_offer_id_fkey": "FOREIGN KEY (offer_id) REFERENCES offers(id)",
+  "talents.talents_employees_check": "CHECK (((employees IS NULL) OR ((employees >= 0) AND (employees <= 2))))",
+  "talents.talents_frequency_check": "CHECK (((frequency IS NULL) OR (frequency = ANY (ARRAY['once'::text, 'weekly'::text, 'monthly'::text, 'flexible'::text]))))",
+  "talents.talents_work_mode_check": "CHECK ((work_mode = ANY (ARRAY['home'::text, 'travel'::text, 'both'::text])))",
+  "admin_actions.admin_actions_pkey": "PRIMARY KEY (id)",
+  "catalog_items.catalog_items_pkey": "PRIMARY KEY (id)",
+  "cleanup_key.cleanup_key_id_check": "CHECK ((id = 1))",
+  "comment_likes.comment_likes_pkey": "PRIMARY KEY (comment_id, user_id)",
+  "content_rules.content_rules_pkey": "PRIMARY KEY (key)",
+  "conversations.conversations_pkey": "PRIMARY KEY (id)",
+  "media_uploads.media_uploads_pkey": "PRIMARY KEY (id)",
+  "messages.messages_sender_id_fkey": "FOREIGN KEY (sender_id) REFERENCES profiles(id)",
+  "offer_payment.offer_payment_pkey": "PRIMARY KEY (offer_id)",
+  "post_comments.post_comments_pkey": "PRIMARY KEY (id)",
+  "reports.reports_reporter_id_fkey": "FOREIGN KEY (reporter_id) REFERENCES profiles(id)",
+  "scout_details.scout_details_pkey": "PRIMARY KEY (id)",
+  "storage_trash.storage_trash_pkey": "PRIMARY KEY (id)",
+  "subscriptions.subscriptions_pkey": "PRIMARY KEY (id)",
+  "talents.talents_approved_by_fkey": "FOREIGN KEY (approved_by) REFERENCES profiles(id)",
+  "talents.talents_category_id_fkey": "FOREIGN KEY (category_id) REFERENCES categories(id)",
+  "talents.talents_price_note_check": "CHECK (((price_note IS NULL) OR (length(price_note) <= 120)))",
+  "reports.reports_target_type_check": "CHECK ((target_type = ANY (ARRAY['profile'::text, 'message'::text, 'media'::text, 'review'::text, 'conversation'::text])))",
+  "subscriptions.subscriptions_check": "CHECK ((ends_at > starts_at))",
+  "talents.talents_start_price_check": "CHECK (((start_price_nis IS NULL) OR (start_price_nis >= 50)))",
+  "media_posts.media_posts_kind_check": "CHECK ((kind = ANY (ARRAY['reel'::text, 'story'::text])))",
+  "offers.offers_conversation_id_fkey": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE",
+  "post_likes.post_likes_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES media_posts(id) ON DELETE CASCADE",
+  "post_likes.post_likes_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "talent_payment.talent_payment_pkey": "PRIMARY KEY (talent_id)",
+  "token_features.token_features_pkey": "PRIMARY KEY (kind)",
+  "scout_details.scout_details_id_fkey": "FOREIGN KEY (id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "talents.talents_cancel_policy_check": "CHECK (((cancel_policy IS NULL) OR (cancel_policy = ANY (ARRAY['flexible'::text, 'moderate'::text, 'strict'::text]))))",
+  "password_resets.password_resets_pkey": "PRIMARY KEY (id)",
+  "talent_features.talent_features_pkey": "PRIMARY KEY (id)",
+  "token_ledger.token_ledger_kind_check": "CHECK ((kind = ANY (ARRAY['talent_deal'::text, 'scout_deal'::text, 'scout_review'::text, 'spend'::text, 'admin'::text])))",
+  "user_birthdates.user_birthdates_pkey": "PRIMARY KEY (user_id)",
+  "catalog_items.catalog_items_price_min": "CHECK (((price_nis IS NULL) OR (price_nis >= 50)))",
+  "media_posts.media_posts_upload_id_key": "UNIQUE (upload_id)",
+  "catalog_items.catalog_items_kind_check": "CHECK ((kind = ANY (ARRAY['service'::text, 'product'::text])))",
+  "media_posts.media_posts_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "messages.messages_conversation_id_fkey": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE",
+  "parent_approvals.parent_approvals_pkey": "PRIMARY KEY (user_id)",
+  "post_comments.post_comments_body_check": "CHECK (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 500)))",
+  "subscriptions.subscriptions_plan_check": "CHECK ((plan = 'talent_pro'::text))",
+  "talent_views.talent_views_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES media_posts(id) ON DELETE CASCADE",
+  "token_ledger.token_ledger_deal_id_fkey": "FOREIGN KEY (deal_id) REFERENCES deals(id) ON DELETE SET NULL",
+  "token_ledger.token_ledger_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "comment_likes.comment_likes_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "deletion_requests.deletion_requests_pkey": "PRIMARY KEY (id)",
+  "media_posts.media_posts_media_type_check": "CHECK ((media_type = ANY (ARRAY['image'::text, 'video'::text])))",
+  "media_uploads.media_uploads_status_check": "CHECK ((status = ANY (ARRAY['checking'::text, 'done'::text, 'rejected'::text])))",
+  "media_uploads.media_uploads_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "post_archive.post_archive_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "post_archive_days.post_archive_days_pkey": "PRIMARY KEY (talent_id, day)",
+  "post_comments.post_comments_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES media_posts(id) ON DELETE CASCADE",
+  "post_comments.post_comments_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "subscriptions.subscriptions_source_check": "CHECK ((source = ANY (ARRAY['manual'::text, 'provider'::text])))",
+  "talent_views.talent_views_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "talent_views.talent_views_viewer_id_fkey": "FOREIGN KEY (viewer_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "token_features.token_features_cost_check": "CHECK ((cost > 0))",
+  "admin_actions.admin_actions_admin_id_fkey": "FOREIGN KEY (admin_id) REFERENCES profiles(id)",
+  "conversations.conversations_scout_id_fkey": "FOREIGN KEY (scout_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "media_uploads.media_uploads_purpose_check": "CHECK ((purpose = ANY (ARRAY['post'::text, 'talent'::text, 'avatar'::text, 'catalog'::text, 'chat'::text])))",
+  "offer_payment.offer_payment_offer_id_fkey": "FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED",
+  "talent_features.talent_features_kind_fkey": "FOREIGN KEY (kind) REFERENCES token_features(kind)",
+  "catalog_items.catalog_items_photo_required": "CHECK (((cardinality(photos) >= 1) AND (cardinality(photos) <= 5))) NOT VALID",
+  "catalog_items.catalog_items_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "conversations.conversations_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "invite_redemptions.invite_redemptions_pkey": "PRIMARY KEY (code, user_id)",
+  "offer_payment.offer_payment_pay_link_check": "CHECK (((pay_link IS NULL) OR (pay_link ~* '^https://'::text)))",
+  "post_comments.post_comments_parent_id_fkey": "FOREIGN KEY (parent_id) REFERENCES post_comments(id) ON DELETE CASCADE",
+  "push_subscriptions.push_subscriptions_pkey": "PRIMARY KEY (endpoint)",
+  "subscriptions.subscriptions_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "token_ledger.token_ledger_counterpart_fkey": "FOREIGN KEY (counterpart) REFERENCES profiles(id) ON DELETE SET NULL",
+  "catalog_items.catalog_items_price_nis_check": "CHECK ((price_nis >= 0))",
+  "comment_likes.comment_likes_comment_id_fkey": "FOREIGN KEY (comment_id) REFERENCES post_comments(id) ON DELETE CASCADE",
+  "media_posts.media_posts_hidden_reason_check": "CHECK (((hidden_reason IS NULL) OR (hidden_reason = 'pro_ended'::text)))",
+  "storage_trash.storage_trash_bucket_path_key": "UNIQUE (bucket, path)",
+  "subscriptions.subscriptions_created_by_fkey": "FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL",
+  "password_resets.password_resets_status_check": "CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'used'::text])))",
+  "password_resets.password_resets_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "scout_details.scout_details_birth_year_check": "CHECK (((birth_year >= 1900) AND (birth_year <= 2100)))",
+  "talent_features.talent_features_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES media_posts(id) ON DELETE SET NULL",
+  "talent_payment.talent_payment_pay_link_check": "CHECK (((pay_link IS NULL) OR (pay_link ~* '^https://'::text)))",
+  "talent_payment.talent_payment_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "user_birthdates.user_birthdates_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "parent_approvals.parent_approvals_method_check": "CHECK ((method = ANY (ARRAY['admin'::text, 'email'::text])))",
+  "parent_approvals.parent_approvals_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "talent_features.talent_features_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES talents(id) ON DELETE CASCADE",
+  "catalog_items.catalog_items_hidden_reason_check": "CHECK (((hidden_reason IS NULL) OR (hidden_reason = 'pro_ended'::text)))",
+  "invite_redemptions.invite_redemptions_code_fkey": "FOREIGN KEY (code) REFERENCES invites(code)",
+  "deletion_requests.deletion_requests_source_check": "CHECK ((source = ANY (ARRAY['app'::text, 'support'::text])))",
+  "deletion_requests.deletion_requests_status_check": "CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'failed'::text, 'blocked'::text])))",
+  "subscription_payments.subscription_payments_pkey": "PRIMARY KEY (id)",
+  "conversations.conversations_talent_id_scout_id_key": "UNIQUE (talent_id, scout_id)",
+  "invite_redemptions.invite_redemptions_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "parent_approvals.parent_approvals_approved_by_fkey": "FOREIGN KEY (approved_by) REFERENCES profiles(id)",
+  "parent_approvals.parent_approvals_revoked_by_check": "CHECK (((revoked_by IS NULL) OR (revoked_by = ANY (ARRAY['parent'::text, 'admin'::text]))))",
+  "post_archive_days.post_archive_days_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "push_subscriptions.push_subscriptions_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "parent_consent_requests.parent_consent_requests_pkey": "PRIMARY KEY (id)",
+  "subscription_payments.subscription_payments_method_check": "CHECK ((method = ANY (ARRAY['bit'::text, 'paybox'::text, 'cash'::text, 'transfer'::text, 'provider'::text, 'other'::text])))",
+  "subscription_payments.subscription_payments_talent_id_fkey": "FOREIGN KEY (talent_id) REFERENCES profiles(id) ON DELETE CASCADE",
+  "subscription_payments.subscription_payments_for_month_check": "CHECK ((for_month = (date_trunc('month'::text, (for_month)::timestamp with time zone))::date))",
+  "parent_consent_requests.parent_consent_requests_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+  "subscription_payments.subscription_payments_amount_nis_check": "CHECK (((amount_nis > (0)::numeric) AND (amount_nis < (100000)::numeric)))",
+  "subscription_payments.subscription_payments_recorded_by_fkey": "FOREIGN KEY (recorded_by) REFERENCES profiles(id) ON DELETE SET NULL",
+  "parent_consent_requests.parent_consent_requests_token_hash_key": "UNIQUE (token_hash)",
+  "subscription_payments.subscription_payments_subscription_id_fkey": "FOREIGN KEY (subscription_id) REFERENCES subscriptions(id) ON DELETE SET NULL"
+ },
+ "table_grants": {
+  "deals:anon": "SELECT",
+  "likes:anon": "SELECT",
+  "saves:anon": "SELECT",
+  "offers:anon": "SELECT",
+  "invites:anon": "SELECT",
+  "reports:anon": "SELECT",
+  "reviews:anon": "SELECT",
+  "talents:anon": "SELECT",
+  "messages:anon": "SELECT",
+  "categories:anon": "SELECT",
+  "post_cards:anon": "SELECT",
+  "post_likes:anon": "SELECT",
+  "media_posts:anon": "SELECT",
+  "talent_cards:anon": "SELECT",
+  "token_ledger:anon": "SELECT",
+  "admin_actions:anon": "SELECT",
+  "catalog_items:anon": "SELECT",
+  "comment_cards:anon": "SELECT",
+  "comment_likes:anon": "SELECT",
+  "content_rules:anon": "SELECT",
+  "conversations:anon": "SELECT",
+  "post_comments:anon": "SELECT",
+  "deals:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "likes:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "saves:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "talent_payment:anon": "SELECT",
+  "token_features:anon": "SELECT",
+  "offers:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "talent_features:anon": "SELECT",
+  "invites:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "my_conversations:anon": "SELECT",
+  "promoted_talents:anon": "SELECT",
+  "reports:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "reviews:authenticated": "INSERT,SELECT",
+  "talents:authenticated": "DELETE,SELECT",
+  "messages:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "profiles:authenticated": "DELETE",
+  "invite_redemptions:anon": "SELECT",
+  "push_subscriptions:anon": "SELECT",
+  "categories:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "post_cards:authenticated": "SELECT",
+  "post_likes:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "media_posts:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "talent_cards:authenticated": "SELECT",
+  "token_ledger:authenticated": "SELECT",
+  "admin_actions:authenticated": "SELECT",
+  "catalog_items:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "comment_cards:authenticated": "SELECT",
+  "comment_likes:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "content_rules:authenticated": "SELECT",
+  "conversations:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "offer_payment:authenticated": "SELECT",
+  "post_comments:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "scout_details:authenticated": "SELECT,UPDATE",
+  "talent_payment:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "token_features:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "talent_features:authenticated": "SELECT",
+  "user_birthdates:authenticated": "SELECT",
+  "my_conversations:authenticated": "SELECT",
+  "parent_approvals:authenticated": "SELECT",
+  "promoted_talents:authenticated": "SELECT",
+  "invite_redemptions:authenticated": "DELETE,INSERT,SELECT,UPDATE",
+  "push_subscriptions:authenticated": "DELETE,INSERT,SELECT,UPDATE"
+ },
+ "column_grants": {
+  "profiles.id:anon": "SELECT",
+  "profiles.bio:anon": "SELECT",
+  "profiles.role:anon": "SELECT",
+  "profiles.is_demo:anon": "SELECT",
+  "profiles.avatar_url:anon": "SELECT",
+  "profiles.created_at:anon": "SELECT",
+  "profiles.deleted_at:anon": "SELECT",
+  "profiles.settlement:anon": "SELECT",
+  "profiles.id:authenticated": "SELECT",
+  "profiles.bio:authenticated": "SELECT,UPDATE",
+  "profiles.display_name:anon": "SELECT",
+  "profiles.role:authenticated": "SELECT",
+  "profiles.shabbat_keeper:anon": "SELECT",
+  "profiles.is_demo:authenticated": "SELECT",
+  "profiles.avatar_url:authenticated": "SELECT,UPDATE",
+  "profiles.created_at:authenticated": "SELECT",
+  "profiles.deleted_at:authenticated": "SELECT",
+  "profiles.settlement:authenticated": "SELECT,UPDATE",
+  "profiles.display_name:authenticated": "SELECT,UPDATE",
+  "profiles.shabbat_keeper:authenticated": "SELECT,UPDATE",
+  "profiles.marketing_consent:authenticated": "UPDATE"
+ },
+ "function_grants": {
+  "my_pro()": "authenticated",
+  "can_act()": "authenticated",
+  "min_age()": "anon,authenticated,public",
+  "il_today()": "anon,authenticated,public",
+  "is_admin()": "anon,authenticated,public",
+  "my_deals()": "authenticated",
+  "my_tokens()": "authenticated",
+  "my_profile()": "authenticated",
+  "admin_costs()": "authenticated",
+  "admin_stats()": "authenticated",
+  "admin_resets()": "authenticated",
+  "admin_invites()": "authenticated",
+  "admin_reports()": "authenticated",
+  "admin_talents()": "authenticated",
+  "can_edit_self()": "authenticated",
+  "is_admin_flag()": "authenticated",
+  "promoted_list()": "anon,authenticated",
+  "admin_pro_list()": "authenticated",
+  "admin_deletions()": "authenticated",
+  "admin_signed_in()": "authenticated",
+  "my_talent_stats()": "authenticated",
+  "me_minor_blocked()": "authenticated",
+  "my_parent_status()": "authenticated",
+  "admin_rate_limits()": "authenticated",
+  "my_deletion_block()": "authenticated",
+  "admin_cleanup_runs()": "authenticated",
+  "age_on(p_birth date)": "anon,authenticated,public",
+  "my_upload_quota_ok()": "authenticated",
+  "admin_minors_signup()": "authenticated",
+  "age_bucket(a integer)": "anon,authenticated,public",
+  "media_path_of(p text)": "anon,authenticated,public",
+  "admin_cleanup_status()": "authenticated",
+  "mark_paid(p_deal uuid)": "authenticated",
+  "mark_read(p_conv uuid)": "authenticated",
+  "talent_visible(t uuid)": "anon,authenticated,public",
+  "in_conversation(c uuid)": "anon,authenticated,public",
+  "cancel_deal(p_deal uuid)": "authenticated",
+  "scout_card(p_scout uuid)": "authenticated",
+  "switch_view(p_role text)": "authenticated",
+  "cancel_quote(p_deal uuid)": "authenticated",
+  "close_offer(p_offer uuid)": "authenticated",
+  "confirm_deal(p_deal uuid)": "authenticated",
+  "deal_receipt(p_deal uuid)": "authenticated",
+  "accept_offer(p_offer uuid)": "authenticated",
+  "pro_effective(p_user uuid)": "anon,authenticated",
+  "scout_badges(p_ids uuid[])": "anon,authenticated",
+  "admin_people(p_access text)": "authenticated",
+  "chat_folder_ok(p_name text)": "authenticated",
+  "talent_listed(p_talent uuid)": "anon,authenticated",
+  "check_invite_code(p_code text)": "authenticated",
+  "age_range(p_birth_year integer)": "anon,authenticated,public",
+  "set_my_birth_date(p_birth date)": "authenticated",
+  "scout_level_of(p_tokens integer)": "anon,authenticated,public",
+  "parent_consent_info(p_token text)": "anon,authenticated",
+  "choose_catalog_items(p_keep uuid[])": "authenticated",
+  "log_view(p_talent uuid, p_post uuid)": "authenticated",
+  "buy_feature(p_kind text, p_post uuid)": "authenticated",
+  "reset_status(p_id uuid, p_token text)": "anon,authenticated",
+  "keep_reel(p_post uuid, p_keep boolean)": "authenticated",
+  "save_scout_details(p_interests text[])": "authenticated",
+  "admin_pro_end(p_talent uuid, p_note text)": "authenticated",
+  "refund_pct(p_policy text, p_hours numeric)": "anon,authenticated,public",
+  "admin_cancel_invite(p_id uuid, p_note text)": "authenticated",
+  "admin_remove_post(p_post uuid, p_note text)": "authenticated",
+  "admin_parent_revoke(p_user uuid, p_reason text)": "authenticated",
+  "admin_remove_review(p_review uuid, p_note text)": "authenticated",
+  "parent_consent_revoke(p_token text, p_reason text)": "anon,authenticated",
+  "request_password_reset(p_phone text, p_token text)": "anon,authenticated",
+  "admin_set_minors_signup(p_open boolean, p_note text)": "authenticated",
+  "admin_rate_release(p_kind text, p_key text, p_note text)": "authenticated",
+  "admin_pro_grant(p_talent uuid, p_until date, p_note text)": "authenticated",
+  "admin_set_access(p_user uuid, p_access text, p_note text)": "authenticated",
+  "admin_close_report(p_report uuid, p_status text, p_note text)": "authenticated",
+  "admin_decide_reset(p_id uuid, p_approve boolean, p_note text)": "authenticated",
+  "admin_set_talent_status(p_talent uuid, p_status text, p_note text)": "authenticated",
+  "my_calendar(p_from timestamp with time zone, p_to timestamp with time zone)": "authenticated",
+  "parent_consent_confirm(p_token text, p_name text, p_agree boolean, p_version text)": "anon,authenticated",
+  "admin_pro_payment(p_talent uuid, p_amount numeric, p_month date, p_method text, p_note text)": "authenticated",
+  "register_scout(p_name text, p_settlement text, p_birth_date date, p_interests text[], p_marketing boolean)": "authenticated",
+  "register_talent(p_code text, p_name text, p_settlement text, p_marketing boolean, p_employees integer, p_declared boolean, p_birth_date date)": "authenticated"
+ }
+}

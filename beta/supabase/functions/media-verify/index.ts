@@ -7,6 +7,7 @@
 import { Input, BufferSource, MP4 } from 'npm:mediabunny@1.66.8'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { asCaller, bearer, cors, reply, service } from '../_shared/common.ts'
+import { files } from '../_shared/files.ts'
 
 // the limits (one place on the server; the app has the same numbers in src/lib/media.js)
 const VIDEO_MAX = 25 * 1024 * 1024, IMAGE_MAX = 2 * 1024 * 1024
@@ -58,20 +59,15 @@ async function mp4(b: Uint8Array) {
   } catch (x) { if (x instanceof Bad) throw x; throw new Bad('broken video') }
 }
 
-async function get(db: SupabaseClient, path: string): Promise<Uint8Array | null> {
-  const r = await db.storage.from('incoming').download(path)
-  return r.error || !r.data ? null : new Uint8Array(await r.data.arrayBuffer())
-}
-async function put(db: SupabaseClient, bucket: string, path: string, body: Uint8Array, type: string) {
-  const r = await db.storage.from(bucket).upload(path, body, { contentType: type, upsert: true, cacheControl: '31536000' })
-  if (r.error) throw new Error('storage')
-}
+// files only through the file layer (_shared/files.ts)
+const get = (db: SupabaseClient, path: string) => files(db).get('incoming', path).catch(() => null)
+const put = (db: SupabaseClient, bucket: string, path: string, body: Uint8Array, type: string) => files(db).put(bucket, path, body, type)
 
 // leftovers: this upload's folder now, and files anyone left for more than a day
 async function tidy(db: SupabaseClient, folder: string | null) {
-  if (folder) await db.storage.from('incoming').remove(['main.mp4', 'main.jpg', 'cover.jpg'].map(f => `${folder}/${f}`))
+  if (folder) await files(db).remove('incoming', ['main.mp4', 'main.jpg', 'cover.jpg'].map(f => `${folder}/${f}`))
   const old = await db.rpc('incoming_abandoned', { p_limit: 50 })
-  if (!old.error && old.data?.length) await db.storage.from('incoming').remove(old.data.map((r: { name: string }) => r.name))
+  if (!old.error && old.data?.length) await files(db).remove('incoming', old.data.map((r: { name: string }) => r.name))
 }
 
 Deno.serve(async (req) => {
@@ -127,7 +123,7 @@ Deno.serve(async (req) => {
       const path = `${body.conv}/${id}.jpg`
       await put(db, 'chat', path, main, 'image/jpeg')
       const m = await caller.from('messages').insert({ conversation_id: body.conv, sender_id: uid, kind: 'image', media_path: path })
-      if (m.error) { await db.storage.from('chat').remove([path]); throw new Bad('not allowed') }
+      if (m.error) { await files(db).remove('chat', [path]); throw new Bad('not allowed') }
       result = { path }
     } else {
       const path = `${uid}/${id}.${type === 'video' ? 'mp4' : 'jpg'}`, cpath = cover ? `${uid}/${id}-c.jpg` : null
@@ -139,7 +135,7 @@ Deno.serve(async (req) => {
           caption: String(body.caption || '').trim().slice(0, 300) || null, cover_path: cpath, duration_ms: info.dur_ms,
           width: info.w, height: info.h, size_bytes: size, upload_id: id }).select('id').single()
         if (p.error) {
-          await db.storage.from('media').remove([path, ...(cpath ? [cpath] : [])])
+          await files(db).remove('media', [path, ...(cpath ? [cpath] : [])])
           const minor = await db.rpc('minor_blocked', { p_user: uid })
           throw new Bad(minor.data ? 'parent approval needed' : 'not allowed')
         }

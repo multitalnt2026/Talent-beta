@@ -32,6 +32,8 @@ function needs() {
       for (const right of rights) out.push({ fn, kind: 'table', name, right })
     }
   }
+  // server-only tools that no function calls (run by hand with the server key, e.g. after a migration)
+  for (const name of ['paths_check']) out.push({ fn: '(by hand)', kind: 'function', name, right: 'execute' })
   return out
 }
 

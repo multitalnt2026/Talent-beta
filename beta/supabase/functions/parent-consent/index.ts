@@ -3,10 +3,11 @@
 // and this function e-mails it to the parent through Resend. The talent never sees the link, so they can't approve themselves.
 // Settings (Supabase → Edge Functions → Secrets): RESEND_API_KEY (required), PARENT_MAIL_FROM, APP_URL, MAIL_ALLOW (test site only).
 import { bearer, reply, service, cors, mailAllowed } from '../_shared/common.ts'
+import { APP_URL, MAIL_API_URL } from '../_shared/config.ts'
 
 const FROM = Deno.env.get('PARENT_MAIL_FROM') || 'Talent <no-reply@mail.talentmarketplaceapp.com>'
-const APP = (Deno.env.get('APP_URL') || 'https://multitalnt2026.github.io/Talent-beta/').replace(/\/?$/, '/')
-const API = Deno.env.get('RESEND_API_URL') || 'https://api.resend.com/emails' // a local stub in tests
+const APP = APP_URL
+const API = MAIL_API_URL // a local stub in tests
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 

@@ -1,0 +1,23 @@
+[
+ {"version":"20261206074943","name":"0007_admin_2fa"},
+ {"version":"20261207114209","name":"0008_media_50mb"},
+ {"version":"20261209094933","name":"0009_reels_social_unread_offer_pay"},
+ {"version":"20261209094958","name":"0010_verified_reviews"},
+ {"version":"20261209105724","name":"0011_tokens"},
+ {"version":"20261211105614","name":"0012_item_card_min_price_receipt"},
+ {"version":"20261211105623","name":"0013_chat_photos_read"},
+ {"version":"20261211111723","name":"0014_talent_stats_deals"},
+ {"version":"20261211115513","name":"0015_signup_access_cancel"},
+ {"version":"20261211115729","name":"0016_profiles_private_columns"},
+ {"version":"20261211152303","name":"0017_password_reset"},
+ {"version":"20261228180301","name":"0018_security_age_stage_a"},
+ {"version":"20261228203921","name":"0019_security_age_stage_b"},
+ {"version":"20261228221610","name":"auth_data_protection"},
+ {"version":"20261229120804","name":"signup_needs_phone"},
+ {"version":"20261230070945","name":"0021_close_old_auth_paths"},
+ {"version":"20261230162357","name":"0023_minors_protection"},
+ {"version":"20261230162421","name":"0024_media_upload"},
+ {"version":"20261230164818","name":"0025_upload_grants"},
+ {"version":"20261230165201","name":"0025b_upload_log_grants"},
+ {"version":"20261230170521","name":"0026_server_table_grants"}
+]

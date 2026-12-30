@@ -46,7 +46,7 @@ export function Av({ name, url, cls = '', seed }) {
   const g = G[hue(seed ?? name)]
   return (
     <div className={`av ${cls}`} aria-hidden="true" style={{ background: `linear-gradient(145deg,${g[0]},${g[1]})` }}>
-      {url ? <img src={url} alt="" /> : initials(name)}
+      {url ? <img src={api?.mediaUrl(url) || url} alt="" /> : initials(name)}
     </div>
   )
 }

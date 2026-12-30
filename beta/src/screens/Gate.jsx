@@ -7,6 +7,7 @@ import { findPlace } from '../lib/places.js'
 import { TERMS } from '../lib/terms.js'
 import { MIN_AGE, ageFrom, ilToday } from '../lib/age.js'
 import { captchaToken } from '../lib/captcha.js'
+import { EMAIL_RECOVERY } from '../lib/config.js'
 
 // Landing + sign-up.
 // First: "I'm a scout" or "I'm a talent".
@@ -24,7 +25,7 @@ import { captchaToken } from '../lib/captcha.js'
 // (it keeps the request's secret token) chooses a new password, then signs in with it.
 const KEY = 'talent-invite', KIND = 'talent-kind', RESET = 'talent-reset', RECOVER = 'talent-recovering'
 // the recovery e-mail flows are on once the e-mail service is set up (VITE_EMAIL_RECOVERY=1), and always in the demo
-export const EMAIL = DEMO || import.meta.env.VITE_EMAIL_RECOVERY === '1'
+export const EMAIL = DEMO || EMAIL_RECOVERY
 export const recovering = () => { try { return sessionStorage.getItem(RECOVER) === '1' } catch { return false } }
 const setRecovering = on => { try { on ? sessionStorage.setItem(RECOVER, '1') : sessionStorage.removeItem(RECOVER) } catch { /* ignore */ } }
 const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch { /* ignore */ } }

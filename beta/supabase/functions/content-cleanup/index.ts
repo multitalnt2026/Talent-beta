@@ -7,18 +7,16 @@
 // Safe to run twice at once or again after a stop: the database hands each post to one run only,
 // a post stuck midway comes back after 15 minutes, and a file that is already gone counts as deleted.
 import { asCaller, bearer, cors, reply, service } from '../_shared/common.ts'
+import { files } from '../_shared/files.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 
 const BUDGET_MS = 100_000
-type Removed = { name: string; metadata?: { size?: number } | null }
 
-// delete files; ones that are already gone are fine. Returns how many were deleted and their size.
+// delete files (through the file layer); ones that are already gone are fine. Returns how many were deleted and their size.
 async function removeFiles(db: SupabaseClient, bucket: string, paths: string[]) {
   if (!paths.length) return { files: 0, bytes: 0 }
-  const rm = await db.storage.from(bucket).remove(paths)
-  if (rm.error) throw new Error('storage remove: ' + rm.error.message)
-  const got = (rm.data || []) as Removed[]
-  return { files: got.length, bytes: got.reduce((s, f) => s + Number(f.metadata?.size || 0), 0) }
+  const got = await files(db).remove(bucket, paths)
+  return { files: got.length, bytes: got.reduce((s, f) => s + f.size, 0) }
 }
 
 async function sweep(db: SupabaseClient, dry: boolean, by: string) {

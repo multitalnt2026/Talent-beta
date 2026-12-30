@@ -21,7 +21,7 @@ const hasPhoto = t => (t.media || []).some(m => m.type === 'image')
 
 function Av({ name, seed, src }) {
   const g = G[hue(seed ?? name)]
-  return <div className="av" aria-hidden="true" style={{ background: `linear-gradient(145deg,${g[0]},${g[1]})` }}>{src ? <img src={src} alt="" /> : initials(name)}</div>
+  return <div className="av" aria-hidden="true" style={{ background: `linear-gradient(145deg,${g[0]},${g[1]})` }}>{src ? <img src={api?.mediaUrl(src) || src} alt="" /> : initials(name)}</div>
 }
 function Media({ m }) {
   return m.type === 'video' || m.media_type === 'video'

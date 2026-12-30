@@ -24,9 +24,7 @@ jobs:
       run:
         working-directory: beta
     env:
-      VITE_STAGING: '1'
-      VITE_SUPABASE_URL: https://zgerinmxpoifsvdujjdo.supabase.co
-      VITE_SUPABASE_ANON_KEY: STAGING_PUBLISHABLE_KEY_TBD
+      # the test project's address and public key are in beta/.env.staging (one place)
       VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       VITE_EMAIL_RECOVERY: ${{ vars.EMAIL_RECOVERY }}
     steps:
@@ -37,8 +35,8 @@ jobs:
           cache: npm
           cache-dependency-path: beta/package-lock.json
       - run: npm ci
-      - run: npx vite build --base=/Talent-beta/staging/ --outDir dist-staging
-      - run: npx vite build -c vite.admin.config.js --base=/Talent-beta/staging/admin/
+      - run: npx vite build --mode staging --base=/Talent-beta/staging/ --outDir dist-staging
+      - run: npx vite build -c vite.admin.config.js --mode staging --base=/Talent-beta/staging/admin/
       # the real app and admin site stay exactly as they are; only /staging is replaced
       - name: Put the test site beside the real one
         run: |

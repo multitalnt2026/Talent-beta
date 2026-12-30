@@ -5,17 +5,17 @@ import { createClient } from '@supabase/supabase-js'
 import { policyName, refundPct } from './cancel.js'
 import { MIN_AGE, ageFrom } from './age.js'
 import { MediaError, isImage, isVideo, newUploadId, prepareImage, prepareVideo, sendFile } from './media.js'
+import { SUPABASE_URL as URL, SUPABASE_KEY as KEY, SUPABASE_LOCAL, FUNCTIONS_URL, UPLOAD_URL, MEDIA_BASE_URL, STAGING } from './config.js'
 
-const URL = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '')
-const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+// Screens talk to the server only through this file (tests/security/layers.test.mjs checks it).
 export const DEMO = !URL || !KEY
 // the test site (separate Supabase project, fake data): a banner on every screen, see docs/staging.md
-export const STAGING = import.meta.env.VITE_STAGING === '1'
+export { STAGING }
 if (STAGING && typeof document !== 'undefined') document.title = 'בדיקות · ' + document.title
 
 // A wrong key or URL would otherwise crash the app into a blank page.
 // Instead we explain what to fix (values are never shown).
-const LOCAL_OK = import.meta.env.VITE_SUPABASE_LOCAL === '1' && /^http:\/\/127\.0\.0\.1:\d+$/.test(URL)
+const LOCAL_OK = SUPABASE_LOCAL && /^http:\/\/127\.0\.0\.1:\d+$/.test(URL)
 export const CONFIG_ERROR = DEMO || LOCAL_OK ? null
   : !/^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(URL)
     ? (/^(eyJ|sb_)/.test(URL) ? 'נראה שבמשתנה VITE_SUPABASE_URL הודבק מפתח במקום כתובת.' : 'הערך של VITE_SUPABASE_URL צריך להיות כתובת בצורה https://xxxx.supabase.co')
@@ -93,7 +93,7 @@ function supabaseApi() {
   // the server functions (deletion, manual password reset); answers carry a short code turned into Hebrew
   const fn = async (name, body, signedIn = false) => {
     const tok = signedIn ? (await sb.auth.getSession()).data.session?.access_token : null
-    const r = await fetch(`${URL}/functions/v1/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${tok || KEY}` }, body: JSON.stringify(body) })
+    const r = await fetch(`${FUNCTIONS_URL}/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${tok || KEY}` }, body: JSON.stringify(body) })
     const j = await r.json().catch(() => ({}))
     if (!r.ok || j.error) throw new Error(he(j.error || j.reason || 'failed'))
     if (j.status === 'failed' || j.status === 'blocked') throw new Error(he(j.reason || 'failed'))
@@ -154,7 +154,8 @@ function supabaseApi() {
     async saveScoutDetails(f) { ok(await sb.rpc('save_scout_details', { p_interests: f.interests || [] })) },
     async setAvatar(id, file) {
       const { path } = await this.upload('avatar', file)
-      ok(await sb.from('profiles').update({ avatar_url: this.mediaUrl(path) }).eq('id', id))
+      // the path only; the address is made when shown (mediaUrl), so files can move without a data change
+      ok(await sb.from('profiles').update({ avatar_url: path }).eq('id', id))
     },
     async cancelQuote(deal) { return ok(await sb.rpc('cancel_quote', { p_deal: deal })) },
     async cancelDeal(deal) { return ok(await sb.rpc('cancel_deal', { p_deal: deal })) },
@@ -169,7 +170,7 @@ function supabaseApi() {
       if (f.interests) await this.saveScoutDetails(f)
     },
     // ── photos and videos (storage bucket "media", folder = user id)
-    mediaUrl(path) { return /^(blob:|https?:)/.test(path) ? path : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
+    mediaUrl(path) { return !path || /^(blob:|https?:)/.test(path) ? path : MEDIA_BASE_URL ? `${MEDIA_BASE_URL}/${path.split('/').map(encodeURIComponent).join('/')}` : sb.storage.from('media').getPublicUrl(path).data.publicUrl },
     // Every photo and video: compressed on the phone → private folder → server check → published (src/lib/media.js).
     // purpose: post (with kind, caption) | talent | catalog | avatar | chat (with conv).
     // onStep(step, 0..1): 'prepare' → 'upload' → 'check'. Returns {path, type, cover, w, h, dur_ms, post?, before, after}.
@@ -187,7 +188,7 @@ function supabaseApi() {
       const files = [[video ? 'main.mp4' : 'main.jpg', prep.main], ...(prep.cover && !['chat', 'avatar'].includes(purpose) ? [['cover.jpg', prep.cover]] : [])]
       const total = files.reduce((n, [, b]) => n + b.size, 0); let done = 0
       for (const [name, blob] of files) {
-        await sendFile({ url: URL, key: KEY, token: s.access_token, path: `${s.user.id}/${id}/${name}`, blob, signal,
+        await sendFile({ endpoint: UPLOAD_URL, key: KEY, token: s.access_token, path: `${s.user.id}/${id}/${name}`, blob, signal,
           onProgress: p => onStep?.('upload', (done + p * blob.size) / total) })
         done += blob.size
       }
@@ -196,7 +197,7 @@ function supabaseApi() {
       for (let i = 0; ; i++) {
         let r, j
         try {
-          r = await fetch(`${URL}/functions/v1/media-verify`, { method: 'POST', signal, headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${s.access_token}` },
+          r = await fetch(`${FUNCTIONS_URL}/media-verify`, { method: 'POST', signal, headers: { 'content-type': 'application/json', apikey: KEY, authorization: `Bearer ${s.access_token}` },
             body: JSON.stringify({ id, purpose, kind, caption, conv }) })
           j = await r.json().catch(() => ({}))
         } catch {

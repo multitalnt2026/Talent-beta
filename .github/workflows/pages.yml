@@ -23,8 +23,7 @@ jobs:
       run:
         working-directory: beta
     env:
-      VITE_SUPABASE_URL: https://kmauhllhzmjkiqhnesxj.supabase.co
-      VITE_SUPABASE_ANON_KEY: sb_publishable_ArWNNArLLLWvPcOEH_yY1A_m5j51Rue
+      # the project address and public key are in beta/.env.production (one place)
       # off until set in GitHub → Settings → Variables (both are public values, not secrets)
       VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       VITE_EMAIL_RECOVERY: ${{ vars.EMAIL_RECOVERY }}
