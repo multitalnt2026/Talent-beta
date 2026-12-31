@@ -43,7 +43,8 @@ jobs:
       - name: Keep the test site
         run: |
           git fetch --depth 1 origin gh-pages
-          if git cat-file -e FETCH_HEAD:staging 2>/dev/null; then git archive FETCH_HEAD staging | tar -x -C dist; fi
+          # git -C ..: from inside beta/, git archive would look for beta/staging instead of staging
+          if git cat-file -e FETCH_HEAD:staging 2>/dev/null; then git -C .. archive FETCH_HEAD staging | tar -x -C dist; test -f dist/staging/index.html; fi
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

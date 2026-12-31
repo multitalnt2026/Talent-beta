@@ -41,7 +41,10 @@ jobs:
       - name: Put the test site beside the real one
         run: |
           rm -rf dist-staging/admin && cp -r dist-admin dist-staging/admin
-          mkdir site && git fetch --depth 1 origin gh-pages && git archive FETCH_HEAD | tar -x -C site
+          # git -C ..: from inside beta/, git archive would copy only a beta/ folder (none there), dropping the real site (31.12)
+          mkdir site && git fetch --depth 1 origin gh-pages && git -C .. archive FETCH_HEAD | tar -x -C site
+          # guard: never publish without the real site
+          test -f site/index.html && test -f site/admin/index.html || { echo "the real site is missing from gh-pages copy; stopping"; exit 1; }
           rm -rf site/staging && mv dist-staging site/staging && touch site/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:
