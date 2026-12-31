@@ -23,7 +23,9 @@ pol as (
   from pg_policies where schemaname in ('public', 'storage')),
 fn as (
   select p.proname as name, pg_get_function_identity_arguments(p.oid) as args, pg_get_function_result(p.oid) as res,
-         p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as cfg, md5(p.prosrc) as body
+         p.prosecdef as definer, coalesce(array_to_string(p.proconfig, ','), '') as cfg,
+         -- the code only: comments and spacing don't count (owner's decision 31.12.2026)
+         md5(regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '\s+', '', 'g')) as body
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind in ('f','p')),
 trg as (

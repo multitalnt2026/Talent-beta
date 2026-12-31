@@ -2798,937 +2798,937 @@
  },
  "functions": {
   "my_pro()": {
-   "body": "67bf4b356599e37df54e7b80bb2fa0e6",
+   "body": "370a723af4493a5e499c574acbd890d1",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "can_act()": {
-   "body": "5528e12615dc6f1f79420054bc288313",
+   "body": "61ce2e43da49a48b51efe8e1f95ab1da",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "min_age()": {
-   "body": "e79e601ef518a9661fe936254584018e",
+   "body": "216b23f8d29255e2d78b757cdd31767d",
    "config": "search_path=public",
    "definer": false,
    "returns": "integer"
   },
   "il_today()": {
-   "body": "fb5c51ad953bfdc5b04544f4da1d0e57",
+   "body": "5106fba6a85c864cd8f0bdefac526a8c",
    "config": "search_path=public",
    "definer": false,
    "returns": "date"
   },
   "is_admin()": {
-   "body": "dad29080d3a0b2b113621423b345cadb",
+   "body": "4a94b1db1efbc650ba14c4014b463343",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "my_deals()": {
-   "body": "4b1a123146507904c54959d79f21160c",
+   "body": "953055d647b4608a956fa52bbbec3c8e",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, number bigint, conversation_id uuid, title text, price_nis integer, scheduled_for timestamp with time zone, created_at timestamp with time zone, i_am text, other_name text, scout_paid_at timestamp with time zone, talent_paid_at timestamp with time zone, talent_done_at timestamp with time zone, scout_received_at timestamp with time zone, reviewed boolean, cancelled_at timestamp with time zone, cancelled_by text, refund_nis integer)"
   },
   "has_phone()": {
-   "body": "2c53b60154c1dd50ceda01fb72b4a0fd",
+   "body": "74dbcef8cd559149613719fcbff42dbd",
    "config": "search_path=public, auth",
    "definer": true,
    "returns": "boolean"
   },
   "my_tokens()": {
-   "body": "bfa1e8cf231317a8c1a257fd9b26d829",
+   "body": "415a4cedec8e636c5162025f17cb7e19",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "my_profile()": {
-   "body": "10983dcd3f35cc51d338ee8b90290d45",
+   "body": "8ac625e3e8337a2bfa3838ca88d9ab7f",
    "config": "search_path=public",
    "definer": true,
    "returns": "profiles"
   },
   "admin_costs()": {
-   "body": "c9641623ad05f7f397638f1b01313c18",
+   "body": "bed62b33cea5c9ddbd3578d008086e9e",
    "config": "search_path=public, storage",
    "definer": true,
    "returns": "jsonb"
   },
   "admin_stats()": {
-   "body": "af378a0400a1f560682e5fe542534a32",
+   "body": "ef9a630a027e17e4b0a90cdfb336f0b4",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "paths_check()": {
-   "body": "014ebab915e20dbeaa3ff3327e081d96",
+   "body": "cfae832844b593653dc076ccf3957f6d",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "review_fill()": {
-   "body": "e3f6d0f144de50bb6a93175d83b5a36d",
+   "body": "0ff787ed9cfd32e0997b4fea5cd19aa6",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "admin_resets()": {
-   "body": "f62ca135bea27a3ff8d2677afde9b65a",
+   "body": "7325608fa058904cc2a7b3ee8f9fa60a",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, phone text, user_id uuid, display_name text, role text, access text, status text, created_at timestamp with time zone, decided_at timestamp with time zone, asks_24h integer)"
   },
   "cleanup_kick()": {
-   "body": "d3a69991fe59dea1844fc6d2924b5fac",
+   "body": "56560ec8dc2b39ebac9dca5a49865280",
    "config": "search_path=public",
    "definer": true,
    "returns": "bigint"
   },
   "offer_policy()": {
-   "body": "8ed20fecac52b52734417ac206824398",
+   "body": "4e5725e982a06d7f6b8f6fd698f6713b",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "admin_invites()": {
-   "body": "8d918b7bf1ee7d4159b621aeec551ba8",
+   "body": "5fb896f2a30a0b6f7e5b817bc8765aaa",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, code_hint text, role text, admin boolean, note text, uses integer, max_uses integer, expires_at timestamp with time zone, created_at timestamp with time zone, status text)"
   },
   "admin_reports()": {
-   "body": "e95bf0a3a7f68d717cddf82a6ca00503",
+   "body": "ce86e298d7a2ac8ca9d002cfd09971ad",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, status text, reason text, details text, created_at timestamp with time zone, target_type text, target_id uuid, reporter text, target_label text, target_talent uuid, urgent boolean)"
   },
   "admin_talents()": {
-   "body": "2804f7ca0ed9e05f9b07c45a008a44fd",
+   "body": "53b3eb5c716decfe8ea861e86ddcf961",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, display_name text, settlement text, category_id text, headline text, bio text, status text, media jsonb, created_at timestamp with time zone, approved_at timestamp with time zone, approved_by_name text, is_admin boolean, is_demo boolean, items integer, posts integer, minor boolean, age_known boolean, parent_ok boolean, parent jsonb, parent_sent boolean)"
   },
   "can_edit_self()": {
-   "body": "dc983eb4d34cfd7c6642a1ec9a787b37",
+   "body": "ffca84af4218560d2863865eb7a80335",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "is_admin_flag()": {
-   "body": "e168ceb6a2e280b2bf96715d22c70b7d",
+   "body": "a3f8add2101124bd2aedabf0fd3fa5b0",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "offer_to_chat()": {
-   "body": "7e7e7df8fd184e7b35d8e67e4225b1a8",
+   "body": "7c97d491f02a1bf7afaa9c73b27447c0",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "pro_apply_all()": {
-   "body": "0e1bdf14c956b0f9438aa136d60a0632",
+   "body": "425f902b1aa26e365bfd81303e18b7b0",
    "config": "search_path=public",
    "definer": true,
    "returns": "integer"
   },
   "promoted_list()": {
-   "body": "e9330bb7b10bb716c53d4a5a75b454ed",
+   "body": "20981799c08da2bfa147db4b0b17ba80",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(talent_id uuid, kind text, until timestamp with time zone)"
   },
   "admin_pro_list()": {
-   "body": "347af85b9702559406ce99e41d0a6fb6",
+   "body": "572dd2aa8fad46f964b8348c992f4747",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(talent_id uuid, name text, pro boolean, ends_at timestamp with time zone, last_end timestamp with time zone, months_in_row integer, months_paid integer, total_nis numeric, last_month date, state text)"
   },
   "offer_pay_move()": {
-   "body": "5dba22a218e1b39dd92d516a5eb74d54",
+   "body": "adfb315fb65773e13032a7ec9704fdfa",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "rule(p_key text)": {
-   "body": "e8be95891c791f8d84e62ec1eaecadaf",
+   "body": "06b9f34cdd00e995dfbefa76eaf9a0bb",
    "config": "search_path=public",
    "definer": true,
    "returns": "numeric"
   },
   "admin_deletions()": {
-   "body": "afbef71366d16938aba2eb7fdea0c8e3",
+   "body": "52dc8bdf782ae6eab0c27a7c5b385573",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, user_id uuid, display_name text, source text, status text, reason text, tries integer, created_at timestamp with time zone, updated_at timestamp with time zone, done_at timestamp with time zone)"
   },
   "admin_signed_in()": {
-   "body": "a6585bd11ab15fc22599573851a74d6d",
+   "body": "c905b9771260288d1403092b13bfc9d1",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "cleanup_orphans()": {
-   "body": "adc030938735ce045347f80fe99a1222",
+   "body": "fa0ef36779a610f18233fd86d0773b42",
    "config": "search_path=public, storage",
    "definer": true,
    "returns": "TABLE(bucket text, path text, size_bytes bigint, created_at timestamp with time zone, reason text)"
   },
   "media_post_keep()": {
-   "body": "8e23c5c09ddd6581820979488937b537",
+   "body": "fa329f6e36569d6c15a99bb4df8cfe71",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "my_talent_stats()": {
-   "body": "4c9c5f0f6546ef2408baf30b80ff8a9e",
+   "body": "bc401af9ff0708af379cdb895ed9d2af",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "trash_old_files()": {
-   "body": "9d082d09db84ddbb4decd834741aa5da",
+   "body": "0964b3d8b6240364eaf7a3aaf8721eac",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "deal_cancel_lock()": {
-   "body": "54c9835de2a9ef80467d82b6d44180c3",
+   "body": "2990bba6f41630f277a04ec1b860677b",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "me_minor_blocked()": {
-   "body": "ab2323aed0c0ea82ea84e793b453fd43",
+   "body": "2e39fa1adad17d926682799d6f55d8a6",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "my_parent_status()": {
-   "body": "cb832eeb58dcbe2f335abe2e26492350",
+   "body": "342f9f01a54ba00da45bda5e19e2a8a3",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "admin_rate_limits()": {
-   "body": "82f407a39a4571a658ad0241abdef771",
+   "body": "24cbb8db853e0fabfde99d96ffec14b6",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(kind text, key text, user_id uuid, display_name text, tries_24h integer, wait_seconds integer, last_at timestamp with time zone)"
   },
   "avatar_path_check()": {
-   "body": "cfc0d45a6d4094a56df4fe347b83c8b6",
+   "body": "bd178d5343ead44a3aae5fa1388a6a5f",
    "config": "search_path=public",
    "definer": false,
    "returns": "trigger"
   },
   "delete_my_account()": {
-   "body": "fe106b4e04c5b63da588305c637d4cda",
+   "body": "2dc283db3d92fd7f2b0cad3f5965431a",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "is_pro(p_user uuid)": {
-   "body": "4577215ce53cc02aab75cc9fad285c1b",
+   "body": "a43bcdbb29e599808d7d5ec1b08f9592",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "media_post_expiry()": {
-   "body": "7871f9fa39a5d1c93b6723bd175188a4",
+   "body": "3e70594cad97bf0c34b6256e922938b9",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "my_deletion_block()": {
-   "body": "e737789ada295ac8cab14e036fb751d2",
+   "body": "b7f4d650d8c5cdacc38a57b62e22fd1f",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "admin_cleanup_runs()": {
-   "body": "c5f5bdb4d24626b8272454e441f4da59",
+   "body": "463766b094b86adb094558794b8910fe",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id bigint, started_at timestamp with time zone, finished_at timestamp with time zone, dry_run boolean, started_by text, posts_deleted integer, files_deleted integer, bytes_freed bigint, failures jsonb, details jsonb)"
   },
   "age_on(p_birth date)": {
-   "body": "ac7d0e5a729f030277708adf4760e54a",
+   "body": "721c357d02cef4fa70bae2bfd3a5f1cc",
    "config": "search_path=public",
    "definer": false,
    "returns": "integer"
   },
   "guard_profile_role()": {
-   "body": "fb95bc33a0e15f44bdec2c301d2db6c7",
+   "body": "e7566af4e9f0830478e7935d9dfc4b0e",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "minors_signup_open()": {
-   "body": "dfba95417ac0b7992e9b7992cd78c896",
+   "body": "5ed97cbfabcc59b4ad31e0323785a925",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "my_upload_quota_ok()": {
-   "body": "62bb184cf0077ab96c17e8224793ac5d",
+   "body": "3e897cf5ef2cf851143a3aa883f7fbe5",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "post_comment_check()": {
-   "body": "674f6dcb1c04a026df315ec955e2c00e",
+   "body": "80dd23dad2563aac9a635bd1f827147c",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "admin_minors_signup()": {
-   "body": "3d2449ea1745cccf26773111e98a5c19",
+   "body": "211c9732f6a6ab7a51ef7f240d60b3b6",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "age_bucket(a integer)": {
-   "body": "675fabfcc7a67aff10a67bda0aec4a6c",
+   "body": "4c38470c3013097336db1f5336eb003e",
    "config": "search_path=public",
    "definer": false,
    "returns": "text"
   },
   "archive_post_counts()": {
-   "body": "2979d4b00e65be3cc95d681df4b59925",
+   "body": "aa622bd0a37664a0eaba01b659b5e536",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "catalog_limit_check()": {
-   "body": "d4f2e0c164128ad284069f54e12eaed3",
+   "body": "601319e780e7f9fe354051245229eaeb",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "check_scout_details()": {
-   "body": "93283f65d6982d67b9ddc12d196f68e3",
+   "body": "c8e67b893e178b8a45233801caf998a0",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "deal_tokens_trigger()": {
-   "body": "78e10d5b451534922f667da8a3ece90b",
+   "body": "2b45efb03a8b482e82423d4c8c4ec540",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "guard_content_flags()": {
-   "body": "a1679fcea2e0f56fe49d30f6a40a7241",
+   "body": "82ed688ab8005d9228b55ce865fdccee",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "guard_talent_status()": {
-   "body": "0cb02c2c2e7e9708fdca7854991937d1",
+   "body": "c383ca972ab0813e04c28c0f03149256",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "invite_expiry_guard()": {
-   "body": "60780c2918ba6b5ea6a4f0575da5bd50",
+   "body": "dd09bf47df8a4ff231b2d0970161f165",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "is_minor(p_user uuid)": {
-   "body": "b25aa1bee5d7c7b435d9cf1bdddaa6f1",
+   "body": "d40e3d0ce6ad9cd17d0eb5fc14d32a05",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "media_path_of(p text)": {
-   "body": "c5ec160b2a940bd5f14c493aa349e382",
+   "body": "5604adb8b618751e2775e9a2a266fcb7",
    "config": "",
    "definer": false,
    "returns": "text"
   },
   "offer_payment_guard()": {
-   "body": "265570d51cd2b41bf193fbefcf65e220",
+   "body": "2cf40274056733c4c7a837927b6b9f7c",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "admin_actions_locked()": {
-   "body": "8bc4e2ccbedf136423f262e55864523a",
+   "body": "bc29baa85aeb513a2c48491b23ddb524",
    "config": "search_path=public",
    "definer": false,
    "returns": "trigger"
   },
   "admin_cleanup_status()": {
-   "body": "2eb1b65d897620d6efb776bc63385972",
+   "body": "8758172cf10c2088c043dacb463e6466",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "guard_admin_recovery()": {
-   "body": "ba660cf8660ef5880fc8364608ea03d1",
+   "body": "75685cc269bed3f6a1eae05b5bdbc3eb",
    "config": "search_path=public, auth",
    "definer": true,
    "returns": "trigger"
   },
   "guard_minor_approval()": {
-   "body": "27192e177f7d24a9b94420b2715cfae9",
+   "body": "d72ea4d23772710a15aa64eda207334a",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "mark_paid(p_deal uuid)": {
-   "body": "b64e57bf7a52646ae2b483fa900d3942",
+   "body": "cb88072089968b0f52a25f218d4d9c0e",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "mark_read(p_conv uuid)": {
-   "body": "095c8381224ad5e0899d2b034a6d0e17",
+   "body": "6ac8b47821d73c42a4e9923951c53589",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "parent_ok(p_user uuid)": {
-   "body": "65c1fb78e6bf1a4f64f69e82e442c1a9",
+   "body": "021d51a1dafb5fc3745b45a5ea963b5b",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "pro_apply(p_user uuid)": {
-   "body": "220efd37117e1460b5335c999769ad38",
+   "body": "7915c5011851771ba676d63a260f46d2",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "talent_payment_guard()": {
-   "body": "333a49324849cfd2e63a8c21f7c9ca9f",
+   "body": "916cb080b97910a0fe9b7a956bb55cde",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "talent_visible(t uuid)": {
-   "body": "f20c0c83b5d3dcadf799039ea773c5c6",
+   "body": "6d37be0aaff767c356b223e23e07774d",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "guard_talent_declared()": {
-   "body": "2f8d9c6a8a0c5f914439291e5f738902",
+   "body": "5fd559c0b3284c985435fda8d3de6df6",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "in_conversation(c uuid)": {
-   "body": "f1606500f5848aaa890186d99449cc60",
+   "body": "4ecd45ec7ac9c26bcad782ab5253b923",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "post_due(m media_posts)": {
-   "body": "8683a0fc736e744be2a68bded7d18638",
+   "body": "a6940bd240baba8062fbfadd6f505d35",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "purge_parent_requests()": {
-   "body": "2d64a171fe86f5def73969429b8f8b68",
+   "body": "a4fb59a20ed449868360c89cc3f10572",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "review_tokens_trigger()": {
-   "body": "23db4e3e76f19528fc6e2d4525c27f2b",
+   "body": "3676e1cf69f8befba04f3d8dbd7844ed",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "talent_location_guard()": {
-   "body": "d2471b9ee9446c493750f19419d983d4",
+   "body": "42445af7b902ebc925bda5fb04ac28ce",
    "config": "search_path=public",
    "definer": true,
    "returns": "trigger"
   },
   "cancel_deal(p_deal uuid)": {
-   "body": "b59273169d9c61d38e143c67333341e7",
+   "body": "9491c5661b82049a051817ffbdf709ba",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "reset_hash(p_token text)": {
-   "body": "fe8ba1618bfce6b764d358ed441e406a",
+   "body": "26a50d20764565afdebfd10f607cfa0c",
    "config": "search_path=public, extensions",
    "definer": false,
    "returns": "text"
   },
   "scout_card(p_scout uuid)": {
-   "body": "feef1d43ca7b7146fc93637cb1e0e3a5",
+   "body": "e274b7b9d9e780122f91c5382ee943be",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "switch_view(p_role text)": {
-   "body": "75027e389815843c381356a687292c4b",
+   "body": "3a8dd3c541a25f63ab1763de02fd6c03",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "cancel_quote(p_deal uuid)": {
-   "body": "49b61440be90836e0f0bcff32be30540",
+   "body": "281da41d292ab6a692edde89bbff645b",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "check_birth(p_birth date)": {
-   "body": "3888b665ca38b88b3bfd80160efd11e2",
+   "body": "d58bc2bb47b0db1a49651693aa2d46ce",
    "config": "search_path=public",
    "definer": false,
    "returns": "integer"
   },
   "check_invite(p_code text)": {
-   "body": "35f63abfb83ba4c4abf4f5cdf5839759",
+   "body": "a7123e06f4cde51051c8ace80b20ccf4",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "close_offer(p_offer uuid)": {
-   "body": "ba973e64a7ff72cb9ae102a31a632afd",
+   "body": "b8b4e114ca786b803924c20b6c16122f",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "confirm_deal(p_deal uuid)": {
-   "body": "c98777d7264dafb0c6f62ce3ad9346c8",
+   "body": "81900aa898a08ca923cf547c3cfd1e4e",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "deal_receipt(p_deal uuid)": {
-   "body": "4e3b573b5da28142a704b9e1f6acfade",
+   "body": "13eac858804188ec3f86e3f6ec8b5b75",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "pro_last_end(p_user uuid)": {
-   "body": "2696da4c7bad990b87f8d2a46eec8fcf",
+   "body": "8c104bd8426ba99536ca717c87dccd20",
    "config": "search_path=public",
    "definer": true,
    "returns": "timestamp with time zone"
   },
   "accept_offer(p_offer uuid)": {
-   "body": "52d9262f462af6889088576cb6d0bac6",
+   "body": "603c9bbcf242597d25551e315d6b9cfa",
    "config": "search_path=public",
    "definer": true,
    "returns": "uuid"
   },
   "account_purge(p_user uuid)": {
-   "body": "c8f63dd094f803e5fdc510f70e5a0de7",
+   "body": "86d77d5798d0aa716e1b6120ea08ed41",
    "config": "search_path=public",
    "definer": true,
    "returns": "text[]"
   },
   "guard_admin_recovery_ott()": {
-   "body": "4b5a7078dc4ba1d826f4843230ac52b6",
+   "body": "1aed68c88fd10981b8791d15f463138d",
    "config": "search_path=public, auth",
    "definer": true,
    "returns": "trigger"
   },
   "minor_blocked(p_user uuid)": {
-   "body": "cca28e65ece0a43685ee06cb7a681885",
+   "body": "0c0969e1b5e0460f383163a9be95fa49",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "pro_effective(p_user uuid)": {
-   "body": "852bc02b6a115f90db0dc833185d7e0f",
+   "body": "9f8f4860e3fcdf1fb91db313a6a67dfd",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "scout_badges(p_ids uuid[])": {
-   "body": "fbce3ae3e768095fd1ff2bdb4c41157e",
+   "body": "b52ebc54a5b2982bd9c846310d7398ca",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(scout_id uuid, level text)"
   },
   "token_balance(p_user uuid)": {
-   "body": "9fe99661a61694f541147c2a04805b8d",
+   "body": "7d17611b41a341ddca8679639bc4974f",
    "config": "search_path=public",
    "definer": true,
    "returns": "integer"
   },
   "admin_people(p_access text)": {
-   "body": "8849a5c508d56870334b9cce3bfdb8af",
+   "body": "b2486f548925fd0ce27145c6e7cbcd08",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id uuid, display_name text, avatar_url text, settlement text, role text, access text, age_range text, interests text[], created_at timestamp with time zone, access_at timestamp with time zone, minor boolean, age_known boolean, parent_ok boolean, parent jsonb)"
   },
   "chat_folder_ok(p_name text)": {
-   "body": "dc3c34e683885c40740e5c11110ef634",
+   "body": "9e05073c5928576d5d7cbfd865a40b76",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "deletion_block(p_user uuid)": {
-   "body": "3db992673acde3d2e6a83db435ff4a7b",
+   "body": "f537a90500189f0f24245673cac9e670",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "cleanup_key_ok(p_token text)": {
-   "body": "e889dc4e8c6241befdd263e4ebf54e3e",
+   "body": "4492c24294188430c830d69fa83573eb",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "talent_listed(p_talent uuid)": {
-   "body": "d7debd3fc8c5dfaf14cda9b41f3bdc88",
+   "body": "9a4a7ae06714e934ff6e69830eeb532e",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "upload_quota_ok(p_user uuid)": {
-   "body": "851c7872f0eca2c4ea7d902d9c773e33",
+   "body": "82461a6efc0d4f4b3d133c1d39bdd53e",
    "config": "search_path=public, storage",
    "definer": true,
    "returns": "boolean"
   },
   "public_age_range(p_user uuid)": {
-   "body": "0624543e8e405f92660078547084b4d8",
+   "body": "45c461c122413cbd9741b87c4fbb51cf",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "admin_parent_info(p_user uuid)": {
-   "body": "af3bf93724498a51c0f96f75a01774d4",
+   "body": "b647ca210467dde6fd40bb218b9ca324",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "award_deal_tokens(p_deal uuid)": {
-   "body": "7cf62929f2349e1faa2dcf7e397eda08",
+   "body": "6480f6c6a8ad95dc3fb4fabe9e241b49",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "check_invite_code(p_code text)": {
-   "body": "8f76a521ecb3b8801fc6da8a0b5ffc06",
+   "body": "f4fbd695c1c62c7e4a54dc93876ba8c9",
    "config": "search_path=public",
    "definer": true,
    "returns": "jsonb"
   },
   "age_range(p_birth_year integer)": {
-   "body": "fa3d911a0fd3414df0e5de133cdc2c82",
+   "body": "cb236137f8ecf762283975692c060b59",
    "config": "search_path=public",
    "definer": false,
    "returns": "text"
   },
   "set_my_birth_date(p_birth date)": {
-   "body": "442565e7f16cbd2abd30a1616a6a4b73",
+   "body": "267307dbe7d4ec70b82ff1fadacae3f3",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "scout_level_of(p_tokens integer)": {
-   "body": "f698001c6a893c13859b16a4d8e1be18",
+   "body": "22a730df3c45cd5dcc4261b1702feb8a",
    "config": "search_path=public",
    "definer": false,
    "returns": "text"
   },
   "parent_consent_info(p_token text)": {
-   "body": "5170af89b1f1d434759bb73b8b982ca2",
+   "body": "501aa6f6491f91d636084c95db1c5dc5",
    "config": "search_path=public, extensions",
    "definer": true,
    "returns": "jsonb"
   },
   "revoke_user_sessions(p_user uuid)": {
-   "body": "b45f09dce928475b81f4ba846905e1a0",
+   "body": "125be729318d629462d8628725217d99",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "choose_catalog_items(p_keep uuid[])": {
-   "body": "7354258475a0c8b3901f28679e9f09c5",
+   "body": "77fa5c17cda9c1b81764550be90b387a",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "incoming_abandoned(p_limit integer)": {
-   "body": "0f6f100de76788e7e33dffdc78ed8ee7",
+   "body": "617f2171c52c192d6a5d0c9576489220",
    "config": "search_path=public, storage",
    "definer": true,
    "returns": "TABLE(name text)"
   },
   "cleanup_queue_orphans(p_paths jsonb)": {
-   "body": "f95d531168081ef287c1b13abedbe8da",
+   "body": "070796d24c6c62674c39266c5f315279",
    "config": "search_path=public",
    "definer": true,
    "returns": "integer"
   },
   "log_view(p_talent uuid, p_post uuid)": {
-   "body": "1f04cb3dab175acfb4c130267e2c3bbe",
+   "body": "3942b9cb6a42919baffaafaa9443cb53",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "reset_claim(p_id uuid, p_token text)": {
-   "body": "2c58b3919091a00a0cdb87631d0b558e",
+   "body": "20e3447c32cb3732fd678e5abf1529bf",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(user_id uuid, phone text)"
   },
   "buy_feature(p_kind text, p_post uuid)": {
-   "body": "d8ddb21d09e5d565c957270c91373b6e",
+   "body": "be514ce033476d178fbe654234333a2c",
    "config": "search_path=public",
    "definer": true,
    "returns": "uuid"
   },
   "reset_status(p_id uuid, p_token text)": {
-   "body": "22624e0a77c4f2a91ec3360010d6be70",
+   "body": "105882295c8cc2ef85022882b50eaf6c",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "keep_reel(p_post uuid, p_keep boolean)": {
-   "body": "36a67c57abfb4d2c184d127794ea8421",
+   "body": "31b8b9a22aa90e988630abe9eff4a578",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "save_scout_details(p_interests text[])": {
-   "body": "5a3a8b7e87a5025b8cbce5fa04bc45ca",
+   "body": "41ed751224d926b7a7e659cf8454f768",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "cleanup_begin(p_dry boolean, p_by text)": {
-   "body": "e0d87b78272ce0172304db4405f10f2a",
+   "body": "34d33da2b7fd86e3b151935f7298e118",
    "config": "search_path=public",
    "definer": true,
    "returns": "bigint"
   },
   "file_in_use(p_bucket text, p_path text)": {
-   "body": "815a73067e086935ba1b9cfd3d7b189a",
+   "body": "6bd88f853735a42cac54a20014eef931",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "admin_parent_ok(p_user uuid, p_note text)": {
-   "body": "e88057a0e92cf60b693540e6490c3662",
+   "body": "91612a90439268850edb954332cf87b0",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_pro_end(p_talent uuid, p_note text)": {
-   "body": "4cb9129248875513b03e30cb4067c0f7",
+   "body": "29c38b9b200d3874ef1bbfc2e8d6d59e",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "cleanup_end(p_run bigint, p_details jsonb)": {
-   "body": "90f541a60033661cedda2f03c87d2eec",
+   "body": "fe4e01fa2e478322516b1d58628dcf99",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "refund_pct(p_policy text, p_hours numeric)": {
-   "body": "702742415cb1d118820b3828aa4f634d",
+   "body": "1a9000ea09e88ed791128004424fcf31",
    "config": "search_path=public",
    "definer": false,
    "returns": "integer"
   },
   "admin_cancel_invite(p_id uuid, p_note text)": {
-   "body": "f566a72339a633cad69a70da4702427c",
+   "body": "de1c1750099babdf1e1160827a68d834",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_remove_post(p_post uuid, p_note text)": {
-   "body": "0ec98073b02b025824e71870b13478c2",
+   "body": "35dd625a0efb53e5880af2dbc133da63",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "cleanup_claim(p_run bigint, p_limit integer)": {
-   "body": "e273f96403ff1acbc31534a2c12c04dc",
+   "body": "5a1188241b86043a7dd64def6b82541d",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(post_id uuid, talent_id uuid, kind text, paths text[], size_bytes bigint, expires_at timestamp with time zone)"
   },
   "rate_hit(p_kind text, p_key text, p_user uuid)": {
-   "body": "62b486fb5c9fc458bd936b0ad4171f29",
+   "body": "89f5ad8efebcbb2b787197d6ba7a24eb",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_parent_revoke(p_user uuid, p_reason text)": {
-   "body": "ef4cb61dfec3f5f6aa9dd4228c9c945d",
+   "body": "fbf18d169d1646ee55c796d30339445b",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_remove_review(p_review uuid, p_note text)": {
-   "body": "c0c9ea6c72dcc134dc3e079825ebd8d9",
+   "body": "0feda07592bd1c37a5b9a6f4bcd8fa1f",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "parent_consent_create(p_user uuid, p_email text)": {
-   "body": "c25efd3ee14d8fe8c9dc3f6974c260a6",
+   "body": "a2afa5a3b719be4298c38bae0221a50d",
    "config": "search_path=public, extensions",
    "definer": true,
    "returns": "jsonb"
   },
   "parent_revoke_effects(p_user uuid, p_reason text)": {
-   "body": "0ca556418799bd912e688b39061b7702",
+   "body": "faf72241bfa1b0b16314460bccee68c9",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "cleanup_trash_claim(p_run bigint, p_limit integer)": {
-   "body": "d5d658b408eeb6d57e8205dcd7f9a306",
+   "body": "137d69ba7121dde80d2934e7f45ecc1b",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(id bigint, bucket text, path text, reason text)"
   },
   "parent_consent_revoke(p_token text, p_reason text)": {
-   "body": "936efe6cb93365a05bd2df257a116eac",
+   "body": "44fcd3869856dc10a0a2cbadb71769a0",
    "config": "search_path=public, extensions",
    "definer": true,
    "returns": "void"
   },
   "request_password_reset(p_phone text, p_token text)": {
-   "body": "c8877bfc2e1a1854bc37f160fb9ee16f",
+   "body": "abae006441b5c75dd3202549ac20cb32",
    "config": "search_path=public",
    "definer": true,
    "returns": "uuid"
   },
   "admin_set_minors_signup(p_open boolean, p_note text)": {
-   "body": "045c63785dd1b9297ddb02a77c48a4aa",
+   "body": "67b0343376a130afcaab110e46e3ea3a",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "trash_file(p_bucket text, p_path text, p_reason text)": {
-   "body": "daa1e7ed3429d1c180e8e8d850b3a0e0",
+   "body": "6931d2ff8d1fda9157b04efec3e71e73",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_rate_release(p_kind text, p_key text, p_note text)": {
-   "body": "51ca29e23056945d321e198d427fc4d7",
+   "body": "fd9eafe412420291e71472d0ea309c2d",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_pro_grant(p_talent uuid, p_until date, p_note text)": {
-   "body": "33213f43efff2dd8de3ca952eb5ecb4d",
+   "body": "8bededc274067fe1f407b14845a27549",
    "config": "search_path=public",
    "definer": true,
    "returns": "uuid"
   },
   "admin_set_access(p_user uuid, p_access text, p_note text)": {
-   "body": "41cc63d103a096fc30d91c1646e7d2fc",
+   "body": "52cfdb7cd4bd7e6f07dcf774a9e272ab",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_close_report(p_report uuid, p_status text, p_note text)": {
-   "body": "416c6db3d7d044a7499895d22d52d861",
+   "body": "667a31b91e855a1beca6e1666b60ea50",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_decide_reset(p_id uuid, p_approve boolean, p_note text)": {
-   "body": "1dd23112fdf926e8ce03aa38cfad238c",
+   "body": "7e90f387008282ea7148189c9fc329d4",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_log(p_action text, p_type text, p_id uuid, p_note text)": {
-   "body": "dbfa1b667d8decc9411cf0cfad9ae9f3",
+   "body": "425afb6847317ada57418d3386a6d62a",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "report_has_minor(p_type text, p_target uuid, p_reporter uuid)": {
-   "body": "7d40f953604309988193f500cb6c54ab",
+   "body": "a5be0d46a4a453d3e3e5e0ccae022806",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "complete_password_reset(p_id uuid, p_token text, p_password text)": {
-   "body": "2b04a0277b2c23dcc6cdc35a05923fb8",
+   "body": "7d7f931bb8c9a9d39e80aed6797a06b1",
    "config": "search_path=public",
    "definer": true,
    "returns": "boolean"
   },
   "admin_set_talent_status(p_talent uuid, p_status text, p_note text)": {
-   "body": "af357a4c0dc254047ecd9be87dab0d68",
+   "body": "ad12eee59b040c820ae480c27ca76160",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "rate_wait(p_kind text, p_key text, p_max integer, p_window interval)": {
-   "body": "9400c73ced4c194588b279bfd0828bf6",
+   "body": "b05bf24b0e7aef6b47bbe150568b5690",
    "config": "search_path=public",
    "definer": true,
    "returns": "integer"
   },
   "my_calendar(p_from timestamp with time zone, p_to timestamp with time zone)": {
-   "body": "3d8d76065aaf881cb904c65a3ba3cd9f",
+   "body": "cbbd2b94a07d1b08af253bd194719452",
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(offer_id uuid, conversation_id uuid, title text, price_nis integer, scheduled_for timestamp with time zone, status text, i_am text, other_name text)"
   },
   "admin_log_as(p_admin uuid, p_action text, p_type text, p_id uuid, p_note text)": {
-   "body": "6d8aa54dfc358aeceaf2f02a671b3d15",
+   "body": "346d8d5bc742d0b96c57771715c8de2a",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "redeem_invite(p_code text, p_name text, p_settlement text, p_marketing boolean)": {
-   "body": "ecbbe76a2a1e2424fc38ac0e70a70f46",
+   "body": "535fce7b63c0309d42e77b8bb340cb28",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "parent_consent_confirm(p_token text, p_name text, p_agree boolean, p_version text)": {
-   "body": "a6e270d63f7650735c3e7a5cebceeb25",
+   "body": "44e488be6565d21c7bab2533165c49c2",
    "config": "search_path=public, extensions",
    "definer": true,
    "returns": "void"
   },
   "cleanup_trash_done(p_run bigint, p_id bigint, p_ok boolean, p_bytes bigint, p_error text)": {
-   "body": "3b8ee78fb307cec6e2c19b70917b7c20",
+   "body": "6524502ee723c32750412f7c440c4662",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "admin_pro_payment(p_talent uuid, p_amount numeric, p_month date, p_method text, p_note text)": {
-   "body": "9240d6a3721d7be570f2811f07bfcdc0",
+   "body": "a5b6befb1ab56b0e972fae2324dc69ae",
    "config": "search_path=public",
    "definer": true,
    "returns": "uuid"
   },
   "cleanup_post_done(p_run bigint, p_post uuid, p_ok boolean, p_files integer, p_bytes bigint, p_error text)": {
-   "body": "b0c499494a36441ec5e3febc542749c8",
+   "body": "4ea64af6242ab5bda53a869052e351b6",
    "config": "search_path=public",
    "definer": true,
    "returns": "void"
   },
   "register_scout(p_name text, p_settlement text, p_birth_date date, p_interests text[], p_marketing boolean)": {
-   "body": "54bcb5a98bb74ba19c5aa3c9d8be4397",
+   "body": "051b8cd0425d149e697a0933e1308c70",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
   },
   "register_talent(p_code text, p_name text, p_settlement text, p_marketing boolean, p_employees integer, p_declared boolean, p_birth_date date)": {
-   "body": "1b7343d4c3cecd8093d25a57bb9ec455",
+   "body": "48d29840c2e1bdeb10df07a78179dda2",
    "config": "search_path=public",
    "definer": true,
    "returns": "text"
