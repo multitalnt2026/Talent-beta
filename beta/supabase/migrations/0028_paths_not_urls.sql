@@ -20,3 +20,21 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.paths_check() from public, anon, authenticated;
 grant execute on function public.paths_check() to service_role;
+
+-- A profile photo must be a file in the user's own folder (<user id>/<file>).
+-- Before this, any address could be saved there, including an outside link that tracks who looks at it.
+-- Checked only when the photo changes, so nothing already stored is blocked.
+create or replace function public.avatar_path_check() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.avatar_url is distinct from old.avatar_url and new.avatar_url is not null
+     and new.avatar_url !~ ('^' || new.id::text || '/[A-Za-z0-9._-]+$') then
+    raise exception 'avatar must be your own file' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+revoke all on function public.avatar_path_check() from public, anon, authenticated;
+
+drop trigger if exists avatar_path_check on public.profiles;
+create trigger avatar_path_check before update of avatar_url on public.profiles
+  for each row execute function public.avatar_path_check();

@@ -147,9 +147,19 @@ const runNow = () => call({ mode: 'run' }, { 'x-cleanup-key': KEY })
     await runNow(); t('catalog item deleted: its photo deleted', !(await exists(a2)))
     t('a file still used elsewhere (profile photo) is never deleted', await exists(shared)) }
   { const v1 = `${T.id}/av1.jpg`, v2 = `${T.id}/av2.jpg`; await put(v1); await put(v2)
-    await T.c.from('profiles').update({ avatar_url: E.URL + '/storage/v1/object/public/media/' + v1 }).eq('id', T.id)
+    // an old row from before 0028 (a full address), set directly as it was stored then
+    await sql('set session_replication_role = replica'); await sql('update profiles set avatar_url = $2 where id = $1', [T.id, E.URL + '/storage/v1/object/public/media/' + v1]); await sql('set session_replication_role = origin')
     await T.c.from('profiles').update({ avatar_url: v2 }).eq('id', T.id)
     await runNow(); t('avatar replaced (old one stored as a full URL): old file deleted', !(await exists(v1)) && await exists(v2)) }
+  // a profile photo must be the user's own file (0028)
+  { const out = await T.c.from('profiles').update({ avatar_url: 'https://tracker.example/pixel.gif' }).eq('id', T.id)
+    t('profile photo: an outside link is refused', !!out.error && /own file/.test(out.error.message), JSON.stringify(out.error))
+    const other = await T.c.from('profiles').update({ avatar_url: `${AD.id}/x.jpg` }).eq('id', T.id)
+    t('profile photo: a file in someone else\'s folder is refused', !!other.error)
+    const up = await T.c.from('profiles').update({ avatar_url: `${T.id}/../x.jpg` }).eq('id', T.id)
+    t('profile photo: a path that climbs out of the folder is refused', !!up.error)
+    const mine = await T.c.from('profiles').update({ avatar_url: `${T.id}/av3.jpg` }).eq('id', T.id)
+    t('profile photo: my own file is fine', !mine.error, JSON.stringify(mine.error)) }
 
   // ── 8. unused files (item 6): listed, deleted only when asked, and only if still unused
   { const o = `${T.id}/orphan.jpg`, u = `${T.id}/used-later.jpg`; await put(o); await put(u)

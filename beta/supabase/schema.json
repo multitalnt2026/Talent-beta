@@ -2758,6 +2758,7 @@
   "reviews.review_tokens": "CREATE TRIGGER review_tokens AFTER INSERT ON public.reviews FOR EACH ROW EXECUTE FUNCTION review_tokens_trigger()",
   "offers.offers_pay_move": "CREATE TRIGGER offers_pay_move BEFORE INSERT OR UPDATE OF pay_link, bit_phone ON public.offers FOR EACH ROW EXECUTE FUNCTION offer_pay_move()",
   "deals.deals_cancel_lock": "CREATE TRIGGER deals_cancel_lock BEFORE UPDATE ON public.deals FOR EACH ROW EXECUTE FUNCTION deal_cancel_lock()",
+  "profiles.avatar_path_check": "CREATE TRIGGER avatar_path_check BEFORE UPDATE OF avatar_url ON public.profiles FOR EACH ROW EXECUTE FUNCTION avatar_path_check()",
   "users.guard_admin_recovery": "CREATE TRIGGER guard_admin_recovery BEFORE UPDATE OF recovery_token ON auth.users FOR EACH ROW EXECUTE FUNCTION guard_admin_recovery()",
   "talents.talents_media_trash": "CREATE TRIGGER talents_media_trash AFTER UPDATE OF media ON public.talents FOR EACH ROW EXECUTE FUNCTION trash_old_files()",
   "talents.talents_minor_guard": "CREATE TRIGGER talents_minor_guard BEFORE UPDATE OF status ON public.talents FOR EACH ROW EXECUTE FUNCTION guard_minor_approval()",
@@ -3017,6 +3018,12 @@
    "config": "search_path=public",
    "definer": true,
    "returns": "TABLE(kind text, key text, user_id uuid, display_name text, tries_24h integer, wait_seconds integer, last_at timestamp with time zone)"
+  },
+  "avatar_path_check()": {
+   "body": "cfc0d45a6d4094a56df4fe347b83c8b6",
+   "config": "search_path=public",
+   "definer": false,
+   "returns": "trigger"
   },
   "delete_my_account()": {
    "body": "fe106b4e04c5b63da588305c637d4cda",
